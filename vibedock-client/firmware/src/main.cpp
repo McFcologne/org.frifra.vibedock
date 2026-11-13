@@ -1935,6 +1935,7 @@ void serialReady() {
   SerialResponse reply(Serial);
   JsonDocument doc; doc["identifier"] = identifier; doc["name"] = deviceName; doc["version"] = VIBEDOCK_VERSION; doc["paired"] = !key.isEmpty();
   doc["board"] = VIBEDOCK_BOARD; doc["chip"] = VIBEDOCK_CHIP;
+  doc["ssid"] = ssid;  // the saved network, so the administration can offer it again; the password never leaves here
   // Leave HELLO lightweight on other boards, including the ESP8266 TLS callback.
 #ifdef VIBEDOCK_BATTERY
   batteryJson(doc["battery"].to<JsonObject>());
@@ -1954,7 +1955,12 @@ void serialSetup(const String &body) {
   SerialResponse reply(Serial);
   JsonDocument doc;
   if (deserializeJson(doc, body)) { reply.println(F("VIBEDOCK-SETUP ERROR invalid request")); return; }
-  String newSsid = doc["ssid"] | "", newPassword = doc["password"] | "";
+  String newSsid = doc["ssid"] | "";
+  // No password field: keep the one saved for this network, so moving a display to another server changes only the
+  // server. An empty password field still means an open network, and a typed password always replaces the saved one.
+  bool keepPassword = !doc["password"].is<const char *>();
+  if (keepPassword && (newSsid.isEmpty() || newSsid != ssid)) { reply.println(F("VIBEDOCK-SETUP ERROR no saved password for this network")); return; }
+  String newPassword = keepPassword ? password : String(doc["password"] | "");
   if (newSsid.isEmpty() || newSsid.length() > 32 || newPassword.length() > 64) { reply.println(F("VIBEDOCK-SETUP ERROR invalid Wi-Fi")); return; }
   int status = applyPairing(doc);
   if (status == 400) { reply.println(F("VIBEDOCK-SETUP ERROR no usable server address or invalid key")); return; }

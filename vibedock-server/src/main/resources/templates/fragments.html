@@ -41,7 +41,8 @@
       <div class="net-pick-pop" hidden><input type="search" placeholder="Search networks …" aria-label="Search networks" autocomplete="off" maxlength="32">
         <ul role="listbox"></ul></div>
       <input type="hidden" name="ssid"></div>
-    <label>Wi-Fi password<input name="password" type="password" maxlength="64" autocomplete="new-password"></label>
+    <label>Wi-Fi password<input name="password" type="password" maxlength="64" autocomplete="new-password">
+      <span class="meta" data-pair-keep hidden>The display is already set up for this network: leave this empty to keep its saved password and change only the server.</span></label>
     <th:block th:replace="~{fragments :: tlsPinOption}"></th:block>
     <div class="flash-row"><button type="submit">Send to the display</button><button type="button" class="secondary" data-pair-skip>Cancel</button></div>
   </form>

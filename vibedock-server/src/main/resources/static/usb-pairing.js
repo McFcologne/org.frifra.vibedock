@@ -52,7 +52,7 @@ export function usbPairing(pair, { port = () => undefined, setPort = () => {}, b
       networks = [];  // a new connection (possibly another display) starts with its own list
       const list = await scanNetworks();
       if (!current()) return;
-      choose(list[0]?.ssid ?? '');
+      choose(savedSsid() || list[0]?.ssid || '');  // the network the display already has, when it has one
       pairForm.elements.name.value = device.name || '';
       pairForm.hidden = false; pairForm.elements.password.focus();
       say(`${device.identifier} · firmware ${device.version}${list.length ? ` · ${list.length} networks found` : ''}`);
@@ -75,6 +75,8 @@ export function usbPairing(pair, { port = () => undefined, setPort = () => {}, b
   function merged(list) {
     const seen = new Set(list.map(n => n.ssid));
     const kept = networks.filter(n => !seen.has(n.ssid)).map(n => ({ ...n, missing: true }));
+    // The network saved on the display stays offered even when no scan saw it: it can be kept with its password.
+    if (savedSsid() && !seen.has(savedSsid()) && !kept.some(n => n.ssid === savedSsid())) kept.push({ ssid: savedSsid(), rssi: -100, open: false, missing: true });
     return [...list.map(n => ({ ...n, missing: false })).sort((a, b) => b.rssi - a.rssi), ...kept];
   }
   pair.querySelector('[data-net-refresh]').addEventListener('click', async event => {
@@ -100,15 +102,22 @@ export function usbPairing(pair, { port = () => undefined, setPort = () => {}, b
     return `<svg class="net-bars" viewBox="0 0 16 12" aria-label="${rssi} dBm">${[0, 1, 2, 3].map(i =>
       `<rect x="${i * 4}" y="${9 - i * 3}" width="3" height="${3 + i * 3}" rx=".8"${i < level ? '' : ' class="off"'}/>`).join('')}</svg>`;
   }
+  // The network the display is already set up for; its password stays on the display, so moving a display to another
+  // server needs no Wi-Fi password. Older firmware does not answer it, and then everything works as before: no network
+  // counts as saved, so the password is always sent and never silently replaced by an empty one.
+  function savedSsid() { return device?.ssid || ''; }
   function choose(ssid) {
     pairForm.elements.ssid.value = ssid;
     picker.querySelector('[data-net-value]').textContent = ssid || 'Choose a network …';
+    const keep = !!ssid && ssid === savedSsid();
+    const hint = pairForm.querySelector('[data-pair-keep]'); if (hint) hint.hidden = !keep;
+    pairForm.elements.password.placeholder = keep ? 'Saved on the display' : '';
     closePicker(false);
   }
   function renderPicker() {
     const query = search.value.trim(), lower = query.toLowerCase();
     const items = networks.filter(n => n.ssid.toLowerCase().includes(lower)).map(n => ({ ssid: n.ssid, html:
-      `<span class="net-name"></span><span class="net-meta">${n.missing ? 'not found in the last scan' : `${n.open ? 'open' : LOCK} ${bars(n.rssi)}`}</span>`, missing: n.missing }));
+      `<span class="net-name"></span><span class="net-meta">${n.ssid === savedSsid() ? 'saved on the display · ' : ''}${n.missing ? 'not found in the last scan' : `${n.open ? 'open' : LOCK} ${bars(n.rssi)}`}</span>`, missing: n.missing }));
     if (query && !networks.some(n => n.ssid === query)) items.push({ ssid: query, html: '<span class="net-name"></span><span class="net-meta">hidden network</span>', typed: true });
     options.replaceChildren();
     active = Math.min(active, Math.max(items.length - 1, 0));
@@ -147,8 +156,11 @@ export function usbPairing(pair, { port = () => undefined, setPort = () => {}, b
         headers: { 'Content-Type': 'application/json', ...csrf }, body: JSON.stringify({ identifier: device.identifier, name: pairForm.elements.name.value, board: device.board || board(), omitTlsPin: pairForm.elements.omitTlsPin.checked }) });
       const result = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(result.error || 'Pairing failed: HTTP ' + response.status);
-      const setup = { ...result.pairing, ssid: pairForm.elements.ssid.value, password: pairForm.elements.password.value };
-      say('Sending Wi-Fi and pairing to the display …');
+      const chosen = pairForm.elements.ssid.value, typed = pairForm.elements.password.value;
+      // No password field at all: the display keeps the one it has for this network. A typed password replaces it.
+      const keep = chosen === savedSsid() && !typed;
+      const setup = { ...result.pairing, ssid: chosen, ...(keep ? {} : { password: typed }) };
+      say(keep ? 'Sending the pairing to the display; its Wi-Fi stays …' : 'Sending Wi-Fi and pairing to the display …');
       let answer;
       for (let attempt = 0; attempt < 3 && !answer?.endsWith(' OK'); attempt++) {
         const reply = console_.wait('VIBEDOCK-SETUP ', 8000);
