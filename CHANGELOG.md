@@ -70,6 +70,8 @@ The administration speaks German and English, the Settings page is split into ta
 - **Settings are grouped into tabs.** The long Settings page has the tabs Network, Access, Display and Data. Links such as `#sign-in` or `#image-colors` open the right tab, and a message after saving stays on the tab that was saved.
 - **Access: new password without the old one.** The signed-in administrator sets a new password directly, as in PlcDock; the sign-in card and the read-only API access card sit next to each other.
 
+- **README and project documents inside the administration.** The footer link *README* opens the README in the administration instead of GitHub, and the documents it links (server and client README, protocol, providers, validation, `AGENTS.md`, `RELEASING.md`, the change log, licenses and the manual's text) open there as well, with their pictures. Only files that are not part of the image (source folders, firmware code) still go to GitHub. The documents come from the Git context of the image build, independent of `MANUAL=skip`; a build without that context keeps the GitHub link. The page renders Markdown with the bundled marked library (MIT).
+
 ### Displays
 
 - **Displays on their battery pull less often.** A display with battery power saving that runs on its battery now waits at least five minutes between pulls (before: as often as its picture can change, usually every minute). A change of the design reaches it with the next pull, within five minutes.
