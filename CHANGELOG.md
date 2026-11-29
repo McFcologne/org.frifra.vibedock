@@ -59,6 +59,38 @@ Displays keep their last reading when a sign-in is renewed, the battery voltage 
 - **Smoothed battery voltage.** The metrics page draws a smoothed line next to the measured battery voltage, and the CSV and Excel exports gain the columns `battery_smoothed_mV`, `battery_slope_mV_per_h` and `battery_phase` (`flat` or `decline_candidate`, never "charging"). The stored values do not change.
 - **Battery level learned by the server (experimental, off by default).** Displays that measure their battery have the switch *Battery level (learned)* on their card. The server learns a percentage from the display's own measurements: only a discharge that reaches the limit range or ends in a failure counts, a rising voltage is never taken for charging, and nothing is taken from other displays. Until the first confirmed discharge the card says *Learning*; a display that goes silent in the limit range shows 0 % after 15 minutes. See `docs/design/battery-learning.md`.
 
+## Server 0.6.3
+
+The administration speaks German and English, the Settings page is split into tabs with icons, and the administrator sets a new password without the old one. Displays on their battery pull less often. Update the server image; nothing has to be changed.
+
+### Administration
+
+- **German and English.** A DE/EN button in the header switches the administration language; the choice is kept in the browser. The main pages are translated, long firmware and troubleshooting texts stay English for now.
+- **Icons and finer tabs.** The top menu and the Settings tabs have small icons, the active tab has a thinner line, and the name in the header carries the brand colour. The order buttons of the read-only API access are aligned.
+- **Settings are grouped into tabs.** The long Settings page has the tabs Network, Access, Display and Data. Links such as `#sign-in` or `#image-colors` open the right tab, and a message after saving stays on the tab that was saved.
+- **Access: new password without the old one.** The signed-in administrator sets a new password directly, as in PlcDock; the sign-in card and the read-only API access card sit next to each other.
+
+### Displays
+
+- **Displays on their battery pull less often.** A display with battery power saving that runs on its battery now waits at least five minutes between pulls (before: as often as its picture can change, usually every minute). A change of the design reaches it with the next pull, within five minutes.
+- **Turns from unknown boards.** The server no longer ignores turns from boards it does not know: they get the orientation header and may be turned by the circle gesture or the pad key.
+- **Can it play Doom?** The device card of the Raspberry Pi Pico 2 W with the Pico-LCD-1.3 has a small "can it play doom?" link. Its dialog says where the game data comes from and what is packed. On download the server fetches the shareware `DOOM1.WAD` itself (SHA-1 checked), converts it and appends it to the Doom program, so no game data is part of the repository, the image or a release.
+
+## Client 0.6.4
+
+The Waveshare ESP32-S3-ePaper-1.54 now sleeps between pulls on its battery, which makes the battery last much longer (measured on the real board), and gets a PWR hold gesture and a theme key. Updating is recommended for e-paper displays on a battery; the others can stay on 0.6.3.
+
+### E-paper display
+
+- **Sleeps between pulls on its battery.** With battery power saving on, the display stops its radio and processor until the next pull (light sleep, the picture stays) when the server allows it. It never sleeps on USB or while charging, during the first minute and a half after a start, or while an update or a log is waiting. A pull requested in the administration (and *Restart display*) waits for the next wake, at most five minutes. The display log records every sleep and wake.
+- **PWR hold switches the display off.** Holding PWR for about a second wakes the display from its sleep, or switches it off (the picture stays with an *OFF* mark in the middle); a short touch does neither.
+- **BOOT shows the next theme.** The BOOT key advances to the next colour scheme of the server.
+
+### Other boards
+
+- **Raspberry Pi Pico 2 W with Waveshare Pico-LCD-1.3 (prepared).** New board `rpi-pico2w-lcd-13` (RP2350, 1.3" ST7789 240 x 240), installed by copying `firmware.uf2` onto the board in BOOTSEL mode. Not run on hardware yet; no updates over Wi-Fi, no battery.
+- **Keys and joystick** of that board work like the swipes of the touch boards: A redraws the picture, B steps the brightness, X switches the colour scheme, Y turns the picture, the joystick changes scheme and brightness, pressing it shows version, address and server.
+
 ## Client 0.6.3
 
 Fixes the battery icon of a display whose cell sags below 3.0 V: it showed three dots right before it went dark and now shows the empty icon. Updating is recommended for displays on a battery; the others can stay on 0.6.2.

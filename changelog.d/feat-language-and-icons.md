@@ -1,2 +1,0 @@
-- **German and English.** A DE/EN button in the header switches the administration language; the choice is kept in the browser. The main pages are translated, long firmware and troubleshooting texts stay English for now.
-- **Icons and finer tabs.** The top menu and the Settings tabs have small icons, and the Settings tab underline is thinner.
