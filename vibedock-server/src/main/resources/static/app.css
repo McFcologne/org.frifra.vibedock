@@ -609,3 +609,6 @@ body:has(.app-footer){display:flex;flex-direction:column}body:has(.app-footer)>m
 .settings-tabs button.tab:hover{background:transparent;color:var(--text)}
 .settings-tabs button.tab.active{color:var(--accent);border-bottom-color:var(--accent)}
 .settings-panel[hidden]{display:none!important}
+
+/* User name and password next to each other (Settings > Access) */
+.credential-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 14px}@media(max-width:640px){.credential-fields{grid-template-columns:1fr}}

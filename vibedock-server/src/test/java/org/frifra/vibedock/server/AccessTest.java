@@ -331,6 +331,22 @@ class AccessTest {
         mvc.perform(get("/login").param("expired","").with(r->{r.setLocalPort(10001);return r;}))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("Your session has expired")));
     }
+    @Test void signedInAdministratorSetsAndResetsThePasswordWithoutTheOldOne() throws Exception {
+        var admin=user("admin").roles("ADMIN");
+        try{
+            mvc.perform(post("/admin/password").param("password","short")
+                    .with(admin).with(csrf()).with(r->{r.setLocalPort(10001);return r;}))
+                    .andExpect(redirectedUrl("/admin/server#sign-in")).andExpect(flash().attributeExists("passwordError"));
+            mvc.perform(post("/admin/password").param("password","only-the-new-one")
+                    .with(admin).with(csrf()).with(r->{r.setLocalPort(10001);return r;})).andExpect(flash().attributeExists("passwordMessage"));
+            mvc.perform(post("/login").param("username","admin").param("password","only-the-new-one").with(csrf()).with(r->{r.setLocalPort(10001);return r;}))
+                    .andExpect(redirectedUrl("/admin"));
+            mvc.perform(post("/admin/password").param("reset","1")
+                    .with(admin).with(csrf()).with(r->{r.setLocalPort(10001);return r;})).andExpect(flash().attributeExists("passwordMessage"));
+            mvc.perform(post("/login").param("username","admin").param("password","test-password-123").with(csrf()).with(r->{r.setLocalPort(10001);return r;}))
+                    .andExpect(redirectedUrl("/admin"));
+        }finally{store.saveAdminPasswordHash(null);}
+    }
     @Test void ownPasswordReplacesTheConfiguredOneUntilReset() throws Exception {
         var admin=user("admin").roles("ADMIN");
         try{

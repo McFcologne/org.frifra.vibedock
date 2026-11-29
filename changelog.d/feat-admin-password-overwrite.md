@@ -1,0 +1,1 @@
+- **Settings › Access: user name and new password side by side, saved without the old password.** The signed-in administrator now sets a new password directly, as in PlcDock; the sign-in card and the read-only API access card sit next to each other.

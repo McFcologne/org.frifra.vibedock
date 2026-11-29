@@ -32,14 +32,28 @@
 </section>
 </div>
 <div class="settings-panel" id="tab-access" data-panel="access" role="tabpanel" hidden>
-<form th:action="@{/admin/settings}" method="post" autocomplete="off" data-dirty-form><input type="hidden" name="page" value="server">
+<div class="grid-2">
+<section class="card" id="sign-in">
+  <div class="card-head"><span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></span><h2 class="grow">Administration sign-in</h2></div>
+  <p>A password set here replaces <code>ADMIN_PASSWORD</code> from the environment (<code>.env</code>) until it is reset.</p>
+  <form th:action="@{/admin/password}" method="post" autocomplete="off">
+    <div class="credential-fields">
+      <div><label for="admin-user">User name</label><input id="admin-user" th:value="${adminUser}" readonly></div>
+      <div><label for="new-password">New password (at least 8 characters)</label><input id="new-password" name="password" type="password" autocomplete="new-password" minlength="8" required></div>
+    </div>
+    <p class="notice" th:if="${passwordMessage}" th:text="${passwordMessage}"></p>
+    <p class="notice error" th:if="${passwordError}" th:text="${passwordError}"></p>
+    <div class="form-actions"><button th:if="${ownPassword}" type="submit" name="reset" value="1" class="secondary" formnovalidate>Back to ADMIN_PASSWORD</button><button>Save</button></div>
+  </form>
+</section>
 <section class="card">
   <div class="card-head"><span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span><h2 class="grow">Read-only API access</h2></div>
   <p>One IP address or CIDR range per line, for example <code>192.168.2.0/24</code>. An empty list blocks all access. Forwarded IP headers are ignored.</p>
-  <label for="ips">Allowed source addresses</label><textarea id="ips" name="allowedIps" rows="5" th:text="${allowedIps}"></textarea>
+  <label for="ips">Allowed source addresses</label><textarea id="ips" name="allowedIps" form="access-settings" rows="5" th:text="${allowedIps}"></textarea>
   <p class="meta">This browser as seen by the server: <strong th:text="${peerIp}"></strong> · JSON endpoint on the public port: <code>/api/v1/usage</code></p>
 </section>
-
+</div>
+<form id="access-settings" th:action="@{/admin/settings}" method="post" autocomplete="off" data-dirty-form><input type="hidden" name="page" value="server">
 <section class="card"><details><summary>Legacy connection to manually configured devices</summary>
   <p>The device must be in Wi-Fi mode and reachable over LAN or VPN. Enabled delivery periodically writes display frames to <code>/frame</code>. A pairing token must already exist for this device. No automatic pairing, no Wi-Fi changes and no flashing.</p>
   <fieldset th:each="i:${#numbers.sequence(0,2)}"><legend th:text="${'Device ' + (i+1)}"></legend>
@@ -53,18 +67,6 @@
 
 <div class="savebar" data-dirty-actions><button>Save access settings</button></div>
 </form>
-<section class="card" id="sign-in">
-  <div class="card-head"><span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></span><h2 class="grow">Administration sign-in</h2><span class="badge" th:text="${ownPassword ? 'Own password' : 'ADMIN_PASSWORD'}"></span></div>
-  <p>User <code th:text="${adminUser}">admin</code>. A password set here replaces <code>ADMIN_PASSWORD</code> from the environment (<code>.env</code>) until it is reset.</p>
-  <form th:action="@{/admin/password}" method="post">
-    <label for="current-password">Current password</label><input id="current-password" name="current" type="password" autocomplete="current-password" required>
-    <label for="new-password">New password (at least 8 characters)</label><input id="new-password" name="password" type="password" autocomplete="new-password" minlength="8" required>
-    <label for="repeat-password">Repeat the new password</label><input id="repeat-password" name="repeat" type="password" autocomplete="new-password" minlength="8" required>
-    <p class="notice" th:if="${passwordMessage}" th:text="${passwordMessage}"></p>
-    <p class="notice error" th:if="${passwordError}" th:text="${passwordError}"></p>
-    <div class="form-actions"><button th:if="${ownPassword}" type="submit" name="reset" value="1" class="secondary" formnovalidate>Back to ADMIN_PASSWORD</button><button>Change password</button></div>
-  </form>
-</section>
 </div>
 <div class="settings-panel" id="tab-display" data-panel="display" role="tabpanel" hidden>
 <section class="card" id="image-colors">

@@ -298,10 +298,13 @@ class Controllers {
         }
     }
     /** Sets the administration password (replaces ADMIN_PASSWORD) or, with reset, returns to ADMIN_PASSWORD. */
-    @PostMapping("/admin/password") String password(@RequestParam(defaultValue="") String current,@RequestParam(defaultValue="") String password,
+    @PostMapping("/admin/password") String password(@RequestParam(required=false) String current,@RequestParam(defaultValue="") String password,
             @RequestParam(defaultValue="") String repeat,@RequestParam(required=false) String reset,RedirectAttributes flash) throws Exception {
         try{
-            if(reset!=null)admin.reset(current);else admin.change(current,password,repeat);
+            // The settings form sends only the new password (the administrator is signed in); a request that also
+            // sends the current password is still checked against it.
+            if(reset!=null){if(current!=null)admin.reset(current);else admin.reset();}
+            else if(current!=null)admin.change(current,password,repeat);else admin.change(password);
             flash.addFlashAttribute("passwordMessage",reset!=null?"The password from ADMIN_PASSWORD applies again. Sign in with it.":"Password changed. Sign in with the new password.");
             return "redirect:/login?expired";
         }catch(IllegalArgumentException e){flash.addFlashAttribute("passwordError",e.getMessage());}
