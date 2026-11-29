@@ -83,12 +83,22 @@ RUN --mount=type=bind,from=git,target=/repo.git mkdir -p /out && if git --git-di
 FROM alpine:3.22 AS manual-skip
 RUN mkdir /out
 
+# The project documents (README, AGENTS, protocol, ...) with their pictures as committed, shown by the administration
+# (/admin/readme). Independent of MANUAL: only the "git" context is needed; without it the image has none and the
+# footer links GitHub.
+FROM alpine:3.22 AS readme
+RUN apk add --no-cache git tar && git config --global safe.directory '*'
+RUN --mount=type=bind,from=git,target=/repo.git mkdir -p /out/readme && if git --git-dir=/repo.git rev-parse -q --verify HEAD >/dev/null; then \
+      git --git-dir=/repo.git archive HEAD README.md AGENTS.md CHANGELOG.md RELEASING.md SECURITY.md LICENSE NOTICE vibedock-server/README.md vibedock-server/CLIENT-PROTOCOL.md vibedock-server/PROVIDERS.md vibedock-server/VALIDATION.md vibedock-server/DEPENDENCIES.md vibedock-client/README.md vibedock-client/FLASHING.md vibedock-client/TLS.md vibedock-client/DEPENDENCIES.md docs/manual docs/logo.svg | tar -x -C /out/readme; \
+    fi
+
 FROM manual-${MANUAL} AS manual
 
 FROM runtime
 WORKDIR /app
 COPY --from=build --chown=10001:10001 /build/target/vibedock-server.jar /app/app.jar
 COPY --from=manual /out /app/manual
+COPY --from=readme /out/readme /app/manual/readme
 # No display firmware in the image: the server downloads it from the client releases (firmware-sources.yaml) into the
 # data directory. Only the browser flasher's library lives here.
 COPY --from=login-clients /usr/local/lib/node_modules/esptool-js/bundle.js /app/firmware/esptool.js

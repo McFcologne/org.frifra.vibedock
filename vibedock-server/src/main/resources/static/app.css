@@ -621,3 +621,11 @@ body:has(.app-footer){display:flex;flex-direction:column}body:has(.app-footer)>m
 
 /* Order buttons sit on the line of the inputs */
 .image-color-table td button{margin:0;vertical-align:middle;min-height:40px;min-width:40px;padding:0 10px;display:inline-flex;align-items:center;justify-content:center}
+
+/* The README page */
+.readme { overflow-wrap: anywhere; line-height: 1.55; }
+.readme img { max-width: 100%; height: auto; }
+.readme pre { overflow-x: auto; padding: 10px 12px; border-radius: 8px; background: var(--surface-2, rgba(127,127,127,.12)); }
+.readme code { font-size: .92em; }
+.readme table { border-collapse: collapse; display: block; overflow-x: auto; }
+.readme th, .readme td { border: 1px solid var(--line, rgba(127,127,127,.35)); padding: 4px 8px; }

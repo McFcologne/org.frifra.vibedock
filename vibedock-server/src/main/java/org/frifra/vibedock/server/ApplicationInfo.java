@@ -12,9 +12,9 @@ import java.util.Optional;
 @ControllerAdvice
 class ApplicationInfo {
     private final BuildProperties build;
-    private final Path manual;
-    ApplicationInfo(ObjectProvider<BuildProperties> build,@Value("${vibedock.manual-file}") String manual){
-        this.build=build.getIfAvailable();this.manual=Path.of(manual);
+    private final Path manual,readme;
+    ApplicationInfo(ObjectProvider<BuildProperties> build,@Value("${vibedock.manual-file}") String manual,@Value("${vibedock.readme-dir}") String readme){
+        this.build=build.getIfAvailable();this.manual=Path.of(manual);this.readme=Path.of(readme);
     }
     @ModelAttribute("appVersion") public String getVersion(){return build==null?"development":version(build.getVersion(),build.get("git.describe"));}
     /**
@@ -38,5 +38,8 @@ class ApplicationInfo {
         if("none".equals(auth))parts.add("no sign-in");if(demo)parts.add("made-up usage");
         return parts.isEmpty()?null:"Test mode: "+String.join(", ",parts);
     }
-    @ModelAttribute("readmeUrl") public String getReadmeUrl(){return "https://github.com/McFcologne/org.frifra.vibedock#readme";}
+    /** The README and its pictures as the Docker image carries them; a local run has none and links GitHub. */
+    Optional<Path> readmeDir(){return Files.isRegularFile(readme.resolve("README.md"))?Optional.of(readme):Optional.empty();}
+    @ModelAttribute("readmeUrl") public String getReadmeUrl(){return readmeDir().isPresent()?"/admin/readme":"https://github.com/McFcologne/org.frifra.vibedock#readme";}
+    @ModelAttribute("readmeLocal") public boolean getReadmeLocal(){return readmeDir().isPresent();}
 }

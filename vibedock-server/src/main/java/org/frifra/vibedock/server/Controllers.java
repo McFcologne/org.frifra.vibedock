@@ -57,6 +57,23 @@ class Controllers {
                 .header(HttpHeaders.CONTENT_DISPOSITION,"inline; filename=\"vibedock-manual-"+info.getVersion()+".pdf\"")
                 .body(new FileSystemResource(file));
     }
+    /** The project README inside the administration (the Docker image carries it), like the manual's footer link. */
+    @GetMapping("/admin/readme") String readme(){
+        if(info.readmeDir().isEmpty())throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        return "readme";
+    }
+    /** The documents and the pictures they show, below the README directory only. */
+    @GetMapping("/admin/readme/files/{*path}") ResponseEntity<Resource> readmeFile(@PathVariable String path){
+        var dir=info.readmeDir().orElseThrow(()->new ResponseStatusException(HttpStatus.NOT_FOUND)).toAbsolutePath().normalize();
+        var file=dir.resolve(path.replaceFirst("^/+","")).normalize();
+        if(!file.startsWith(dir)||!java.nio.file.Files.isRegularFile(file))throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        var name=file.getFileName().toString().toLowerCase(java.util.Locale.ROOT);
+        var type=name.endsWith(".png")?MediaType.IMAGE_PNG:name.endsWith(".svg")?MediaType.parseMediaType("image/svg+xml")
+                :name.endsWith(".md")||name.equals("license")||name.equals("notice")?MediaType.parseMediaType("text/plain;charset=UTF-8"):null;
+        if(type==null)throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        return ResponseEntity.ok().contentType(type).header("Content-Security-Policy","default-src 'none'; style-src 'unsafe-inline'")
+                .header("X-Content-Type-Options","nosniff").body(new FileSystemResource(file));
+    }
     @ModelAttribute("storageProblem") String storageProblem(){return storage.writeProblem();}
 
     @GetMapping("/admin") String overview(Model model) {

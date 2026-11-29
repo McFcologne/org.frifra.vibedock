@@ -29,6 +29,8 @@ class AccessTest {
         Files.write(cyd.resolve("flash.bin"),new byte[]{(byte)0xff,1});Files.write(cyd.resolve("firmware.bin"),new byte[]{(byte)0xe9,7,7,7,7});
         r.add("vibedock.firmware-dir",firmware::toString);
         var manual=Files.writeString(dir.resolve("manual.pdf"),"%PDF-1.7 test");r.add("vibedock.manual-file",manual::toString);
+        var readme=Files.createDirectories(dir.resolve("readme"));Files.writeString(readme.resolve("README.md"),"# VibeDock test readme");Files.createDirectories(readme.resolve("sub"));Files.writeString(readme.resolve("sub/GUIDE.md"),"# Guide");Files.writeString(readme.resolve("sub/run.sh"),"echo");
+        Files.writeString(dir.resolve("secret.md"),"secret");r.add("vibedock.readme-dir",readme::toString);
     }
     @Autowired MockMvc mvc;
     @Autowired SettingsStore store;
@@ -235,7 +237,7 @@ class AccessTest {
     @Test void footerAndLicensePageUseGeneratedBuildInformation() throws Exception {
         mvc.perform(get("/admin").with(user("admin").roles("ADMIN")).with(r->{r.setLocalPort(10001);return r;}))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("Licenses &amp; notices")))
-                .andExpect(content().string(org.hamcrest.Matchers.containsString("https://github.com/McFcologne/org.frifra.vibedock#readme")));
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("/admin/readme")));
         mvc.perform(get("/admin/licenses").with(user("admin").roles("ADMIN")).with(r->{r.setLocalPort(10001);return r;}))
                 .andExpect(status().isOk()).andExpect(content().string(org.hamcrest.Matchers.containsString("spring-boot")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("Apache License 2.0")))
@@ -257,6 +259,22 @@ class AccessTest {
                 .andExpect(status().isUnauthorized());
         mvc.perform(get("/admin/manual.pdf").with(user("admin").roles("ADMIN")).with(r->{r.setLocalPort(10002);return r;}))
                 .andExpect(status().isNotFound());
+    }
+    @Test void readmeIsShownInsideTheAdministrationAndStaysInItsFolder() throws Exception {
+        mvc.perform(get("/admin").with(user("admin").roles("ADMIN")).with(r->{r.setLocalPort(10001);return r;}))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("href=\"/admin/readme\"")));
+        mvc.perform(get("/admin/readme").with(user("admin").roles("ADMIN")).with(r->{r.setLocalPort(10001);return r;}))
+                .andExpect(status().isOk());
+        mvc.perform(get("/admin/readme/files/README.md").with(user("admin").roles("ADMIN")).with(r->{r.setLocalPort(10001);return r;}))
+                .andExpect(status().isOk()).andExpect(content().string("# VibeDock test readme"));
+        mvc.perform(get("/admin/readme/files/sub/GUIDE.md").with(user("admin").roles("ADMIN")).with(r->{r.setLocalPort(10001);return r;}))
+                .andExpect(status().isOk()).andExpect(content().string("# Guide"));
+        mvc.perform(get("/admin/readme/files/sub/run.sh").with(user("admin").roles("ADMIN")).with(r->{r.setLocalPort(10001);return r;}))
+                .andExpect(status().isNotFound());
+        mvc.perform(get("/admin/readme/files/../secret.md").with(user("admin").roles("ADMIN")).with(r->{r.setLocalPort(10001);return r;}))
+                .andExpect(status().is4xxClientError());
+        mvc.perform(get("/admin/readme/files/README.md").header("Accept","application/json").with(r->{r.setLocalPort(10001);return r;}))
+                .andExpect(status().isUnauthorized());
     }
     @Test void generatedContainerNoticesAreEscapedAndAvailableAsPlainText() throws Exception {
         Files.writeString(licenseInventory,"""

@@ -89,7 +89,7 @@
 </th:block>
 <footer class="app-footer" th:fragment="footer"><div class="app-footer-inner">
   <span>VibeDock <span th:text="${appVersion}">development</span></span>
-  <nav aria-label="Project information"><a th:href="${readmeUrl}" target="_blank" rel="noopener noreferrer">README</a><a th:if="${manualAvailable}" th:href="@{/admin/manual.pdf}" target="_blank" rel="noopener">Manual (PDF)</a><a th:href="@{/admin/licenses}">Licenses &amp; notices</a></nav>
+  <nav aria-label="Project information"><a th:if="${readmeLocal}" th:href="@{/admin/readme}">README</a><a th:unless="${readmeLocal}" th:href="${readmeUrl}" target="_blank" rel="noopener noreferrer">README</a><a th:if="${manualAvailable}" th:href="@{/admin/manual.pdf}" target="_blank" rel="noopener">Manual (PDF)</a><a th:href="@{/admin/licenses}">Licenses &amp; notices</a></nav>
 </div></footer>
 <!-- Wi-Fi, signal and the route of a display's last pull (device card and overview); hidden while nothing is known. -->
 <p th:fragment="networkLine(net)" class="meta network-line" data-live="network">
