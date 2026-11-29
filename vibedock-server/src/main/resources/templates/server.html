@@ -51,6 +51,7 @@
   <p>One IP address or CIDR range per line, for example <code>192.168.2.0/24</code>. An empty list blocks all access. Forwarded IP headers are ignored.</p>
   <label for="ips">Allowed source addresses</label><textarea id="ips" name="allowedIps" form="access-settings" rows="5" th:text="${allowedIps}"></textarea>
   <p class="meta">This browser as seen by the server: <strong th:text="${peerIp}"></strong> · JSON endpoint on the public port: <code>/api/v1/usage</code></p>
+  <div class="form-actions"><button type="submit" form="access-settings">Save</button></div>
 </section>
 </div>
 <form id="access-settings" th:action="@{/admin/settings}" method="post" autocomplete="off" data-dirty-form><input type="hidden" name="page" value="server">

@@ -225,7 +225,7 @@ select{appearance:none;background-image:linear-gradient(45deg,transparent 50%,va
 .auth-card .brand{flex-direction:column;text-align:center;gap:8px;margin-bottom:18px}
 .auth-card .logo{width:52px;height:52px}
 .auth-card button[type=submit]{width:100%;justify-content:center;margin:20px 0 0;padding:11px}
-.auth-foot{display:flex;justify-content:center;margin-top:16px}
+.auth-foot{display:flex;justify-content:center;gap:8px;margin-top:16px}
 .theme-toggle{margin:0}
 .grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:0 14px}
 @media(max-width:760px){.grid-3{grid-template-columns:1fr}}
@@ -295,7 +295,7 @@ main{padding:27px 26px 40px}.page-heading{display:flex;justify-content:space-bet
 button,.button{padding:8px 12px;border:1px solid var(--line);border-radius:8px;font-weight:500;background:var(--card);color:var(--text);box-shadow:none}
 button:hover,.button:hover{background:var(--card-2);filter:none}
 button.secondary,.button.secondary,[data-action=cancel],[data-action=copy-code]{background:var(--card);color:var(--text)}
-button.quiet,.button.quiet,.appbar .theme-toggle,.appbar [data-lang-toggle],.auth-foot [data-lang-toggle]{border-color:transparent;background:transparent;color:var(--muted)}
+button.quiet,.button.quiet,.appbar .theme-toggle,.appbar [data-lang-toggle]{border-color:transparent;background:transparent;color:var(--muted)}
 [data-create-open],.form-actions button:not([type=button]):not(.secondary),.savebar button:not(.secondary),.auth-card button[type=submit]{background:var(--accent);border-color:var(--accent);color:var(--accent-text)}
 [data-create-open]:hover,.form-actions button:not([type=button]):not(.secondary):hover,.savebar button:not(.secondary):hover{filter:brightness(1.07)}
 .card-head button,.card-head .button{margin:0;font-size:12px}.appbar button{font-size:13px}
@@ -616,3 +616,8 @@ body:has(.app-footer){display:flex;flex-direction:column}body:has(.app-footer)>m
 /* Small icons in front of the tabs */
 .admin-nav a,.settings-tabs button.tab{display:inline-flex;align-items:center;gap:7px}
 .admin-nav .ui-icon,.settings-tabs .ui-icon{width:16px;height:16px;flex:none}
+
+.brand-accent{color:var(--accent)}
+
+/* Order buttons sit on the line of the inputs */
+.image-color-table td button{margin:0;vertical-align:middle;min-height:40px;min-width:40px;padding:0 10px}
