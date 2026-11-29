@@ -295,7 +295,7 @@ main{padding:27px 26px 40px}.page-heading{display:flex;justify-content:space-bet
 button,.button{padding:8px 12px;border:1px solid var(--line);border-radius:8px;font-weight:500;background:var(--card);color:var(--text);box-shadow:none}
 button:hover,.button:hover{background:var(--card-2);filter:none}
 button.secondary,.button.secondary,[data-action=cancel],[data-action=copy-code]{background:var(--card);color:var(--text)}
-button.quiet,.button.quiet,.appbar .theme-toggle{border-color:transparent;background:transparent;color:var(--muted)}
+button.quiet,.button.quiet,.appbar .theme-toggle,.appbar [data-lang-toggle],.auth-foot [data-lang-toggle]{border-color:transparent;background:transparent;color:var(--muted)}
 [data-create-open],.form-actions button:not([type=button]):not(.secondary),.savebar button:not(.secondary),.auth-card button[type=submit]{background:var(--accent);border-color:var(--accent);color:var(--accent-text)}
 [data-create-open]:hover,.form-actions button:not([type=button]):not(.secondary):hover,.savebar button:not(.secondary):hover{filter:brightness(1.07)}
 .card-head button,.card-head .button{margin:0;font-size:12px}.appbar button{font-size:13px}
