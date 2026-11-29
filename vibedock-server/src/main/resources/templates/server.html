@@ -7,10 +7,10 @@
 <th:block th:replace="~{fragments :: notices}"></th:block>
 <div class="page-heading"><div><h2>Settings</h2><p>Network, API access, sign-in and server storage.</p></div></div>
 <nav class="settings-tabs" role="tablist" aria-label="Settings" data-settings-tabs>
-  <button type="button" class="tab" role="tab" data-tab="network">Network</button>
-  <button type="button" class="tab" role="tab" data-tab="access">Access</button>
-  <button type="button" class="tab" role="tab" data-tab="display">Display</button>
-  <button type="button" class="tab" role="tab" data-tab="data">Data</button>
+  <button type="button" class="tab" role="tab" data-tab="network"><svg th:replace="~{fragments :: icon('globe')}"></svg>Network</button>
+  <button type="button" class="tab" role="tab" data-tab="access"><svg th:replace="~{fragments :: icon('lock')}"></svg>Access</button>
+  <button type="button" class="tab" role="tab" data-tab="display"><svg th:replace="~{fragments :: icon('palette')}"></svg>Display</button>
+  <button type="button" class="tab" role="tab" data-tab="data"><svg th:replace="~{fragments :: icon('database')}"></svg>Data</button>
 </nav>
 <div class="settings-panel" id="tab-network" data-panel="network" role="tabpanel">
 <section class="card" id="addresses">

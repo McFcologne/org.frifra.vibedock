@@ -612,3 +612,7 @@ body:has(.app-footer){display:flex;flex-direction:column}body:has(.app-footer)>m
 
 /* User name and password next to each other (Settings > Access) */
 .credential-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 14px}@media(max-width:640px){.credential-fields{grid-template-columns:1fr}}
+
+/* Small icons in front of the tabs */
+.admin-nav a,.settings-tabs button.tab{display:inline-flex;align-items:center;gap:7px}
+.admin-nav .ui-icon,.settings-tabs .ui-icon{width:16px;height:16px;flex:none}
