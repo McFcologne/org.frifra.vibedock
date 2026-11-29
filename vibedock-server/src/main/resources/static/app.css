@@ -620,4 +620,4 @@ body:has(.app-footer){display:flex;flex-direction:column}body:has(.app-footer)>m
 .brand-accent{color:var(--accent)}
 
 /* Order buttons sit on the line of the inputs */
-.image-color-table td button{margin:0;vertical-align:middle;min-height:40px;min-width:40px;padding:0 10px}
+.image-color-table td button{margin:0;vertical-align:middle;min-height:40px;min-width:40px;padding:0 10px;display:inline-flex;align-items:center;justify-content:center}
