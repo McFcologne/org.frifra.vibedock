@@ -2100,6 +2100,12 @@ void setup() {
   keys::begin();
 #endif
   battery::begin();
+#ifdef VIBEDOCK_POWER_BUTTON
+  pinMode(VIBEDOCK_POWER_BUTTON, INPUT_PULLUP);
+#endif
+#ifdef VIBEDOCK_THEME_BUTTON
+  pinMode(VIBEDOCK_THEME_BUTTON, INPUT_PULLUP);
+#endif
   BOOT_TRACE("wifi");
   WiFi.persistent(false); WiFi.mode(WIFI_STA);
   // No modem sleep: with it the access point holds incoming packets until the next beacon, and phone hotspots drop
@@ -2328,6 +2334,63 @@ bool applyOrientation(uint8_t next) {
 }
 
 #if defined(VIBEDOCK_EPAPER) && defined(VIBEDOCK_BATTERY)
+// Wait only while the physical PWR key stays down. The input is active-low on
+// the Waveshare board; keeping the confirmation local means a tap does not
+// bring the Wi-Fi radio up merely because it interrupted light sleep.
+#ifdef VIBEDOCK_POWER_BUTTON
+bool powerButtonHeld() {
+  uint32_t began = millis();
+  while (digitalRead(VIBEDOCK_POWER_BUTTON) == LOW) {
+    if (millis() - began >= client_policy::powerButtonHoldMs) return true;
+    delay(10);
+  }
+  return false;
+}
+
+void showPowerOff() {
+  // E-paper retains this overlay without power. It intentionally covers only
+  // the centre, so the last server picture is still recognisable underneath.
+  panel.powerOffOverlay();
+  uint32_t deadline = millis() + 6000;
+  while (panel.pending() && int32_t(millis() - deadline) < 0) {
+    panel.service(true);
+    delay(20);
+  }
+}
+
+void powerOff() {
+  logEvent(F("Power off requested"), true);
+  if (logDirty) saveLog();
+  showPowerOff();
+  // On battery, dropping the latch removes power completely. On USB the board
+  // remains powered, so deep sleep provides the same visible off state and
+  // the PWR key is its explicit wake source.
+  pinMode(VIBEDOCK_POWER_BUTTON, INPUT_PULLUP);
+  esp_sleep_enable_ext0_wakeup(static_cast<gpio_num_t>(VIBEDOCK_POWER_BUTTON), 0);
+#ifdef VIBEDOCK_POWER_PIN
+  digitalWrite(VIBEDOCK_POWER_PIN, LOW);
+#endif
+  esp_deep_sleep_start();
+}
+
+void powerButtonPoll() {
+  static uint32_t pressedAt = 0;
+  if (digitalRead(VIBEDOCK_POWER_BUTTON) != LOW) { pressedAt = 0; return; }
+  if (!pressedAt) { pressedAt = millis(); return; }
+  if (millis() - pressedAt >= client_policy::powerButtonHoldMs) powerOff();
+}
+#endif
+
+#ifdef VIBEDOCK_THEME_BUTTON
+void themeButtonPoll() {
+  static client_policy::PadDebounce button;
+  if (!button.pressed(digitalRead(VIBEDOCK_THEME_BUTTON) == LOW, millis()) || mode != Mode::Paired) return;
+  pendingGesture = "scheme-next";
+  logEvent(F("BOOT button: scheme-next"), true);
+  pullSoon();
+}
+#endif
+
 // Between two pulls on battery the e-paper display sleeps (light sleep: memory, picture and clock stay, radio and processor
 // stop). It wakes for the next pull, connects again and pulls; the rules are client_policy::sleepAllowed.
 void sleepBetweenPulls() {
@@ -2336,18 +2399,39 @@ void sleepBetweenPulls() {
   if (since >= interval) return;
   uint32_t remaining = interval - since;
   if (!client_policy::sleepAllowed(powerSaving, powerSource.battery, sleepAnnounced, lastStatus, millis(), millis() - wokeAt, remaining, panel.pending())) return;
+  // Make the energy-saving decision observable in the normal device log. This
+  // is deliberately saved before sleeping: while asleep the board cannot send
+  // or persist anything, and a later wake-up may fail to reconnect.
+  logEvent(String(F("Light sleep for ")) + String((remaining + 500) / 1000) + F(" s"), true);
   if (logDirty) saveLog();
   if (configDirty) { configDirty = false; saveConfig(); }
   WiFi.disconnect(true); WiFi.mode(WIFI_OFF);  // the radio must be off for a light sleep
   uint32_t before = millis();
-  esp_sleep_enable_timer_wakeup(uint64_t(remaining) * 1000ull);
-  esp_light_sleep_start();
+  bool wokeByPowerKey = false;
+  do {
+    esp_sleep_enable_timer_wakeup(uint64_t(remaining) * 1000ull);
+#ifdef VIBEDOCK_POWER_BUTTON
+    pinMode(VIBEDOCK_POWER_BUTTON, INPUT_PULLUP);
+    esp_sleep_enable_ext0_wakeup(static_cast<gpio_num_t>(VIBEDOCK_POWER_BUTTON), 0);
+#endif
+    esp_light_sleep_start();
+#ifdef VIBEDOCK_POWER_BUTTON
+    wokeByPowerKey = esp_sleep_get_wakeup_cause() == ESP_SLEEP_WAKEUP_EXT0;
+#endif
+  } while (wokeByPowerKey && !powerButtonHeld());  // a tap immediately goes back to sleep
   uint32_t advanced = millis() - before;
-  lastPull -= client_policy::missedSleepMs(remaining, advanced);  // millis() stood still: the pull is due now
+  uint32_t missed = client_policy::missedSleepMs(remaining, advanced);
+  lastPull -= missed;  // millis() stood still: the pull is due now
   wokeAt = millis();
   WiFi.mode(WIFI_STA); WiFi.setSleep(true); WiFi.begin(ssid.c_str(), password.c_str());
   uint32_t began = millis();
   while (WiFi.status() != WL_CONNECTED && millis() - began < 15000) delay(50);
+  uint32_t slept = advanced + missed;
+  logEvent(String(F("Woke after ")) + String((slept + 500) / 1000) + F(" s; Wi-Fi ")
+      + (WiFi.status() == WL_CONNECTED ? F("connected") : F("not connected")), true);
+#ifdef VIBEDOCK_POWER_BUTTON
+  if (wokeByPowerKey) logEvent(F("Light sleep interrupted by PWR hold"), true);
+#endif
   lastReconnect = millis(); lastPowerCheck = millis() - client_policy::powerCheckMs;  // the battery is read again at once
 }
 #endif
@@ -2359,6 +2443,12 @@ void loop() {
   serialPoll();
   if (audio::takeVolumeChange()) { saveLater(); powerWake(); }
   powerPoll();
+#if defined(VIBEDOCK_EPAPER) && defined(VIBEDOCK_BATTERY) && defined(VIBEDOCK_POWER_BUTTON)
+  powerButtonPoll();
+#endif
+#if defined(VIBEDOCK_EPAPER) && defined(VIBEDOCK_THEME_BUTTON)
+  themeButtonPoll();
+#endif
   volumeFeedback();
   savePending();
 #ifdef VIBEDOCK_AUDIO_ES8311

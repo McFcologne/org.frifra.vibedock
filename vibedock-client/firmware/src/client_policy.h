@@ -62,6 +62,9 @@ constexpr uint32_t waitMsFor(uint32_t ms, bool powerSaving) {
 // minute and a half after a start (flashing, pairing, setup), until the second power check after a wake has confirmed
 // the battery, when the last pull did not end well or when the next pull is less than two minutes away.
 constexpr uint32_t sleepMinMs = 120000, sleepStartGraceMs = 90000, sleepWakeGraceMs = 6000;
+// PWR is deliberately a hold gesture: an accidental touch must neither start
+// Wi-Fi nor switch a battery display off.
+constexpr uint32_t powerButtonHoldMs = 1200;
 constexpr bool sleepAllowed(bool saving, bool onBattery, bool serverAllows, int lastStatus, uint32_t uptimeMs,
                             uint32_t sinceWakeMs, uint32_t remainingMs, bool panelBusy) {
   return saving && onBattery && serverAllows && (lastStatus == 200 || lastStatus == 304) && uptimeMs >= sleepStartGraceMs

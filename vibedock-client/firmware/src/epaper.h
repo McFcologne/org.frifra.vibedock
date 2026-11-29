@@ -80,6 +80,18 @@ class EPaper {
   }
   bool pending() const { return dirty; }
   uint32_t refreshes() const { return count; }
+  // The controller retains its RAM after the board is off. Make an intentional
+  // shut-down unmistakable while keeping the surrounding status picture visible.
+  void powerOffOverlay() {
+    fillRect(28, 76, 144, 48, TFT_WHITE);
+    fillRect(28, 76, 144, 2, TFT_BLACK); fillRect(28, 122, 144, 2, TFT_BLACK);
+    fillRect(28, 76, 2, 48, TFT_BLACK); fillRect(170, 76, 2, 48, TFT_BLACK);
+    constexpr uint8_t glyphs[3][7] = {
+      {0x6, 0x9, 0x9, 0x9, 0x9, 0x9, 0x6}, {0xF, 0x8, 0x8, 0xE, 0x8, 0x8, 0x8}, {0xF, 0x8, 0xE, 0x8, 0x8, 0x8, 0x8},
+    };
+    for (int letter = 0; letter < 3; letter++) for (int row = 0; row < 7; row++) for (int column = 0; column < 4; column++)
+      if (glyphs[letter][row] & (1u << (3 - column))) fillRect(64 + letter * 25 + column * 4, 86 + row * 4, 3, 3, TFT_BLACK);
+  }
 
  private:
   uint8_t *grey = nullptr;
