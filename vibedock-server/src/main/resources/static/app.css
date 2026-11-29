@@ -602,3 +602,10 @@ body:has(.app-footer){display:flex;flex-direction:column}body:has(.app-footer)>m
 /* Dialogs whose head is a title and a close button: both centred on one line, the button close to the corner. */
 .doom-dialog .dialog-head,.metrics-dialog .dialog-head{align-items:center;margin-bottom:8px}.doom-dialog .dialog-head .dialog-close,.metrics-dialog .dialog-head .dialog-close{width:30px;height:30px;font-size:18px;margin:-6px -8px 0 0;border-radius:8px}
 .doom-dialog .dialog-head .dialog-close,.metrics-dialog .dialog-head .dialog-close{display:inline-flex;align-items:center;justify-content:center;padding:0 0 2px;line-height:1}
+
+/* Settings sub-navigation (same tab look as the main bar, one level down) */
+.settings-tabs{display:flex;gap:24px;flex-wrap:wrap;border-bottom:1px solid var(--line);margin:0 0 18px}
+.settings-tabs button.tab{margin:0;padding:10px 2px;border:0;border-bottom:3px solid transparent;border-radius:0;background:transparent;color:var(--muted);font-size:14px;font-weight:500;box-shadow:none}
+.settings-tabs button.tab:hover{background:transparent;color:var(--text)}
+.settings-tabs button.tab.active{color:var(--accent);border-bottom-color:var(--accent)}
+.settings-panel[hidden]{display:none!important}

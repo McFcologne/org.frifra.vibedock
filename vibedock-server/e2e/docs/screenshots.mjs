@@ -233,6 +233,8 @@ try {
 
     // Settings
     await go('/admin/server'); await page.locator('details').evaluateAll(d => d.forEach(x => { x.open = true; }));
+    // Settings are grouped into tabs; the manual pictures need every card visible.
+    await page.locator('[data-panel]').evaluateAll(panels => panels.forEach(x => { x.hidden = false; }));
     // The demo runs in a fresh temporary directory; show the Docker image's paths instead, so the picture stays the same.
     await page.locator('code').evaluateAll((codes, temp) => codes.forEach(c => { c.textContent = c.textContent.replace(temp, '/data'); }), dir);
     // One picture per block, next to its explanation in the manual.

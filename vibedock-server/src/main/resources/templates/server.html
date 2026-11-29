@@ -6,6 +6,13 @@
 <main>
 <th:block th:replace="~{fragments :: notices}"></th:block>
 <div class="page-heading"><div><h2>Settings</h2><p>Network, API access, sign-in and server storage.</p></div></div>
+<nav class="settings-tabs" role="tablist" aria-label="Settings" data-settings-tabs>
+  <button type="button" class="tab" role="tab" data-tab="network">Network</button>
+  <button type="button" class="tab" role="tab" data-tab="access">Access</button>
+  <button type="button" class="tab" role="tab" data-tab="display">Display</button>
+  <button type="button" class="tab" role="tab" data-tab="data">Data</button>
+</nav>
+<div class="settings-panel" id="tab-network" data-panel="network" role="tabpanel">
 <section class="card" id="addresses">
   <div class="card-head"><span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg></span><h2 class="grow">Network</h2></div>
   
@@ -23,6 +30,8 @@
     <div class="form-actions" data-dirty-actions><button>Save network settings</button></div>
   </form>
 </section>
+</div>
+<div class="settings-panel" id="tab-access" data-panel="access" role="tabpanel" hidden>
 <form th:action="@{/admin/settings}" method="post" autocomplete="off" data-dirty-form><input type="hidden" name="page" value="server">
 <section class="card">
   <div class="card-head"><span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span><h2 class="grow">Read-only API access</h2></div>
@@ -56,6 +65,8 @@
     <div class="form-actions"><button th:if="${ownPassword}" type="submit" name="reset" value="1" class="secondary" formnovalidate>Back to ADMIN_PASSWORD</button><button>Change password</button></div>
   </form>
 </section>
+</div>
+<div class="settings-panel" id="tab-display" data-panel="display" role="tabpanel" hidden>
 <section class="card" id="image-colors">
   <div class="card-head"><h2 class="grow">Hardware display colors</h2><a class="button secondary" th:href="@{/admin/color-preview}">Live color comparison</a></div>
   <p>The first matching size rule applies. Both dimensions must fit. Displays without a matching rule use full colors. Web displays and browser previews always keep full colors.</p>
@@ -75,6 +86,8 @@
     <div class="form-actions"><button type="button" class="secondary" id="image-color-add">Add rule</button><button class="secondary" name="reset" value="true" formnovalidate>Restore defaults</button><button>Save color rules</button></div>
   </form>
 </section>
+</div>
+<div class="settings-panel" id="tab-data" data-panel="data" role="tabpanel" hidden>
 <section class="card" id="retention">
   <div class="card-head"><h2 class="grow">Retention</h2></div>
   <p class="meta">How long the measured values and the logs read from displays are kept. The metrics page shows 30 days at a time and pages back through all kept days. The server log and the access log are kept 90 days (<code>LOG_MAX_DAYS</code>).</p>
@@ -92,8 +105,10 @@
   <div class="card-head"><h2 class="grow">Storage</h2><span class="badge" th:classappend="${storageProblem == null} ? 'ok'" th:text="${storageProblem == null ? 'Writable' : 'Not writable'}"></span></div>
   <p class="meta">Data directory: <code th:text="${dataDir}"></code> · logs in <code th:text="${logDir}"></code></p>
 </section>
+</div>
 </main>
 <footer th:replace="~{fragments :: footer}"></footer>
 <script src="../static/admin-state.js" th:src="@{/admin-state.js}"></script>
 <script src="../static/image-color-settings.js" th:src="@{/image-color-settings.js}"></script>
+<script src="../static/settings-tabs.js" th:src="@{/settings-tabs.js}"></script>
 </body></html>

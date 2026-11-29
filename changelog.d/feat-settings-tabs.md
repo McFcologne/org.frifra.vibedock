@@ -1,0 +1,1 @@
+- **Settings are grouped into tabs.** The long Settings page now has the tabs Network, Access, Display and Data. Links such as `#sign-in` or `#image-colors` open the right tab, and a message after saving stays on the tab that was saved.
