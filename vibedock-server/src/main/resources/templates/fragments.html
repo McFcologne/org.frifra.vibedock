@@ -61,6 +61,7 @@
 <link rel="apple-touch-icon" href="/apple-touch-icon.png" th:href="@{/apple-touch-icon.png}">
 <link rel="stylesheet" href="../static/app.css" th:href="@{/app.css}">
 <script src="../static/theme.js" th:src="@{/theme.js}"></script>
+<script defer src="../static/i18n.js" th:src="@{/i18n.js}"></script>
 <script src="../static/admin-session.js" th:src="@{/admin-session.js}"></script>
 <script defer src="../static/admin-ui.js" th:src="@{/admin-ui.js}"></script>
 <script defer src="../static/tls-pinning.js" th:src="@{/tls-pinning.js}"></script>
@@ -70,6 +71,7 @@
   <a class="brand" href="/admin" th:href="@{/admin}"><img class="logo" src="../static/logo.svg" th:src="@{/logo.svg}" alt=""><span><h1>VibeDock</h1><small>Administration</small></span></a>
   <span class="spacer"></span>
   <button type="button" class="ghost theme-toggle" data-theme-toggle aria-pressed="false">☾ Dark</button>
+  <button type="button" class="ghost" data-lang-toggle>DE</button>
   <form th:action="@{/logout}" method="post" th:unless="${testMode != null and #strings.contains(testMode, 'no sign-in')}"><button class="secondary">Sign out</button></form>
 </div>
 <nav class="admin-nav" aria-label="Administration">

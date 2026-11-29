@@ -29,7 +29,8 @@
     for (const toggle of document.querySelectorAll('[data-theme-toggle]')) {
       const sync = () => {
         const dark = root.dataset.theme === 'dark';
-        toggle.textContent = dark ? '☀ Light' : '☾ Dark';
+        const tr = window.vdT || (s => s);
+        toggle.textContent = tr(dark ? '☀ Light' : '☾ Dark');
         toggle.setAttribute('aria-pressed', String(dark));
       };
       toggle.addEventListener('click', async () => {
