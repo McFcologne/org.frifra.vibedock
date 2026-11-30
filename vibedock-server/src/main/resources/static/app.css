@@ -1,8 +1,8 @@
 /* VibeDock administration – shared styles for the login and admin pages. Light by default, dark via [data-theme=dark]. */
 :root{
-  /* The shell fills the window up to 1040 px and keeps a 20 mm margin; it narrows only below that.
-     Keeping this value here prevents a page body and the sticky header from drifting apart. */
-  --content-width:min(1040px,calc(100vw - 40mm + 52px));
+  /* The complete administration shell grows together on wide screens, while retaining the familiar 1040 px layout
+     on ordinary desktops. Keeping this value here prevents a page body and the sticky header from drifting apart. */
+  --content-width:clamp(1040px,calc(100vw - 400px),1700px);
   --bg:#f3f5f9;--bg-accent:radial-gradient(1200px 500px at 85% -10%,#dfe8ff 0,transparent 60%),radial-gradient(900px 400px at -10% 0,#e7f6ef 0,transparent 55%);
   --card:#ffffff;--card-2:#f8fafc;--text:#16202f;--muted:#627086;--line:#e2e7ef;--input:#ffffff;
   --accent:#5146d8;--accent-2:#5146d8;--accent-text:#ffffff;--accent-soft:#efedff;
@@ -629,4 +629,3 @@ body:has(.app-footer){display:flex;flex-direction:column}body:has(.app-footer)>m
 .readme code { font-size: .92em; }
 .readme table { border-collapse: collapse; display: block; overflow-x: auto; }
 .readme th, .readme td { border: 1px solid var(--line, rgba(127,127,127,.35)); padding: 4px 8px; }
-@media(max-width:800px){:root{--content-width:100%}}
