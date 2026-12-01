@@ -1361,7 +1361,7 @@ USB port (and on the 1.54 without charging):
 
 Plugging into a computer ends it within about ten seconds. A charger or power bank without data lines counts as
 battery operation, except on the 1.54 while it charges; that does no harm. The display's status page shows **Power
-source** and **Power saving** (on the 1.54 in the *Battery* card, on the others in a *Power* card). Measured on the e-paper 1.54: about ten hours on one charge with power saving on and a pull every five minutes; the
+source** and **Power saving** (on the 1.54 in the *Battery* card, on the others in a *Power* card). Measured on the e-paper 1.54: about 24 hours on one charge with power saving on and a pull every five minutes; the
 measurements continue. For the LCD boards it is still open how long a battery lasts with and without it, and whether
 every access point keeps up with modem sleep.
 If the display misses updates on battery, switch it off again.

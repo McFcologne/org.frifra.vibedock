@@ -179,7 +179,11 @@ int main(){
   assert(batteryEstimate(0) == -1); assert(batteryEstimate(2499) == -1);
   assert(batteryEstimate(2500) == 0); assert(batteryEstimate(2999) == 0);  // an empty cell is empty, not unknown
   assert(batteryEstimate(4351) == -1); assert(batteryEstimate(0xffffffffu) == -1);
-  assert(batteryEstimate(3300) == 1); assert(batteryEstimate(3700) == 40); assert(batteryEstimate(4200) == 100);
+  // The steps of the measured discharge: each one about a fifth of the runtime that is left.
+  assert(batteryEstimate(3300) == 1); assert(batteryEstimate(3429) == 1); assert(batteryEstimate(3430) == 20);
+  assert(batteryEstimate(3549) == 20); assert(batteryEstimate(3550) == 40); assert(batteryEstimate(3689) == 40);
+  assert(batteryEstimate(3690) == 60); assert(batteryEstimate(3839) == 60); assert(batteryEstimate(3840) == 80);
+  assert(batteryEstimate(3979) == 80); assert(batteryEstimate(3980) == 100); assert(batteryEstimate(4200) == 100);
   for (uint32_t mv = 2500; mv <= 4350; ++mv) {
     assert(batteryEstimate(mv) >= 0 && batteryEstimate(mv) <= 100);
     if (mv > 2500) assert(batteryEstimate(mv) >= batteryEstimate(mv - 1));

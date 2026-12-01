@@ -6,14 +6,17 @@
 #include <string>
 // Pure timing and format rules of the VibeDock client (protocol v2), shared with the native test.
 namespace client_policy {
-// Coarse voltage-only estimate for a single Li-ion cell, following the Waveshare 1.54-inch example.
-// This is not a fuel gauge or battery-presence detector; a charger without a cell can also show a voltage.
-// A cell that sags to 2.5-3.0 V (empty, or loaded by the radio) is empty, not unknown: 0. Below that, or above a full
-// cell, the reading is no cell at all (open ADC, charger only) and stays unknown.
+// Coarse voltage-only estimate for a single Li-ion cell. This is not a fuel gauge or battery-presence detector; a
+// charger without a cell can also show a voltage. A cell that sags to 2.5-3.0 V (empty, or loaded by the radio) is
+// empty, not unknown: 0. Below that, or above a full cell, the reading is no cell at all and stays unknown.
+//
+// The steps come from a measured discharge of the e-paper board (docs/design/epaper-battery-measurements.md):
+// each one is about a fifth of the runtime that is left. The table before them followed the vendor example and put
+// everything under 3520 mV at 1 %, which was nine hours of a 24-hour run shown as an empty battery.
 constexpr int batteryEstimate(uint32_t millivolts) {
   return millivolts < 2500 || millivolts > 4350 ? -1 : millivolts < 3000 ? 0 :
-      millivolts < 3520 ? 1 : millivolts < 3640 ? 20 : millivolts < 3760 ? 40 :
-      millivolts < 3880 ? 60 : millivolts < 4000 ? 80 : 100;
+      millivolts < 3430 ? 1 : millivolts < 3550 ? 20 : millivolts < 3690 ? 40 :
+      millivolts < 3840 ? 60 : millivolts < 3980 ? 80 : 100;
 }
 // ---- experimental battery power saving (boards that measure their battery) ----
 // Battery operation: no USB host sends frames and the charger does not report charging. A charger without data

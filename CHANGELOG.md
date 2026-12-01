@@ -80,7 +80,7 @@ The administration speaks German and English, the Settings page is split into ta
 
 ## Client 0.6.4
 
-The Waveshare ESP32-S3-ePaper-1.54 now sleeps between pulls on its battery, which takes it to about ten hours on one charge (measured on the real board with a pull every five minutes; the measurements continue), and gets a PWR hold gesture and a theme key. Updating is recommended for e-paper displays on a battery; the others can stay on 0.6.3.
+The Waveshare ESP32-S3-ePaper-1.54 now sleeps between pulls on its battery, which takes it to about 24 hours on one charge (measured on the real board with a pull every five minutes, starting from a cell that was not quite full; see docs/design/epaper-battery-measurements.md), and gets a PWR hold gesture and a theme key. Updating is recommended for e-paper displays on a battery; the others can stay on 0.6.3.
 
 ### E-paper display
 

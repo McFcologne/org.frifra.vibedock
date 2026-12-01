@@ -93,12 +93,12 @@ partial ones and when much of the picture changed. A picture that did not change
 own screens (setup, pairing, messages) are drawn dark on light and without animation. The wiring is in `firmware/platformio.ini`
 and follows the [manufacturer's V2 example](https://github.com/waveshareteam/ESP32-S3-ePaper-1.54/tree/main/02_Example/ESP-IDF/V2/07_BATT_PWR_Test)
 (SPI on GPIO 10-13, RST 9, BUSY 8, panel supply GPIO 6). With `-D VIBEDOCK_EPAPER_PARTIAL=0` every refresh is a full one.
-Run on the real board (picture, partial and full refresh, battery voltage, about ten hours on one charge with power saving on); contrast thresholds and ghosting are still being tuned.
+Run on the real board (picture, partial and full refresh, battery voltage, about 24 hours on one charge with power saving on); contrast thresholds and ghosting are still being tuned.
 
 **Battery.** A 3.7 V lithium cell on the MX1.25 connector powers the board. The firmware holds the battery supply on
 (GPIO 17, as the manufacturer's example) and measures the voltage on GPIO 4 (ADC1 channel 3, divider of 2); the status
 page, `VIBEDOCK-BATTERY` and the metrics report it. The board has no known charging signal, and the power-saving mode of the
-LCD boards (which dims the backlight) does not apply. With battery power saving on the display sleeps between two pulls (at least five minutes apart) when the server allows it (`X-VibeDock-Sleep`, see CLIENT-PROTOCOL 3g); it wakes for the next pull and connects again. A measured run with a pull every five minutes lasted about ten hours on one charge; the measurements continue. Holding PWR for about 1.2 s wakes the display from its sleep or switches it off (the picture stays, with an *OFF* mark in the middle); a short touch does neither. The BOOT key advances to the next colour scheme of the server.
+LCD boards (which dims the backlight) does not apply. With battery power saving on the display sleeps between two pulls (at least five minutes apart) when the server allows it (`X-VibeDock-Sleep`, see CLIENT-PROTOCOL 3g); it wakes for the next pull and connects again. A measured run with a pull every five minutes lasted 24 h 15 min on one charge, from 4010 mV down to 2970 mV (docs/design/epaper-battery-measurements.md). Holding PWR for about 1.2 s wakes the display from its sleep or switches it off (the picture stays, with an *OFF* mark in the middle); a short touch does neither. The BOOT key advances to the next colour scheme of the server.
 
 ### Battery readings on the Waveshare ESP32-S3-Touch-LCD-1.54
 
