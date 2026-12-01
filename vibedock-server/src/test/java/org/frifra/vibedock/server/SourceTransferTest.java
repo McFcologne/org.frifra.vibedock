@@ -41,7 +41,7 @@ class SourceTransferTest {
         transfer.apply(bundle,Set.of(work.id()),false);
         assertEquals(List.of("Private","Team","Work"),target.get().accounts().stream().map(SettingsStore.Account::label).toList());
         var added=target.get().accounts().get(2);
-        assertEquals(work.id(),added.id());assertEquals("accounts/"+work.id(),added.folder());
+        assertEquals(work.id(),added.id());assertEquals(target.authRoot().resolve("accounts/"+work.id()),target.authDirectory(added));
         assertEquals("synthetic-Work",target.effective().account(added.id()).orElseThrow().manual().token());
         assertFalse(Files.exists(target.authDirectory(added).resolve("history.jsonl")));
         // The same source again becomes a copy with its own id.

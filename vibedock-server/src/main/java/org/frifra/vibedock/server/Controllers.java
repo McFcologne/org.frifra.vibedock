@@ -232,7 +232,7 @@ class Controllers {
         var old=store.get();
         if(old.account(id).isEmpty())return ResponseEntity.notFound().build();
         try{
-            store.save(old.withAccounts(old.accounts().stream().map(a->a.id().equals(id)?new SettingsStore.Account(a.id(),a.type(),name,a.manual(),a.folder(),a.suspended()):a).toList()));
+            store.save(old.withAccounts(old.accounts().stream().map(a->a.id().equals(id)?new SettingsStore.Account(a.id(),a.type(),name,a.manual(),a.suspended()):a).toList()));
         }catch(IllegalArgumentException e){return ResponseEntity.badRequest().body(Map.of("error","A name of 1 to 24 characters"));}
         usage.suspensionChanged();  // keeps the readings; the display picks up the new name
         return ResponseEntity.ok(Map.of("name",store.get().account(id).orElseThrow().label()));
@@ -305,7 +305,7 @@ class Controllers {
             List<String> ips=!form.containsKey("allowedIps")?old.allowedIps():form.get("allowedIps").lines().map(String::trim)
                     .filter(s -> !s.isBlank()).distinct().toList();
             var accounts=old.accounts().stream().map(a->new SettingsStore.Account(a.id(),a.type(),form.getOrDefault("label_"+a.id(),a.label()),
-                    new SettingsStore.Credential(secret(form,"token_"+a.id(),a.manual().token()),form.getOrDefault("accountId_"+a.id(),a.manual().accountId())),a.folder(),a.suspended())).toList();
+                    new SettingsStore.Credential(secret(form,"token_"+a.id(),a.manual().token()),form.getOrDefault("accountId_"+a.id(),a.manual().accountId())),a.suspended())).toList();
             List<SettingsStore.Device> targets=form.containsKey("device0Url")?legacyDevices(form,old):old.devices();
             store.save(new SettingsStore.Settings(ips,accounts,targets));
             usage.configurationChanged();

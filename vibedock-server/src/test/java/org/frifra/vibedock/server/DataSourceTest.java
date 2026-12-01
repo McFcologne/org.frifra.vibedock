@@ -27,7 +27,7 @@ class DataSourceTest {
         var store=new SettingsStore(dir.toString(),json);
         var business=new SettingsStore.Account("claude-business","claude","Claude business",null);
         var accounts=new java.util.ArrayList<>(store.get().accounts());accounts.add(business);store.save(store.get().withAccounts(accounts));
-        assertEquals(dir.resolve("auth/claude"),SettingsStore.authDirectory(dir,store.get().account("claude").orElseThrow()));
+        assertEquals(dir.resolve("auth/accounts/claude"),SettingsStore.authDirectory(dir,store.get().account("claude").orElseThrow()));
         Path own=SettingsStore.authDirectory(dir,business);assertEquals(dir.resolve("auth/accounts/claude-business"),own);
         Files.createDirectories(own);Files.writeString(own.resolve(".credentials.json"),"{\"claudeAiOauth\":{\"accessToken\":\"business-token\"}}");
         assertEquals("business-token",store.effective().account("claude-business").orElseThrow().manual().token());
@@ -45,7 +45,7 @@ class DataSourceTest {
     @Test void sourcesAreValidatedAndGetRandomIds(@TempDir Path dir) throws Exception {
         var store=new SettingsStore(dir.toString(),json);
         var created=SettingsStore.Account.create("claude","Claude business");
-        assertTrue(SettingsStore.Account.randomId(created.id()));assertEquals("accounts/"+created.id(),created.folder());
+        assertTrue(SettingsStore.Account.randomId(created.id()));
         assertThrows(IllegalArgumentException.class,()->new SettingsStore.Account("gemini","antigravity","Gemini",null));
         assertThrows(IllegalArgumentException.class,()->new SettingsStore.Account("x","claude","",null));
         var twice=new java.util.ArrayList<>(store.get().accounts());twice.add(store.get().accounts().get(0));
@@ -93,12 +93,44 @@ class DataSourceTest {
         new SourceIdMigration(store,registry).migrate();
         var ids=store.get().accounts().stream().map(SettingsStore.Account::id).toList();
         assertTrue(ids.stream().allMatch(SettingsStore.Account::randomId));
-        assertEquals(List.of("codex","claude","accounts/privat"),store.get().accounts().stream().map(SettingsStore.Account::folder).toList());
         var bands=registry.defaultDesign().layout().bands();
         assertEquals(new Layout.Usage(List.of(ids.get(0),ids.get(2))),bands.get(0));assertEquals(new Layout.Usage(List.of(ids.get(1))),bands.get(1));
         new SourceIdMigration(store,registry).migrate();
         assertEquals(ids,store.get().accounts().stream().map(SettingsStore.Account::id).toList());
-        assertEquals(dir.resolve("auth/codex"),SettingsStore.authDirectory(dir,store.get().accounts().get(0)));
+        assertEquals(dir.resolve("auth/accounts/"+ids.get(0)),SettingsStore.authDirectory(dir,store.get().accounts().get(0)));
+    }
+    @Test void signInFoldersOfEarlierVersionsAreNamedAfterTheirSource(@TempDir Path dir) throws Exception {
+        // A file of 0.6.x: the two default sources signed in into auth/codex and auth/claude, a later one into
+        // auth/accounts/<its readable id>. The folder travelled in the settings; now the id names it.
+        var store=new SettingsStore(dir.toString(),json);
+        var accounts=new java.util.ArrayList<>(store.get().accounts());
+        accounts.add(new SettingsStore.Account("3b3a1f20-0000-4000-8000-00000000beef","codex","Codex privat",null));
+        store.save(store.get().withAccounts(accounts));
+        Path file=dir.resolve("settings.json");
+        var root=(tools.jackson.databind.node.ObjectNode)json.readTree(Files.readAllBytes(file));
+        var nodes=(tools.jackson.databind.node.ArrayNode)root.get("accounts");
+        ((tools.jackson.databind.node.ObjectNode)nodes.get(0)).put("folder","codex");
+        ((tools.jackson.databind.node.ObjectNode)nodes.get(1)).put("folder","claude");
+        ((tools.jackson.databind.node.ObjectNode)nodes.get(2)).put("folder","accounts/privat");
+        Files.write(file,json.writeValueAsBytes(root));
+        for(String folder:List.of("codex","claude","accounts/privat"))
+            Files.writeString(Files.createDirectories(dir.resolve("auth/"+folder)).resolve("auth.json"),"{\"from\":\""+folder+"\"}");
+
+        var reopened=new SettingsStore(dir.toString(),json);
+        new SignInFolders(reopened,null).migrate();
+
+        for(var account:reopened.get().accounts()){
+            Path moved=reopened.authDirectory(account);
+            assertTrue(Files.exists(moved.resolve("auth.json")),"sign-in of "+account.label()+" moved along");
+            assertEquals(dir.resolve("auth/accounts/"+account.id()),moved);
+        }
+        assertFalse(Files.exists(dir.resolve("auth/codex")));assertFalse(Files.exists(dir.resolve("auth/accounts/privat")));
+        // Saved without the folder, so a second start has nothing to do and moves nothing a second time.
+        assertFalse(json.readTree(Files.readAllBytes(file)).get("accounts").get(0).has("folder"));
+        var again=new SettingsStore(dir.toString(),json);
+        assertTrue(again.legacyFolders().isEmpty());
+        new SignInFolders(again,null).migrate();
+        assertTrue(Files.exists(again.authDirectory(again.get().accounts().get(0)).resolve("auth.json")));
     }
     @Test void anInterruptedIdMigrationIsFinishedOnTheNextStart(@TempDir Path dir) throws Exception {
         var store=new SettingsStore(dir.toString(),json);

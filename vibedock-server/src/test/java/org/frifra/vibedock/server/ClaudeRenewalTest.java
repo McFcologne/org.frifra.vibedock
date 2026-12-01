@@ -30,7 +30,7 @@ class ClaudeRenewalTest {
     @Test void anExpiringClaudeSignInIsRenewedByTheCliInItsOwnFolder(@TempDir Path dir) throws Exception {
         Path folder=Files.createDirectories(dir.resolve("accounts/claude-a"));
         var renewal=new SignInRenewal("grok","gemini",fakeCli(dir).toString(),json);
-        var account=new SettingsStore.Account("claude-a","claude","Claude",null,"accounts/claude-a",false);
+        var account=new SettingsStore.Account("claude-a","claude","Claude",null);
         // Valid for hours: nothing runs.
         Files.writeString(folder.resolve(".credentials.json"),credentials((Instant.now().getEpochSecond()+5*3600)*1000));
         renewal.renewIfDue(account,folder);
@@ -67,7 +67,7 @@ class ClaudeRenewalTest {
     @Test void aFailureBeforeTheExpiryDoesNotDelayTheFirstTryAfterIt(@TempDir Path dir) throws Exception {
         Path folder=Files.createDirectories(dir.resolve("accounts/claude-b"));
         var renewal=new SignInRenewal("grok","gemini",fakeCli(dir).toString(),json);var time=new Time();renewal.clock=time;
-        var account=new SettingsStore.Account("claude-b","claude","Claude",null,"accounts/claude-b",false);
+        var account=new SettingsStore.Account("claude-b","claude","Claude",null);
         Files.writeString(folder.resolve("broken"),"");
         Files.writeString(folder.resolve(".credentials.json"),credentials((time.instant().getEpochSecond()+600)*1000));
         // Ten minutes before the expiry: fails, tried again after ten minutes.

@@ -106,13 +106,18 @@ class SecretStoreTest {
                 "accounts/grok/auth.json","{\"key\":\"grok-secret\"}","accounts/gemini/.gemini/oauth_creds.json","{\"refresh_token\":\"google-secret\"}");
         for(var e:credentials.entrySet()){Path file=dir.resolve("auth/"+e.getKey());Files.createDirectories(file.getParent());Files.writeString(file,e.getValue());}
         var store=new SettingsStore(dir.toString(),json);
+        // The sign-ins of that format lie in auth/codex and auth/claude; the start moves them to the source's id.
+        new SignInFolders(store,null).migrate();
         assertEquals("manual-old-secret",store.get().codex().token());assertEquals("oauth-claude-secret",store.effective().claude().token());
         var saved=json.readTree(dir.resolve("settings.json").toFile());
         assertTrue(new String(store.secrets.read(dir.resolve("settings.json"))).contains("manual-old-secret"));
-        assertTrue(saved.path("codex").path("token").asText().startsWith(SecretStore.FIELD_PREFIX));
+        // The start writes the file in the current shape: the two credentials are sources now, the token still sealed.
+        assertTrue(saved.path("accounts").get(0).path("manual").path("token").asText().startsWith(SecretStore.FIELD_PREFIX));
         assertTrue(saved.path("allowedIps").isArray());
         for(var e:credentials.entrySet()){
-            Path file=dir.resolve("auth/"+e.getKey());assertTrue(json.readTree(file.toFile()).isObject());
+            // The sign-ins of the two default sources moved to their id; a folder without a source stays where it is.
+            String where=e.getKey().startsWith("accounts/")?e.getKey():"accounts/"+e.getKey();
+            Path file=dir.resolve("auth/"+where);assertTrue(json.readTree(file.toFile()).isObject());
             assertFalse(Files.readString(file).contains("secret"));assertEquals(json.readTree(e.getValue()),json.readTree(store.secrets.read(file)));
         }
         byte[] encrypted=Files.readAllBytes(dir.resolve("settings.json"));String id=Files.readString(dir.resolve(".installation-id"));

@@ -17,29 +17,27 @@ public class SettingsStore {
     /**
      * A usage data source: one provider account. type is the provider; id is a random UUID, the key used in layouts
      * and the API; label is shown on the display and can change. manual is an optional token entered by hand; otherwise
-     * the account's own browser sign-in supplies the credential. folder is its sign-in folder below /data/auth.
+     * the account's own browser sign-in supplies the credential, in auth/accounts/<id> (SignInFolders moved the
+     * folders of earlier versions there once; the stored "folder" of such a file is read and then dropped).
      */
     /** suspended: kept with its sign-in, but not polled and shown as paused, e.g. while an account is not in use. */
-    public record Account(String id,String type,String label,Credential manual,String folder,boolean suspended) {
+    @com.fasterxml.jackson.annotation.JsonIgnoreProperties(ignoreUnknown=true)
+    public record Account(String id,String type,String label,Credential manual,boolean suspended) {
         public static final List<String> TYPES=List.of("codex","claude","cursor","grok","gemini");
         /** Types with a browser sign-in; the others use a key entered by hand. */
         public static final List<String> SIGN_IN_TYPES=List.of("codex","claude","grok","gemini");
         public Account {
             manual=manual==null?new Credential("",""):manual;label=label==null?"":label.strip();
             if(id==null||!id.matches("[a-z0-9][a-z0-9_-]{0,39}"))throw new IllegalArgumentException("Invalid data source id");
-            // Sources of earlier versions: "codex" and "claude" signed in into auth/codex and auth/claude.
-            if(folder==null)folder=id.equals(type)?type:"accounts/"+id;
-            if(!folder.matches("[a-z]+|accounts/[a-z0-9][a-z0-9_-]{0,39}"))throw new IllegalArgumentException("Invalid data source folder");
             if(!TYPES.contains(type))throw new IllegalArgumentException("Unknown data source type: "+type);
             if(label.isEmpty()||label.length()>24||label.chars().anyMatch(Character::isISOControl))throw new IllegalArgumentException("A data source needs a name of up to 24 characters");
         }
-        public Account(String id,String type,String label,Credential manual,String folder){this(id,type,label,manual,folder,false);}
-        public Account(String id,String type,String label,Credential manual){this(id,type,label,manual,null);}
-        Account withManual(Credential next){return new Account(id,type,label,next,folder,suspended);}
-        Account withId(String next){return new Account(next,type,label,manual,folder,suspended);}
-        Account withSuspended(boolean next){return new Account(id,type,label,manual,folder,next);}
-        /** A new source with a random id and its own sign-in folder. */
-        static Account create(String type,String label){String id=UUID.randomUUID().toString();return new Account(id,type,label,null,"accounts/"+id);}
+        public Account(String id,String type,String label,Credential manual){this(id,type,label,manual,false);}
+        Account withManual(Credential next){return new Account(id,type,label,next,suspended);}
+        Account withId(String next){return new Account(next,type,label,manual,suspended);}
+        Account withSuspended(boolean next){return new Account(id,type,label,manual,next);}
+        /** A new source with a random id; its sign-in folder follows from that id. */
+        static Account create(String type,String label){return new Account(UUID.randomUUID().toString(),type,label,null);}
         static boolean randomId(String id){return id.matches("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}");}
         /** The file of the browser sign-in the server reads, in the source's sign-in folder; null for key-only types. */
         String credentialFile(){return switch(type){case "codex","grok"->"auth.json";case "claude"->".credentials.json";case "gemini"->".gemini/oauth_creds.json";default->null;};}
@@ -99,12 +97,23 @@ public class SettingsStore {
                 :new Settings(List.of(),new Credential("",""),new Credential("",""),List.of());
         validate(current);
     }
+    /** Sign-in folders of a file written before they were named after the source id; SignInFolders moves them once. */
+    private volatile Map<String,String> legacyFolders=Map.of();
+    Map<String,String> legacyFolders(){return legacyFolders;}
     /** Earlier files had exactly one Codex and one Claude credential; they become the two default sources. */
     private Settings read(tools.jackson.databind.JsonNode root) throws IOException {
         if(root.has("accounts")){
             if(root instanceof tools.jackson.databind.node.ObjectNode object)object.remove(IMPORT_TRANSACTION);
+            Map<String,String> legacy=new LinkedHashMap<>();
+            for(var node:root.path("accounts")){
+                String id=node.path("id").asText(""),folder=node.path("folder").asText("");
+                if(!id.isEmpty()&&!folder.isEmpty()&&!folder.equals("accounts/"+id))legacy.put(id,folder);
+            }
+            legacyFolders=Map.copyOf(legacy);
             return json.treeToValue(root,Settings.class);
         }
+        // The oldest format has no accounts at all: its two credentials signed in into auth/codex and auth/claude.
+        legacyFolders=Map.of("codex","codex","claude","claude");
         List<String> ips=new ArrayList<>();root.path("allowedIps").forEach(n->ips.add(n.asText()));
         var devices=Arrays.asList(json.treeToValue(root.path("devices").isMissingNode()?json.createArrayNode():root.path("devices"),Device[].class));
         return new Settings(ips,credential(root.path("codex")),credential(root.path("claude")),devices);
@@ -148,12 +157,17 @@ public class SettingsStore {
             String id=UUID.randomUUID().toString();renamed.put(a.id(),id);return a.withId(id);
         }).toList();
         if(!renamed.isEmpty()){
+            // The folders still to be moved belong to the same sources under their new ids.
+            Map<String,String> folders=new LinkedHashMap<>();
+            legacyFolders.forEach((id,folder)->folders.put(renamed.getOrDefault(id,id),folder));
+            legacyFolders=Map.copyOf(folders);
             // Recorded before the new ids are saved, so designs can still be renamed if the start is interrupted.
             var pending=new LinkedHashMap<>(pendingRenames());pending.putAll(renamed);writePrivate(pendingFile(),json.writeValueAsBytes(pending));
             save(current.withAccounts(accounts));
         }
+        // A design of a very old version may still name a type; it then means that type's first source.
         for(String type:List.of("codex","claude"))
-            if(!renamed.containsKey(type))current.accounts().stream().filter(a->a.folder().equals(type)).findFirst().ifPresent(a->renamed.put(type,a.id()));
+            if(!renamed.containsKey(type))current.first(type).ifPresent(a->renamed.put(type,a.id()));
         return renamed;
     }
     /** The settings with every source's credential: the manual token, otherwise the source's browser sign-in. */
@@ -161,10 +175,10 @@ public class SettingsStore {
         var s=current;
         return s.withAccounts(s.accounts().stream().map(a->a.withManual(login.read(a,a.manual()))).toList());
     }
-    /** Where a source's browser sign-in keeps its credentials; the two default sources keep their earlier folders. */
+    /** Where a source's browser sign-in keeps its credentials: one folder per source, named after its id. */
     Path authDirectory(Account account){return authDirectory(directory,account);}
     static Path authDirectory(Path dataDir,Account account){
-        return dataDir.resolve("auth/"+account.folder());
+        return dataDir.resolve("auth/accounts/"+account.id());
     }
     private Path pendingFile(){return directory.resolve("source-ids.pending.json");}
     /** Id renames saved by assignRandomIds whose designs were not updated yet (an interrupted start). */
@@ -194,13 +208,9 @@ public class SettingsStore {
             Files.move(temporary,target,StandardCopyOption.ATOMIC_MOVE,StandardCopyOption.REPLACE_EXISTING);
         }finally{Files.deleteIfExists(temporary);}
     }
-    /** Deletes a source's browser sign-in. The two default sources keep their folder; only the credentials go. */
+    /** Deletes a source's browser sign-in: its whole folder, which belongs to this source alone. */
     void forgetSignIn(Account account) throws IOException {
         Path dir=authDirectory(account);
-        if(account.folder().equals(account.type())){
-            if(account.credentialFile()!=null)Files.deleteIfExists(dir.resolve(account.credentialFile()));
-            return;
-        }
         if(!Files.isDirectory(dir,LinkOption.NOFOLLOW_LINKS))return;
         try(var paths=Files.walk(dir)){
             for(var path:paths.sorted(Comparator.reverseOrder()).toList())Files.deleteIfExists(path);
