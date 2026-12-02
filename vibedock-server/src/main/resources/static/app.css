@@ -38,6 +38,9 @@ a{color:var(--accent)}code{font:12.5px var(--font-mono);background:var(--accent-
   /* the parts inside use the variables of a dark surface */
   --text:#f4f4fb;--muted:#c9cbe2;--line:rgba(255,255,255,.14);--card:rgba(255,255,255,.06);--card-2:rgba(255,255,255,.12);--accent:#c8ff4a;--accent-soft:rgba(200,255,74,.14);--accent-text:#0a0b14;
   color:var(--text);box-shadow:0 12px 30px -14px rgba(10,11,20,.6)}
+/* The cover motifs of the manual in the header: dot raster and rings, fading toward the left */
+.appbar::before{content:"";position:absolute;inset:0;pointer-events:none;background:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='640' height='220' viewBox='0 0 640 220' fill='none' stroke='%238f8cff' stroke-width='1.4'><circle cx='430' cy='110' r='60' stroke-opacity='1'/><circle cx='430' cy='110' r='110' stroke-opacity='.75'/><circle cx='430' cy='110' r='170' stroke-opacity='.55'/><circle cx='430' cy='110' r='240' stroke-opacity='.38'/><circle cx='430' cy='110' r='320' stroke-opacity='.22'/></svg>") right center/auto 100% no-repeat,radial-gradient(rgba(143,140,255,.7) 1px,transparent 1.5px) 0 0/20px 20px;-webkit-mask-image:linear-gradient(90deg,transparent 15%,#000 85%);mask-image:linear-gradient(90deg,transparent 15%,#000 85%)}
+.appbar>*{position:relative}
 /* the line of the manual: violet to lime */
 .appbar::after{content:"";display:block;height:2px;background:linear-gradient(90deg,transparent,#5b4bff 25%,var(--hi) 75%,transparent);opacity:.85}
 .appbar-inner{max-width:var(--content-width,1040px);margin:0 auto;padding:12px 20px;display:flex;align-items:center;gap:12px}
@@ -299,19 +302,19 @@ button.small{padding:5px 10px;font-size:13px;font-weight:500}
 /* Administration styling follows the approved navigation concept. */
 .appbar{backdrop-filter:none;-webkit-backdrop-filter:none}
 .appbar-inner{padding:16px 26px;gap:12px}.appbar .brand{gap:13px}.appbar .logo{width:38px;height:38px}
-.appbar .brand>span{display:flex;align-items:center;gap:12px}.appbar .brand h1{font-size:27px;letter-spacing:-.6px}
+.appbar .brand>span{display:flex;align-items:center;gap:12px}.appbar .brand h1{font-size:27px;letter-spacing:-.8px}
 .appbar .brand small{border-left:1px solid var(--line);padding-left:12px;text-transform:uppercase;font-size:12px;letter-spacing:.07em}
 .admin-nav{padding:0 26px;gap:28px;overflow:visible;flex-wrap:wrap}
 .admin-nav a{padding:12px 2px;border-radius:0;border-bottom:3px solid transparent;font-size:15px;font-weight:500}
 .admin-nav a.active{background:transparent;border-bottom-color:var(--accent)}
 .appbar-inner{--edge:26px;background:linear-gradient(var(--line),var(--line)) center bottom/calc(100% - 2*var(--edge)) 1px no-repeat}
 main{padding:27px 26px 40px}.page-heading{display:flex;justify-content:space-between;align-items:center;gap:18px;flex-wrap:wrap;margin-bottom:22px}
-.page-heading h2{font-size:23px;letter-spacing:-.4px;font-weight:600}.page-heading p{font-size:13px;margin:5px 0 0}
-.page-heading p::after{content:"";display:block;width:44px;height:3px;margin-top:10px;border-radius:2px;background:linear-gradient(90deg,var(--accent),var(--hi))}
+.page-heading h2{font-size:28px;line-height:1.2;letter-spacing:-.8px;font-weight:700}.page-heading p{font-size:13.5px;margin:6px 0 0}
+.page-heading p::before{content:"";display:inline-block;vertical-align:middle;width:22px;height:3px;margin-right:10px;border-radius:2px;background:linear-gradient(90deg,var(--accent),var(--hi))}
 .page-heading form,.page-heading button,.page-heading .button{margin:0}
 .card{padding:20px;border-radius:12px;box-shadow:none;margin-bottom:16px}
 .card-head{gap:8px;flex-wrap:wrap;margin-bottom:16px}.card-head h2,.card-head h3{font-size:15px;font-weight:600}
-.card-head .grow{min-width:0}.card-head .icon{width:17px;height:17px}.card-head .icon svg,.ui-icon{width:17px;height:17px;flex:none}
+.card-head .grow{min-width:0}.card-head .icon svg,.ui-icon{width:17px;height:17px;flex:none}
 .section-label{display:flex;align-items:center;gap:8px}.section-label .ui-icon{color:var(--muted)}
 button,.button{padding:8px 12px;border:1px solid var(--line);border-radius:8px;font-weight:500;background:var(--card);color:var(--text);box-shadow:none}
 button:hover,.button:hover{background:var(--card-2);filter:none}
@@ -626,9 +629,9 @@ body:has(.app-footer){display:flex;flex-direction:column}body:has(.app-footer)>m
 
 /* Settings sub-navigation (same tab look as the main bar, one level down) */
 .settings-tabs{display:flex;gap:5px;flex-wrap:wrap;border-bottom:1px solid var(--line);margin:0 0 18px}
-.settings-tabs button.tab{margin:0;padding:9px 14px;border:0;border-bottom:2px solid transparent;border-radius:0;background:transparent;color:var(--muted);font-size:14px;font-weight:500;box-shadow:none}
+.settings-tabs button.tab{margin:0;padding:9px 14px;border:0;border-bottom:2px solid transparent;border-radius:0;background:transparent;color:var(--muted);font-size:14px;font-weight:400;box-shadow:none}
 .settings-tabs button.tab:hover{background:transparent;color:var(--text)}
-.settings-tabs button.tab.active{color:var(--accent);border-bottom-color:var(--accent)}
+.settings-tabs button.tab.active{color:var(--accent);border-bottom-color:var(--accent);font-weight:600}
 .settings-panel[hidden]{display:none!important}
 
 /* User name and password next to each other (Settings > Access) */

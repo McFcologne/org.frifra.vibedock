@@ -61,7 +61,7 @@
 </div>
 </form>
 <section class="card theme-catalog" id="design-themes" aria-labelledby="theme-catalog-title">
-  <div class="card-head"><h3 class="grow" id="theme-catalog-title">Themes</h3><span class="badge" id="theme-count"></span></div>
+  <div class="card-head"><span class="icon"><svg th:replace="~{fragments :: icon('layers')}"></svg></span><h3 class="grow" id="theme-catalog-title">Themes</h3><span class="badge" id="theme-count"></span></div>
   <div class="theme-transfer-actions"><label class="button secondary">Import theme<input id="theme-import-file" type="file" accept=".vibetheme,.zip" hidden></label>
     <label class="check"><input id="theme-export-agent" type="checkbox" checked> Include agent guide in exports</label></div>
   <div id="theme-import-review" class="notice" hidden>

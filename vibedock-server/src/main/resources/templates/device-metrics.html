@@ -19,24 +19,24 @@
 <p class="meta" th:if="${count == 0}">No samples in this period. Firmware newer than 0.4.2 sends them; a display that is off or asleep sends none.</p>
 <th:block th:fragment="charts">
 <section class="card" th:if="${!memory.isEmpty()}">
-  <div class="card-head"><h3 class="grow">Memory</h3>
+  <div class="card-head"><span class="icon"><svg th:replace="~{fragments :: icon('chip')}"></svg></span><h3 class="grow">Memory</h3>
     <span class="metric-legend"><i class="c0"></i>Free <i class="c1"></i>Lowest free <i class="c2"></i>Largest block</span></div>
   <div th:utext="${memory}"></div>
   <p class="meta">Free heap at the pull, the lowest since the sample before, and the largest block in one piece. Dashed lines mark a restart.</p>
 </section>
 <section class="card" th:if="${!wifi.isEmpty()}">
-  <div class="card-head"><h3 class="grow">Wi-Fi signal</h3></div>
+  <div class="card-head"><span class="icon"><svg th:replace="~{fragments :: icon('wifi')}"></svg></span><h3 class="grow">Wi-Fi signal</h3></div>
   <div th:utext="${wifi}"></div>
 </section>
 <section class="card" th:if="${!battery.isEmpty()}">
-  <div class="card-head"><h3 class="grow">Battery voltage</h3>
+  <div class="card-head"><span class="icon"><svg th:replace="~{fragments :: icon('battery')}"></svg></span><h3 class="grow">Battery voltage</h3>
     <span class="metric-legend"><i class="c0"></i>Measured <i class="c1"></i>Smoothed</span></div>
   <div th:utext="${battery}"></div>
   <p class="meta">Only while the display runs on its battery. Smoothed: median of three readings, then the mean of three; it starts anew with every start and after a gap of 15 minutes.</p>
 </section>
 <p class="meta" th:if="${count > 0}">Grey areas marked Offline: no sample arrived (display off, asleep or not reachable).</p></th:block>
 <section class="card" th:if="${count > 0}">
-  <div class="card-head"><h3 class="grow">Samples</h3><span class="meta" th:text="${'Newest ' + shown + ' of ' + count}"></span></div>
+  <div class="card-head"><span class="icon"><svg th:replace="~{fragments :: icon('list')}"></svg></span><h3 class="grow">Samples</h3><span class="meta" th:text="${'Newest ' + shown + ' of ' + count}"></span></div>
   <div class="samples-scroll"><table class="firmware-devices log-figures">
     <thead><tr><th>Time</th><th>Free kB</th><th>Lowest kB</th><th>Block kB</th><th>After TLS kB</th><th>TLS stack kB</th><th>Picture s</th>
       <th>Wi-Fi dBm</th><th>Drops</th><th>Battery mV</th><th>Bright %</th><th>Active</th><th>Dimmed</th></tr></thead>

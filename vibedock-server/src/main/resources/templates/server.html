@@ -71,7 +71,7 @@
 </div>
 <div class="settings-panel" id="tab-display" data-panel="display" role="tabpanel" hidden>
 <section class="card" id="image-colors">
-  <div class="card-head"><h2 class="grow">Hardware display colors</h2><a class="button secondary" th:href="@{/admin/color-preview}">Live color comparison</a></div>
+  <div class="card-head"><span class="icon"><svg th:replace="~{fragments :: icon('palette')}"></svg></span><h2 class="grow">Hardware display colors</h2><a class="button secondary" th:href="@{/admin/color-preview}">Live color comparison</a></div>
   <p>The first matching size rule applies. Both dimensions must fit. Displays without a matching rule use full colors. Web displays and browser previews always keep full colors.</p>
   <p class="meta">32 and 64 colors reduce transfer size most. Important weather and theme-icon colors share the palette budget; gradients may lose some shades. Requires compatible firmware; older firmware keeps RGB565.</p>
   <form th:action="@{/admin/server/image-colors}" method="post" data-dirty-form>
@@ -92,7 +92,7 @@
 </div>
 <div class="settings-panel" id="tab-data" data-panel="data" role="tabpanel" hidden>
 <section class="card" id="retention">
-  <div class="card-head"><h2 class="grow">Retention</h2></div>
+  <div class="card-head"><span class="icon"><svg th:replace="~{fragments :: icon('clock')}"></svg></span><h2 class="grow">Retention</h2></div>
   <p class="meta">How long the measured values and the logs read from displays are kept. The metrics page shows 30 days at a time and pages back through all kept days. The server log and the access log are kept 90 days (<code>LOG_MAX_DAYS</code>).</p>
   <form th:action="@{/admin/server/retention}" method="post" autocomplete="off" data-dirty-form>
     <div class="polling-fields">
@@ -105,7 +105,7 @@
   </form>
 </section>
 <section class="card" id="storage">
-  <div class="card-head"><h2 class="grow">Storage</h2><span class="badge" th:classappend="${storageProblem == null} ? 'ok'" th:text="${storageProblem == null ? 'Writable' : 'Not writable'}"></span></div>
+  <div class="card-head"><span class="icon"><svg th:replace="~{fragments :: icon('database')}"></svg></span><h2 class="grow">Storage</h2><span class="badge" th:classappend="${storageProblem == null} ? 'ok'" th:text="${storageProblem == null ? 'Writable' : 'Not writable'}"></span></div>
   <p class="meta">Data directory: <code th:text="${dataDir}"></code> · logs in <code th:text="${logDir}"></code></p>
 </section>
 </div>

@@ -12,7 +12,7 @@
     <button type="button" data-create-open="add-source" aria-controls="add-source" aria-expanded="false"><svg th:replace="~{fragments :: icon('plus')}"></svg>Add data source</button></div></div>
 <p class="notice" th:if="${importMessage}" th:text="${importMessage}"></p>
 <section class="card create-panel" id="export-sources" data-create-panel th:attr="data-create-error=${exportError != null}" th:unless="${#lists.isEmpty(sources)}">
-  <div class="card-head"><h3>Export data sources</h3></div>
+  <div class="card-head"><span class="icon"><svg th:replace="~{fragments :: icon('download')}"></svg></span><h3>Export data sources</h3></div>
   <p class="notice error" th:if="${exportError}" th:text="${exportError}" role="alert"></p>
   <p>The file contains every data source with its stored sign-in and tokens, encrypted with this password. Without the password it cannot be restored.</p>
   <form th:action="@{/admin/sources/export}" method="post" autocomplete="off" class="source-create-form">
@@ -22,7 +22,7 @@
   </form>
 </section>
 <section class="card create-panel" id="import-sources" data-create-panel th:attr="data-create-error=${importError != null}" th:unless="${importEntries != null}">
-  <div class="card-head"><h3>Import data sources</h3></div>
+  <div class="card-head"><span class="icon"><svg th:replace="~{fragments :: icon('upload')}"></svg></span><h3>Import data sources</h3></div>
   <p class="notice error" th:if="${importError}" th:text="${importError}" role="alert"></p>
   <p>Choose a VibeDock export and enter its password. You review the contained sources before anything changes.</p>
   <form th:action="@{/admin/sources/import}" method="post" autocomplete="off" class="source-create-form">
@@ -33,7 +33,7 @@
   </form>
 </section>
 <section class="card create-panel import-review" id="import-review" th:if="${importEntries != null}">
-  <div class="card-head"><h3>Import data sources</h3></div>
+  <div class="card-head"><span class="icon"><svg th:replace="~{fragments :: icon('upload')}"></svg></span><h3>Import data sources</h3></div>
   <p class="notice error" th:if="${importReviewError}" th:text="${importReviewError}" role="alert"></p>
   <form th:action="@{/admin/sources/import/apply}" method="post">
     <fieldset class="import-mode"><legend>How to import</legend>
@@ -50,7 +50,7 @@
   </form>
 </section>
 <section class="card create-panel" id="add-source" data-create-panel th:attr="data-create-error=${sourceCreateError != null}">
-  <div class="card-head"><h3>Add data source</h3></div>
+  <div class="card-head"><span class="icon"><svg th:replace="~{fragments :: icon('plus')}"></svg></span><h3>Add data source</h3></div>
   <p class="notice error" th:if="${sourceCreateError}" th:text="${sourceCreateError}" role="alert"></p>
   <form th:action="@{/admin/sources/add}" method="post" autocomplete="off" class="source-create-form">
     <div><label for="add-type">Type</label>
@@ -120,7 +120,7 @@
 </form>
 
 <section class="card" id="update-interval">
-  <div class="card-head"><h2 class="grow">Update interval</h2><span class="badge" th:text="${polling.dynamic ? 'Dynamic' : 'Fixed'}">Dynamic</span></div>
+  <div class="card-head"><span class="icon"><svg th:replace="~{fragments :: icon('clock')}"></svg></span><h2 class="grow">Update interval</h2><span class="badge" th:text="${polling.dynamic ? 'Dynamic' : 'Fixed'}">Dynamic</span></div>
   <form th:action="@{/admin/sources/polling}" method="post" autocomplete="off" data-dirty-form>
     <div class="polling-fields">
       <div><label for="polling-mode">Mode</label>

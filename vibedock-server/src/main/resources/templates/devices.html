@@ -18,7 +18,7 @@
 <section class="card create-panel" id="invite" data-create-panel th:attr="data-create-error=${pairingError != null}">
   <!-- Over Wi-Fi with IP and pairing code, or over USB with the same form as Firmware → Only pair (fragment usbPairing,
        usb-pairing.js). The choice is remembered in this browser (usb-pair-dialog.js). -->
-  <div class="card-head"><h3>Pair device</h3>
+  <div class="card-head"><span class="icon"><svg th:replace="~{fragments :: icon('plus')}"></svg></span><h3>Pair device</h3>
     <div class="pair-method" role="radiogroup" aria-label="Pair over">
       <label><input type="radio" name="pair-method" value="wifi" checked> Wi-Fi</label>
       <label><input type="radio" name="pair-method" value="usb"> USB</label></div></div>
@@ -47,7 +47,7 @@
   </div>
 </section>
 <section class="card create-panel" id="web" data-create-panel th:attr="data-create-error=${webError != null}">
-  <div class="card-head"><h3>Add web display</h3></div>
+  <div class="card-head"><span class="icon"><svg th:replace="~{fragments :: icon('globe')}"></svg></span><h3>Add web display</h3></div>
   <p class="notice error" th:if="${webError}" th:text="${webError}" role="alert"></p>
   <p>A browser, tablet or another program shows the image by itself. It gets a page and an image link; the secret in the links is the only access, so share them like a password.</p>
   <form th:action="@{/admin/clients/web}" method="post" autocomplete="off">
@@ -67,7 +67,7 @@
 <div class="grid-2" data-sortable="/admin/clients/order">
 <section class="card client-card" th:each="client:${clients}" th:id="${'device-'+client.identifier}"
          th:attr="data-device=${client.identifier},data-firmware=${client.firmware},data-updating=${client.updating},data-sort-id=${client.identifier}">
-  <div class="card-head"><span class="card-grip" data-sort-grip role="button" tabindex="0" title="Drag the card to reorder it (or use the arrow keys here)" aria-label="Reorder">⠿</span><div class="grow rename" th:attr="data-rename=@{/admin/clients/{id}/rename(id=${client.identifier})},data-rename-max=40">
+  <div class="card-head"><span class="card-grip" data-sort-grip role="button" tabindex="0" title="Drag the card to reorder it (or use the arrow keys here)" aria-label="Reorder">⠿</span><span class="icon"><svg th:replace="~{fragments :: icon('monitor')}"></svg></span><div class="grow rename" th:attr="data-rename=@{/admin/clients/{id}/rename(id=${client.identifier})},data-rename-max=40">
     <h2 data-name th:text="${client.name}">VibeDock</h2><button type="button" class="icon-button rename-button" data-rename-start title="Rename" aria-label="Rename"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4"/></svg></button></div>
     <span class="badge web-badge" th:if="${client.web != null}">Web display</span>
     <span class="badge" data-live="status" th:classappend="${client.status == 'Connected'} ? 'ok'" th:text="${client.status}"></span>

@@ -9,7 +9,7 @@
   <a class="button secondary" th:href="@{/admin/devices}">← Devices</a></div>
 
 <section class="card firmware-card">
-  <div class="card-head"><h3 class="grow">VibeDock firmware<th:block th:if="${firmware != null}"> <span th:text="${firmware.version}">0.1.0</span></th:block></h3>
+  <div class="card-head"><span class="icon"><svg th:replace="~{fragments :: icon('chip')}"></svg></span><h3 class="grow">VibeDock firmware<th:block th:if="${firmware != null}"> <span th:text="${firmware.version}">0.1.0</span></th:block></h3>
     <a class="button" th:if="${firmware != null}" th:href="@{/admin/firmware/{file}(file=${firmware.fileName()})}" download>Download</a></div>
   <form class="board-pick" method="get" th:action="@{/admin/firmware}">
     <label for="board">Board</label>
@@ -52,7 +52,7 @@
 </section>
 
 <section class="card firmware-sources" th:if="${sources != null}" th:attr="data-sources-checking=${checking},data-sources-state=@{/admin/firmware/sources/state}">
-  <div class="card-head"><h3 class="grow">Firmware sources</h3>
+  <div class="card-head"><span class="icon"><svg th:replace="~{fragments :: icon('globe')}"></svg></span><h3 class="grow">Firmware sources</h3>
     <form method="post" data-sources-check th:action="@{/admin/firmware/sources/check(board=${board.id})}"><button class="secondary" th:disabled="${checking}" th:text="${checking ? 'Checking …' : 'Check now'}">Check now</button></form></div>
   <p class="meta check-status" data-sources-status role="status" aria-live="polite" th:hidden="${!checking}"><span class="spinner" aria-hidden="true"></span>Checking the sources … this page shows the result by itself.</p>
   <p class="meta">The server downloads firmware from the releases of these repositories once after it starts and then every day.
@@ -132,14 +132,14 @@
 </section>
 
 <section class="card" th:if="${board.rp2350()}">
-  <div class="card-head"><h3 class="grow">Install with a .uf2 file</h3></div>
+  <div class="card-head"><span class="icon"><svg th:replace="~{fragments :: icon('download')}"></svg></span><h3 class="grow">Install with a .uf2 file</h3></div>
   <p>The Raspberry Pi Pico 2 W is not flashed with esptool. Build the firmware with <code>pio run -e rpi-pico2w-lcd-13</code>, hold <strong>BOOTSEL</strong>
     while connecting the board by USB and copy <code>vibedock-client/firmware/.pio/build/rpi-pico2w-lcd-13/firmware.uf2</code> onto the <code>RPI-RP2</code> drive.
     The board restarts and shows its setup page. This board is prepared, not tested on hardware, and takes no updates over Wi-Fi yet.</p>
 </section>
 
 <section class="card own-firmware" th:unless="${board.rp2350()}" data-own-firmware th:attr="data-board=${board.id},data-esp8266=${board.esp8266()}">
-  <div class="card-head"><h3 class="grow">Own firmware build</h3>
+  <div class="card-head"><span class="icon"><svg th:replace="~{fragments :: icon('wrench')}"></svg></span><h3 class="grow">Own firmware build</h3>
     <form th:if="${uploadedAt != null}" method="post" th:action="@{/admin/firmware/upload/remove(board=${board.id})}"
           data-confirm="Remove the uploaded build? The released firmware applies again."><button class="secondary">Use the released firmware</button></form></div>
   <p th:if="${uploadedAt != null}"><span class="badge update">Uploaded</span> Build <strong th:text="${firmware.version}"></strong>, uploaded
@@ -155,14 +155,14 @@
 </section>
 
 <section class="card">
-  <div class="card-head"><h3 class="grow">A board that is not in the list?</h3><a class="button secondary" th:href="@{/admin/firmware/request}">Request firmware</a></div>
+  <div class="card-head"><span class="icon"><svg th:replace="~{fragments :: icon('help')}"></svg></span><h3 class="grow">A board that is not in the list?</h3><a class="button secondary" th:href="@{/admin/firmware/request}">Request firmware</a></div>
   <p class="meta">Describe the board (display, touch, pins, a photo) and get a package to pass on; the firmware comes back with a manifest of all that.</p>
 </section>
 
 <th:block th:if="${firmware != null}">
 
 <section class="card" id="web-flasher" th:attr="data-firmware=@{/admin/firmware/{file}(file=${firmware.fileName()})},data-version=${firmware.version},data-esptool=@{/admin/firmware/esptool.js},data-board=${board.id},data-chip=${board.chip},data-boards=${boardChips}">
-  <div class="card-head"><h3 class="grow">Install from the browser</h3></div>
+  <div class="card-head"><span class="icon"><svg th:replace="~{fragments :: icon('usb')}"></svg></span><h3 class="grow">Install from the browser</h3></div>
   <p th:unless="${webFlasher}" class="notice error">The browser flasher (esptool-js) is not part of this installation.</p>
   <p class="notice error" data-flasher-unsupported hidden>Flashing from the browser needs Chrome or Edge on a computer and the administration opened over
     <strong>HTTPS</strong> or on <strong>localhost</strong> (Web Serial). Open it that way, or use the commands below.</p>
@@ -276,7 +276,7 @@
 </section>
 
 <section class="card">
-  <div class="card-head"><h3 class="grow">Install with esptool</h3></div>
+  <div class="card-head"><span class="icon"><svg th:replace="~{fragments :: icon('bolt')}"></svg></span><h3 class="grow">Install with esptool</h3></div>
   <p>With Python and <a href="https://docs.espressif.com/projects/esptool/en/release-v4/">esptool 4.8.1</a> on any computer
     (<code>python3 -m pip install "esptool==4.8.1"</code>). Replace <code>PORT</code> with the display's serial port, e.g. <code>/dev/cu.usbserial-110</code> or <code>COM3</code>.</p>
   <ol class="flash-steps">

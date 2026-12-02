@@ -22,7 +22,7 @@
 </section>
 
 <section class="card" id="usb-log" th:attr="data-boards=${boardLabels}">
-  <div class="card-head"><h3 class="grow">Display log over USB</h3></div>
+  <div class="card-head"><span class="icon"><svg th:replace="~{fragments :: icon('usb')}"></svg></span><h3 class="grow">Display log over USB</h3></div>
   <p>Connect the display by USB and close other programs that use its serial port. Works with every board and every display, paired or not;
     opening the port does not restart it. The log is kept on the server with the display's other logs.</p>
   <p class="notice error" data-usb-unsupported hidden>Reading over USB needs Chrome or Edge on a computer and the administration opened over
@@ -34,7 +34,7 @@
 </section>
 
 <section class="card">
-  <div class="card-head"><h3 class="grow">Paired displays</h3>
+  <div class="card-head"><span class="icon"><svg th:replace="~{fragments :: icon('monitor')}"></svg></span><h3 class="grow">Paired displays</h3>
     <button type="button" class="secondary" data-request-logs th:if="${#lists.contains(targets.![network], true)}"
             title="Every display that can sends its current log over its server connection">Read all over the network</button></div>
   <ul class="status-list" data-request-states hidden></ul>
@@ -63,7 +63,7 @@
   </table>
 </section>
 <section class="card" id="support-file">
-  <div class="card-head"><h3 class="grow">Support file</h3></div>
+  <div class="card-head"><span class="icon"><svg th:replace="~{fragments :: icon('download')}"></svg></span><h3 class="grow">Support file</h3></div>
   <p>One file with what a problem needs: version and platform, the data sources (no sign-ins or keys), the displays, the server and
     access log of the chosen days and the saved display logs. Keys, tokens, links and e-mail addresses are removed. It is encrypted with
     a key that is shown once here: attach the file to the issue, and send the key separately, never in the issue.</p>
@@ -92,7 +92,7 @@
 </section>
 
 <section class="card" id="support-open">
-  <div class="card-head"><h3 class="grow">Open a support file</h3></div>
+  <div class="card-head"><span class="icon"><svg th:replace="~{fragments :: icon('file')}"></svg></span><h3 class="grow">Open a support file</h3></div>
   <p class="meta">For the analysis: the file is decrypted here and shown; nothing of it is stored on this server. <em>Raw</em> shows
     all of it as one JSON document to copy or download, e.g. for an analysis tool.</p>
   <form class="flash-row" data-support-open>

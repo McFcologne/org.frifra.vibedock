@@ -18,7 +18,7 @@
 <p class="meta" th:if="${paired and !networkLog}">This display's firmware sends its log only over USB (Troubleshooting). Newer firmware can send it over the network.</p>
 <p class="meta" th:if="${entries.isEmpty()}">No logs saved yet.</p>
 <section class="card" th:unless="${entries.isEmpty()}">
-  <div class="card-head"><h3 class="grow">Key figures</h3></div>
+  <div class="card-head"><span class="icon"><svg th:replace="~{fragments :: icon('activity')}"></svg></span><h3 class="grow">Key figures</h3></div>
   <p class="meta">Per log, newest first; in brackets the change against the log below it. Free memory as the display reported it
     (bytes, without IRAM).</p>
   <table class="firmware-devices log-figures">
@@ -30,7 +30,7 @@
   </table>
 </section>
 <section class="card device-log" th:each="item:${entries}" th:with="entry=${item.entry}">
-  <div class="card-head"><h3 class="grow" th:text="${#dates.format(new java.util.Date(entry.savedAt), 'yyyy-MM-dd HH:mm:ss')}">time</h3>
+  <div class="card-head"><span class="icon"><svg th:replace="~{fragments :: icon('clock')}"></svg></span><h3 class="grow" th:text="${#dates.format(new java.util.Date(entry.savedAt), 'yyyy-MM-dd HH:mm:ss')}">time</h3>
     <span class="badge" th:text="${entry.source == 'usb' ? 'USB' : 'Network'}">USB</span>
     <label class="switch" th:if="${item.serverLines}" title="The server's own log entries about this display in the time of this log: image transfers (delta or full, bytes, next pull), starts, saved logs, updates. Also in the download while on.">
       <input type="checkbox" data-log-server> Server lines</label>
