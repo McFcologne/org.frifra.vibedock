@@ -40,7 +40,11 @@ const settings = {allowedIps: [], devices: [], accounts: sources.map(s => ({id: 
   manual: {token: s.token, accountId: ''}, folder: 'accounts/' + s.id, suspended: !!s.suspended}))};
 const place = name => ({name, latitude: 40.71, longitude: -74.01});
 const usage = (list, compact) => ({type: 'usage', sources: list, ...(compact ? {compact: true} : {})});
-const design = (scheme, mood, weather, bands, moodLeft = false) => ({scheme, mood, weather: place(weather), layout: {bands: [...bands, {type: 'context', moodLeft}]}});
+// themeIcon: the display shows the icon of its theme instead of the mood emoji; the web display keeps the emoji,
+// because the pictures of the emoji picker are taken on its design page.
+const design = (scheme, mood, weather, bands, moodLeft = false, ipOnly = false, themeIcon = true) => ({scheme, mood, weather: place(weather),
+  ...(themeIcon ? {icon: {mode: 'theme-default'}} : {}),
+  layout: {bands: [...bands, {type: 'context', moodLeft, ...(ipOnly ? {ipOnly: true} : {})}]}});
 const key = 'd'.repeat(64);
 const webSecret = 'e'.repeat(64);
 const now = Date.parse('2026-10-14T07:41:00Z') / 1000;  // DocsDemo.NOW
@@ -52,8 +56,11 @@ const clients = {
   devices: [
     device('vibedock-0a1b2c000001', 'Living room', {design: design('classic_windows', '😎', 'New York, US', [usage([id(1)]), usage([id(2)])])}),
     device('vibedock-0a1b2c000002', 'Home office', {design: design('classic_mac', '🤖', 'New York, US', [usage([id(1)]), usage([id(2)], true), usage([id(4)], true)])}),
-    device('vibedock-0a1b2c000003', 'Test bench', {design: design('midnight', '😎', 'London, GB', [usage([id(1)]), usage([id(2)])])}),
-    device('web-0123456789ab', 'Kitchen tablet', {keyHash: sha256(webSecret), design: design('paper', '🎉', 'New York, US', [usage([id(2), id(1)]), usage([id(4), id(5)])]),
+    device('vibedock-0a1b2c000003', 'Test bench', {design: design('ocean', '😎', 'London, GB', [usage([id(1)]), usage([id(2)])])}),
+    // The e-paper is 200 px wide and has no weather or mood: its context band shrinks to the IP row, which leaves
+    // room for two full usage bands.
+    device('vibedock-0a1b2c000004', 'Studio', {design: design('classic_mac', '🤖', 'New York, US', [usage([id(1)]), usage([id(2)])], false, true)}),
+    device('web-0123456789ab', 'Kitchen tablet', {keyHash: sha256(webSecret), design: design('paper', '🎉', 'New York, US', [usage([id(2), id(1)]), usage([id(4), id(5)])], false, false, false),
       display: '320x240', web: {secret: webSecret, external: false, reloadSeconds: 30}, lastPullAt: now - 3600, lastPullIp: '192.168.1.40'})
   ]
 };
@@ -100,6 +107,8 @@ try {
     await pull('vibedock-0a1b2c000001', {...m1, 'X-VibeDock-Device-IP': '192.168.1.21', 'X-VibeDock-Firmware': version, 'X-VibeDock-Diag': 'boot=0000a001;up=86400;rssi=-52;ssid=Home'});
     await pull('vibedock-0a1b2c000002', {...m1, 'X-VibeDock-Device-IP': '192.168.1.22', 'X-VibeDock-Firmware': '0.0.9', 'X-VibeDock-Diag': 'boot=0000a002;up=86400;rssi=-63;ssid=Home'});  // older than any release: offered an update
     await pull('vibedock-0a1b2c000003', {...m1, 'X-VibeDock-Device-IP': '192.168.1.23', 'X-VibeDock-Firmware': version, 'X-VibeDock-Diag': 'boot=0000a003;up=86400;rssi=-79;ssid=Workshop'});  // weak signal
+    const epaper = {'X-VibeDock-Ota': '1', 'X-VibeDock-Board': 'waveshare-s3-epaper-154', 'X-VibeDock-Display': '200x200'};
+    await pull('vibedock-0a1b2c000004', {...epaper, 'X-VibeDock-Device-IP': '192.168.1.24', 'X-VibeDock-Firmware': version, 'X-VibeDock-Diag': 'boot=0000a004;up=86400;rssi=-58;ssid=Home;batt=3840'});
   }
 
   if (serve) {
@@ -125,7 +134,22 @@ try {
     }}));
     const page = await context.newPage();
     await rm(out, {recursive: true, force: true}); await mkdir(out, {recursive: true});
-    const shot = async (name, target = page, options = {}) => { await page.waitForTimeout(250); await target.screenshot({path: path.join(out, name + '.png'), animations: 'disabled', ...options}); console.log('  ' + name); };
+        // A card or dialog is cut out on its own: the page background and the element's own drop shadow are taken out
+    // first, so the cut-out sits on nothing instead of on grey corners.
+    const shot = async (name, target = page, options = {}) => {
+      await page.waitForTimeout(250);
+      let style = null;
+      if (target !== page) {
+        style = await page.addStyleTag({content: 'html,body{background:transparent !important}dialog::backdrop{background:transparent !important}'});
+        await target.evaluate(e => { e.dataset.vdShadow = e.style.boxShadow || ''; e.style.boxShadow = 'none'; });
+      }
+      await target.screenshot({path: path.join(out, name + '.png'), animations: 'disabled',
+        ...(target === page ? {} : {omitBackground: true}), ...options});
+      if (target !== page) {
+        await style.evaluate(e => e.remove());
+        await target.evaluate(e => { e.style.boxShadow = e.dataset.vdShadow; delete e.dataset.vdShadow; });
+      }
+      console.log('  ' + name); };
     // The sticky app bar would cover the top of element shots further down the page; the footer's version is left out,
     // so the pictures do not show one release's number.
     const go = async url => { await page.goto(B + url); await page.waitForLoadState('networkidle'); await page.evaluate(() => document.fonts.ready);
@@ -204,8 +228,36 @@ try {
     await page.locator('#design-themes .theme-card').nth(5).scrollIntoViewIfNeeded();
     await expect.poll(() => page.locator('#design-themes img').evaluateAll(images => images.slice(0, 10).every(img => img.complete && img.naturalWidth > 0))).toBe(true);
     await page.evaluate(() => scrollTo({top: 0, behavior: 'instant'}));
+    // The gallery as the administration shows it, with the name and the switch of every theme: the text explains
+    // exactly those switches.
     const catalog = await page.locator('#design-themes').boundingBox(), secondRow = await page.locator('#design-themes .theme-card').nth(5).boundingBox();
     await shot('35-theme-catalog', page, {fullPage: true, clip: {x: catalog.x, y: catalog.y, width: catalog.width, height: secondRow.y + secondRow.height - catalog.y + 16}});
+    // The collection of all themes for the chapter Appearance and mood (docs/manual/themes.png): every theme with
+    // its name, in a grid of its own that fills a page of the PDF.
+    await page.evaluate(async () => {
+      for (const img of document.querySelectorAll('#design-themes img')) { img.loading = 'eager'; img.decoding = 'sync'; }
+      for (let y = 0; y < document.body.scrollHeight; y += 400) { scrollTo({top: y, behavior: 'instant'}); await new Promise(r => setTimeout(r, 40)); }
+      scrollTo({top: 0, behavior: 'instant'});
+    });
+    await expect.poll(() => page.locator('#design-themes img').evaluateAll(images => images.filter(i => i.complete && i.naturalWidth > 0).length),
+      {timeout: 20000}).toBeGreaterThan(40);
+    await page.locator('main').evaluate(main => {
+      const cards = [...document.querySelectorAll('#design-themes .theme-card')].map(card =>
+        ({src: card.querySelector('img').src, name: (card.querySelector('h4') || {}).textContent || ''}));
+      document.documentElement.style.background = 'none'; document.body.style.background = 'none';
+      document.querySelectorAll('.appbar,.admin-nav,footer').forEach(e => e.remove());
+      main.style.padding = '0';
+      main.innerHTML = '<div id="theme-grid" style="display:grid;grid-template-columns:repeat(7,150px);gap:8px 10px;'
+        + 'background:none;width:max-content;font:500 11px/1.3 system-ui,sans-serif;color:#16202f">'
+        + cards.map(c => `<figure style="margin:0"><img src="${c.src}" width="150" height="150" style="display:block;border-radius:3px">`
+          + `<figcaption style="padding-top:3px;text-align:center">${c.name}</figcaption></figure>`).join('')
+        + '</div>';
+    });
+    await page.waitForTimeout(600);
+    await page.locator('#theme-grid').screenshot({path: path.join(out, '..', 'themes.png'), omitBackground: true});
+    console.log('  themes (collection)');
+    // The grid replaced the content of the page, so the editor is loaded again for the pictures that follow.
+    await go('/admin/design'); await page.waitForTimeout(800);
     await withoutThemes(); await shot('30-display-default', page, {fullPage: true});
     await go('/admin/design?device=vibedock-0a1b2c000002'); await page.waitForTimeout(800); await withoutThemes(); await shot('31-display-device', page, {fullPage: true});
     await page.locator('.design-band-add').click(); await page.waitForTimeout(800); await shot('32-display-hidden-band', page.locator('#design-bands'));
@@ -254,9 +306,33 @@ try {
 
     // Display images of the demo devices, as the devices show them
     for (const [name, identifier] of [['60-image-living-room', 'vibedock-0a1b2c000001'], ['61-image-home-office', 'vibedock-0a1b2c000002'],
-      ['62-image-test-bench', 'vibedock-0a1b2c000003'], ['63-image-kitchen-320x240', 'web-0123456789ab']]) {
+      ['62-image-test-bench', 'vibedock-0a1b2c000003'], ['63-image-kitchen-320x240', 'web-0123456789ab'],
+      ['64-image-studio-200x200', 'vibedock-0a1b2c000004']]) {
       const image = await page.request.get(`${B}/admin/clients/${identifier}/preview.png`);
       await writeFile(path.join(out, name + '.png'), await image.body()); console.log('  ' + name);
+    }
+    // The three kinds of display in the cases of the administration, which are modelled on the real boards: for the
+    // title page of the manual, at three times the screen size and with a transparent background.
+    for (const [name, identifier, width] of [['65-case-lcd', 'vibedock-0a1b2c000003', 240],
+      ['65-case-epaper', 'vibedock-0a1b2c000004', 200], ['65-case-web', 'web-0123456789ab', 320]]) {
+      await go('/admin/devices');
+      const image = await page.request.get(`${B}/admin/clients/${identifier}/preview.png`);
+      const markup = await page.locator(`#device-${identifier} .device`).evaluate((device, [src, s]) => {
+        const copy = device.cloneNode(true); copy.style.setProperty('--s', s + 'px');
+    const front=copy.querySelector('.device-front');
+    // No outer ring and no drop shadow: the cut-out keeps clean, fully transparent corners. The inner
+    // modelling of the case stays.
+    front.style.boxShadow='inset 0 '+Math.max(1,s*0.006)+'px 0 #fff, inset 0 '+(-s*0.012)+'px '+(s*0.018)+'px rgba(0,0,0,.06)';
+        copy.querySelectorAll('[data-live],[data-client-preview]').forEach(e => { e.removeAttribute('data-live'); e.removeAttribute('data-client-preview'); });
+        const img = copy.querySelector('img'); img.src = src; img.removeAttribute('width'); img.removeAttribute('height'); return copy.outerHTML;
+      }, ['data:image/png;base64,' + (await image.body()).toString('base64'), width * 3]);
+      await page.locator('main').evaluate((main, markup) => {
+        document.documentElement.style.background='none'; document.body.style.background='none';
+    document.querySelectorAll('.appbar,.admin-nav,footer').forEach(e=>e.remove());
+        main.innerHTML = '<div id="case-shot" style="display:inline-block;background:none">' + markup + '</div>';
+      }, markup);
+      await page.locator('#case-shot .device').screenshot({path: path.join(out, name + '.png'), omitBackground: true});
+      console.log('  ' + name);
     }
     // Every board in its case with a real image in its screen size, one screen pixel per CSS pixel: the test bench
     // reports one board after the other, and the devices page's own markup and styles show them side by side.

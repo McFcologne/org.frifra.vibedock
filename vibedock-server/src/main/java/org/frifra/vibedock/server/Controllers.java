@@ -54,7 +54,7 @@ class Controllers {
     @GetMapping("/admin/manual.pdf") ResponseEntity<Resource> manual(){
         var file=info.manual().orElseThrow(()->new ResponseStatusException(HttpStatus.NOT_FOUND));
         return ResponseEntity.ok().contentType(MediaType.APPLICATION_PDF)
-                .header(HttpHeaders.CONTENT_DISPOSITION,"inline; filename=\"vibedock-manual-"+info.getVersion()+".pdf\"")
+                .header(HttpHeaders.CONTENT_DISPOSITION,"inline; filename=\"vibedock-manual-"+info.getVersion().replace("-dirty","-snapshot")+".pdf\"")
                 .body(new FileSystemResource(file));
     }
     /** The project README inside the administration (the Docker image carries it), like the manual's footer link. */

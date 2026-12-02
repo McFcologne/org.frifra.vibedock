@@ -38,6 +38,12 @@ entries.push({name:'Node.js',version:process.version,license:'Distribution licen
 const artwork = at('/app/twemoji/LICENSE-GRAPHICS'), artworkOrigin = at('/app/twemoji/README.md'), artworkVersion = at('/app/twemoji/VERSION');
 if (fs.existsSync(artwork)) entries.push({name:'Twemoji artwork',version:fs.existsSync(artworkVersion) ? read(artworkVersion).trim() : '',
   license:'CC-BY-4.0',text:(fs.existsSync(artworkOrigin) ? read(artworkOrigin) + '\n\nLICENSE-GRAPHICS\n\n' : '') + read(artwork)});
+// The fonts of the HTML manual (third-party/fonts, copied to /app/fonts when that manual is built into the image):
+// one entry per family with its origin (README.md) and the full OFL text.
+for (const [name, version, file] of [['Space Grotesk','2.000','OFL-SpaceGrotesk.txt'],['Inter','4.001','OFL-Inter.txt'],['JetBrains Mono','2.211','OFL-JetBrainsMono.txt']]) {
+  const text = at('/app/fonts/' + file);
+  if (fs.existsSync(text)) entries.push({name:`Font · ${name}`,version,license:'OFL-1.1',text:(fs.existsSync(at('/app/fonts/README.md')) ? read(at('/app/fonts/README.md')) + `\n\n${file}\n\n` : '') + read(text)});
+}
 // Debian/Ubuntu copyright files include the installed fonts and their upstream notices.
 const statusFile = at('/var/lib/dpkg/status');
 if (fs.existsSync(statusFile)) for (const stanza of read(statusFile).split(/\n\s*\n/)) {

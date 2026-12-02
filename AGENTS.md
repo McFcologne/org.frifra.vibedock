@@ -22,6 +22,14 @@ Keep project documentation in English. Never commit credentials, `.env`, login c
 
 Build and test configurations must compile or test only. Do not flash firmware, restore a backup, upload a filesystem, or write to a physical display without explicit authorization for that action. Leave existing original firmware backups untouched. Original-firmware redistribution rights have not been established; do not commit or distribute manufacturer firmware or device backups. Every user must create and verify their own full device backup before flashing, and restore only a matching backup from that same device. Client approval activates image delivery; it is separate from firmware installation.
 
+The layout of the PDF manual (`docs/manual/style-html`: `manual.css`, `template.html`, `manual.lua`, and the fonts in
+`third-party/fonts`) is shared with PlcDock (`org.frifra.plcdock/docs/manual/style-html/`): page geometry, fonts, header
+and footer, headings, figure frames and the table of contents are the same in both. Only `theme.css` (colours),
+`manual.yaml` and `cover-art.html` differ. A change to the shared files belongs in the other repository as well. New
+fonts must be open source and are listed in `third-party/fonts/README.md`; the license inventory picks them up.
+
+Documentation always matches the code. With every change of the implementation, reconcile the Javadoc and code comments, the user manual (`docs/manual/MANUAL.md`), the protocol and validation documents, the README files and every other reference to the changed behaviour, and rebuild the manual. A comment or document that no longer matches the code is a defect.
+
 Provider quota endpoints are internal interfaces, not guaranteed public APIs. Real corporate SSO access and automatic token renewal remain unproven. Do not invent authentication flows or bypass Entra policies. Devices receive images and their own device credentials, never provider tokens.
 
 ## Prerequisites on the Mac

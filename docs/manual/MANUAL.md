@@ -1,5 +1,5 @@
 ---
-title: VibeDock user manual
+title: VibeDock Manual
 subtitle: Server administration, displays and firmware
 lang: en
 toc: true
@@ -719,6 +719,8 @@ Displays with other sizes, here a web display with 320×240 landscape, keep the 
 the aspect ratio:
 
 <img src="images/33-display-type.png" width="100%" alt="Display type of a web display">
+
+<!-- page break -->
 
 ## Appearance and mood
 
@@ -1575,9 +1577,10 @@ DOCS_PDF=../docs/manual/vibedock-manual.pdf ./scripts/docs.sh   # screenshots an
 ```
 
 - `DOCS_VERSION` sets the version shown in the pictures and the PDF (default: the version of the checkout).
-- `DOCS_PDF` also makes the PDF; it needs pandoc, XeLaTeX (TeX Live) and the DejaVu fonts. Title page, page header
-  and footer, headings and frames are defined in `docs/manual/style/manual.tex`. `keep-with-figure.lua` next to it moves a
-  heading to the next page together with its first picture when both do not fit.
+- `DOCS_PDF` also makes the PDF: pandoc 3 writes HTML with the template and filter of `docs/manual/style-html`,
+  Playwright's Chromium prints it with Paged.js (`e2e/docs/manual-pdf.mjs`). Colours and cover are in `theme.css` and
+  `cover-art.html` there; the fonts (Space Grotesk, Inter, JetBrains Mono, SIL OFL) are in `third-party/fonts` and are
+  listed with their license at the end of the License chapter.
 - `EMOJI_DIR` points to another Twemoji SVG folder (the 72×72 PNGs work too); without it the script uses the
   graphics versioned in the repository (`third-party/twemoji/svg`), the same as the server and the Docker image.
 - `PLAYWRIGHT_CHROMIUM` uses an installed Chromium instead of Playwright's own.
