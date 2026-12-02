@@ -1,19 +1,23 @@
 <p align="center">
-  <img src="docs/logo.svg" width="88" alt="VibeDock logo">
+  <img src="docs/banner.svg" width="100%" alt="VibeDock: administration of a self-hosted usage display for Codex, Claude, Cursor, Grok and Gemini">
 </p>
-
-<h1 align="center">VibeDock</h1>
 
 <p align="center">
   A self-hosted usage display for Codex, Claude, Cursor, Grok and Gemini accounts — on a small ESP8266 or ESP32 desk screen, or in a browser.
 </p>
 
 <p align="center">
-  <a href="https://github.com/McFcologne/org.frifra.vibedock">Repository (private)</a> ·
+  <a href="https://github.com/McFcologne/org.frifra.vibedock">Repository (private)</a>
+  &nbsp;&nbsp;│&nbsp;&nbsp;
+  <a href="docs/manual/MANUAL.md"><b>User manual</b></a> ·
   <a href="vibedock-server/README.md">Server setup & administration</a> ·
+  <a href="docs/reference/PROVIDERS.md">Providers</a>
+  &nbsp;&nbsp;│&nbsp;&nbsp;
   <a href="vibedock-client/README.md">Client firmware</a> ·
-  <a href="vibedock-server/PROVIDERS.md">Providers</a> ·
   <a href="vibedock-client/FLASHING.md">Backup & flashing</a>
+  &nbsp;&nbsp;│&nbsp;&nbsp;
+  <a href="SECURITY.md">Security</a> ·
+  <a href="LICENSE">License</a>
 </p>
 
 <p align="center"><img src="docs/manual/images/02-overview.png" width="1000" alt="Current VibeDock administration: data sources beside the default display preview, with devices below"></p>
@@ -67,7 +71,7 @@ The Java 21 / Spring Boot server collects usage, renders an image in each device
 | Grok | Device-code sign-in through Grok Build | Weekly or monthly credit pool |
 | Gemini | Google sign-in through Gemini CLI | Daily Code Assist quota of the model with the least remaining share; accounts requiring a custom Cloud project are not supported yet |
 
-The screen shows **remaining** usage and reset times. Missing readings show `--`, not invented zeroes. The read-only JSON API reports **consumed** percentages instead. Internal provider endpoints can change; details and limitations are in [PROVIDERS.md](vibedock-server/PROVIDERS.md).
+The screen shows **remaining** usage and reset times. Missing readings show `--`, not invented zeroes. The read-only JSON API reports **consumed** percentages instead. Internal provider endpoints can change; details and limitations are in [PROVIDERS.md](docs/reference/PROVIDERS.md).
 
 ## Administration
 
@@ -148,7 +152,7 @@ Docker Hub (`mcfcologne/vibedock-server`) and on GitHub (`ghcr.io/mcfcologne/vib
 
 | What | Where |
 | --- | --- |
-| Administration | `http://<host>:10001/admin` (network-wide by default, plain HTTP) |
+| Administration | `http://<host>:10001/index.html` (network-wide by default, plain HTTP) |
 | Public usage API and device image pull | `http://<host>:10002` |
 | Persistent data | `vibedock-server/docker.data/` (credential fields encrypted, readable with the private `.installation-id` in the same directory: keep it private; excluded from Git) |
 
@@ -199,7 +203,7 @@ From `vibedock-server/`, run the complete server test suite, license-generator t
 
 Requirements: Java 21+, Maven, Node.js 22+ and npm. The first run installs the pinned browser-test dependencies and Chromium. On Linux, use `./scripts/verify.sh --with-deps` for browser system libraries. Browser tests use a new loopback-only server with temporary data and no provider credentials or physical devices. They cover editing, save/discard, inheritance, navigation and desktop/mobile layouts in light/dark modes. These are structural layout checks, not pixel-by-pixel screenshot baselines.
 
-GitHub Actions runs the same checks on pushes and pull requests. [Server testing details](vibedock-server/README.md#automated-regression-checks) · [native client policy test](vibedock-client/README.md#run-the-native-policy-test) · [IntelliJ setup](AGENTS.md).
+GitHub Actions runs the same checks on pushes and pull requests. [Server testing details](docs/development/BUILD-AND-TEST.md#automated-regression-checks) · [native client policy test](vibedock-client/README.md#run-the-native-policy-test) · [IntelliJ setup](AGENTS.md).
 
 ## Version and license information
 
@@ -212,22 +216,22 @@ The administration footer shows the build version and links to README, the PDF m
 | [`vibedock-server/`](vibedock-server/README.md) | Server, Docker image, administration, provider integration and automated checks |
 | [`vibedock-client/`](vibedock-client/README.md) | ESP8266 firmware, PlatformIO build, calibration and device setup |
 | [`docs/`](docs/) | Project logo, current administration screenshots and display examples |
-| [`vibedock-server/CLIENT-PROTOCOL.md`](vibedock-server/CLIENT-PROTOCOL.md) | Pairing, image pulls, force refresh, formats and device authentication |
-| [`vibedock-server/PROVIDERS.md`](vibedock-server/PROVIDERS.md) | Provider setup, collected windows and limitations |
-| [`vibedock-server/VALIDATION.md`](vibedock-server/VALIDATION.md) | Validation evidence and outstanding checks |
+| [`docs/reference/CLIENT-PROTOCOL.md`](docs/reference/CLIENT-PROTOCOL.md) | Pairing, image pulls, force refresh, formats and device authentication |
+| [`docs/reference/PROVIDERS.md`](docs/reference/PROVIDERS.md) | Provider setup, collected windows and limitations |
+| [`docs/reference/VALIDATION.md`](docs/reference/VALIDATION.md) | Validation evidence and outstanding checks |
 | [`vibedock-client/FLASHING.md`](vibedock-client/FLASHING.md) | Full backup, flashing and restore procedure |
-| [`VibeDock-Feasibility-Codex-Claude.md`](VibeDock-Feasibility-Codex-Claude.md) | Original feasibility assessment |
+| [`docs/design/VibeDock-Feasibility-Codex-Claude.md`](docs/design/VibeDock-Feasibility-Codex-Claude.md) | Original feasibility assessment |
 | [`CHANGELOG.md`](CHANGELOG.md) | Release notes per version, used for the GitHub releases |
-| [`RELEASING.md`](RELEASING.md) | Releases, Docker registries, secrets and repository settings |
+| [`docs/development/RELEASING.md`](docs/development/RELEASING.md) | Releases, Docker registries, secrets and repository settings |
 | [`SECURITY.md`](SECURITY.md) | Supported versions and how to report a vulnerability privately |
 | [`AGENTS.md`](AGENTS.md) | IntelliJ setup and development rules |
 
 ## Background and credits
 
-- Quota endpoints and fields follow [CodexBar](https://github.com/steipete/CodexBar) 0.63.0 by Peter Steinberger, pinned to commit [`f3e718c`](https://github.com/steipete/CodexBar/tree/f3e718c897d5ed76af4e07182df899c722118546); additional integrations are documented in [PROVIDERS.md](vibedock-server/PROVIDERS.md).
+- Quota endpoints and fields follow [CodexBar](https://github.com/steipete/CodexBar) 0.63.0 by Peter Steinberger, pinned to commit [`f3e718c`](https://github.com/steipete/CodexBar/tree/f3e718c897d5ed76af4e07182df899c722118546); additional integrations are documented in [PROVIDERS.md](docs/reference/PROVIDERS.md).
 - Provider sign-in uses the official Codex, Claude Code, Grok Build and Gemini CLI clients. Cursor uses its team Admin API.
 - Emoji graphics: [Twemoji](https://github.com/jdecked/twemoji) 17.0.3 by Twitter, Inc. and other contributors (CC BY 4.0), unmodified in [`third-party/twemoji`](third-party/twemoji/README.md). Weather: [Open-Meteo](https://open-meteo.com/). Installed component notices are listed in the administration under **Licenses & notices**.
-- Display hardware of the VibeTV M1: Vibe TV (see [Hardware](#hardware)). See also the [feasibility assessment](VibeDock-Feasibility-Codex-Claude.md).
+- Display hardware of the VibeTV M1: Vibe TV (see [Hardware](#hardware)). See also the [feasibility assessment](docs/design/VibeDock-Feasibility-Codex-Claude.md).
 
 ## Safety notes
 
