@@ -33,7 +33,7 @@ same design language as PlcDock (`org.frifra.plcdock/src/main/resources/static/c
 accent-to-highlight line, cards, status lamps, buttons, tabs. Only the accent colours and the product icon differ
 (VibeDock: violet and lime, PlcDock: blue and amber). Cross-check in both directions: after every change to the design of
 the administration, the manual's layout or the shared fonts in one project, check whether the same change is relevant for
-the other project, and make it there as well or say why not.
+the other project, and make it there as well or say why not. The design language is described in `docs/DESIGN.md` (identical in both repositories).
 
 Documentation always matches the code. With every change of the implementation, reconcile the Javadoc and code comments, the user manual (`docs/manual/MANUAL.md`), the protocol and validation documents, the README files and every other reference to the changed behaviour, and rebuild the manual. A comment or document that no longer matches the code is a defect.
 

@@ -24,10 +24,16 @@
 }
 *{box-sizing:border-box}
 html{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-body{margin:0;font:14px/1.5 var(--font-body);color:var(--text);background:var(--bg);background-attachment:fixed;min-height:100vh}
-/* The dot raster of the manual's cover, fading out below the header */
-body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background-image:radial-gradient(color-mix(in srgb,var(--accent) 26%,transparent) 1px,transparent 1.4px);background-size:24px 24px;
-  -webkit-mask-image:linear-gradient(180deg,#000,transparent 380px);mask-image:linear-gradient(180deg,#000,transparent 380px)}
+body{margin:0;font:14px/1.5 var(--font-body);color:var(--text);background:var(--bg-accent),var(--bg);background-attachment:fixed;min-height:100vh}
+/* The rings of the cover in the lower left corner of the page */
+body::after{content:"";position:fixed;left:0;bottom:0;width:760px;height:760px;z-index:-1;pointer-events:none;background:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='760' height='760' viewBox='0 0 760 760' fill='none' stroke='%238f8cff' stroke-width='1.4'><circle cx='0' cy='760' r='80' stroke-opacity='0.9'/><circle cx='0' cy='760' r='150' stroke-opacity='0.7'/><circle cx='0' cy='760' r='230' stroke-opacity='0.52'/><circle cx='0' cy='760' r='320' stroke-opacity='0.36'/><circle cx='0' cy='760' r='420' stroke-opacity='0.24'/><circle cx='0' cy='760' r='530' stroke-opacity='0.14'/></svg>") left bottom/100% 100% no-repeat;opacity:.55}
+/* On the sign-in page the rings spread out from the corner once, then stay */
+body:has(.auth)::after{transform-origin:left bottom;animation:rings-in 2.6s cubic-bezier(.2,.7,.2,1) both}
+@keyframes rings-in{from{opacity:0;transform:scale(.35)}to{opacity:.55;transform:scale(1)}}
+@media(prefers-reduced-motion:reduce){body:has(.auth)::after{animation:none}}
+/* The dot raster of the manual's cover behind the page: strongest at the left, gone toward the right */
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background-image:radial-gradient(color-mix(in srgb,var(--text) 34%,transparent) 1.1px,transparent 1.6px);background-size:24px 24px;
+  -webkit-mask-image:linear-gradient(90deg,#000,transparent 70%);mask-image:linear-gradient(90deg,#000,transparent 70%)}
 h1,h2,h3{font-family:var(--font-display);line-height:1.25;margin:0}h1{font-size:20px;font-weight:700;letter-spacing:-.3px}h2{font-size:17px;font-weight:650;letter-spacing:-.2px}h3{font-size:15px;font-weight:600}
 p{margin:.4em 0;color:var(--muted)}small{display:block;color:var(--muted);font-size:13px;margin-top:10px}
 a{color:var(--accent)}code{font:12.5px var(--font-mono);background:var(--accent-soft);padding:2px 6px;border-radius:6px}
@@ -39,7 +45,7 @@ a{color:var(--accent)}code{font:12.5px var(--font-mono);background:var(--accent-
   --text:#f4f4fb;--muted:#c9cbe2;--line:rgba(255,255,255,.14);--card:rgba(255,255,255,.06);--card-2:rgba(255,255,255,.12);--accent:#c8ff4a;--accent-soft:rgba(200,255,74,.14);--accent-text:#0a0b14;
   color:var(--text);box-shadow:0 12px 30px -14px rgba(10,11,20,.6)}
 /* The cover motifs of the manual in the header: dot raster and rings, fading toward the left */
-.appbar::before{content:"";position:absolute;inset:0;pointer-events:none;background:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='640' height='220' viewBox='0 0 640 220' fill='none' stroke='%238f8cff' stroke-width='1.4'><circle cx='430' cy='110' r='60' stroke-opacity='1'/><circle cx='430' cy='110' r='110' stroke-opacity='.75'/><circle cx='430' cy='110' r='170' stroke-opacity='.55'/><circle cx='430' cy='110' r='240' stroke-opacity='.38'/><circle cx='430' cy='110' r='320' stroke-opacity='.22'/></svg>") right center/auto 100% no-repeat,radial-gradient(rgba(143,140,255,.7) 1px,transparent 1.5px) 0 0/20px 20px;-webkit-mask-image:linear-gradient(90deg,transparent 15%,#000 85%);mask-image:linear-gradient(90deg,transparent 15%,#000 85%)}
+.appbar::before{content:"";position:absolute;inset:0;pointer-events:none;background:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='640' height='220' viewBox='0 0 640 220' fill='none' stroke='%238f8cff' stroke-width='1.4'><circle cx='430' cy='110' r='60' stroke-opacity='1'/><circle cx='430' cy='110' r='110' stroke-opacity='.75'/><circle cx='430' cy='110' r='170' stroke-opacity='.55'/><circle cx='430' cy='110' r='240' stroke-opacity='.38'/><circle cx='430' cy='110' r='320' stroke-opacity='.22'/></svg>") right center/auto 100% no-repeat,radial-gradient(rgba(143,140,255,.95) 1.1px,transparent 1.6px) 0 0/24px 24px;-webkit-mask-image:linear-gradient(90deg,transparent 15%,#000 85%);mask-image:linear-gradient(90deg,transparent 15%,#000 85%)}
 .appbar>*{position:relative}
 /* the line of the manual: violet to lime */
 .appbar::after{content:"";display:block;height:2px;background:linear-gradient(90deg,transparent,#5b4bff 25%,var(--hi) 75%,transparent);opacity:.85}
@@ -244,9 +250,12 @@ select{appearance:none;background-image:linear-gradient(45deg,transparent 50%,va
 
 /* Login page */
 .auth{min-height:100vh;display:grid;place-items:center;padding:24px}
-.auth-card{width:100%;max-width:380px;background:var(--card);border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow);padding:30px 28px}
+.auth-card{position:relative;overflow:hidden;width:100%;max-width:380px;background:var(--card);border:1px solid var(--line);border-radius:20px;box-shadow:var(--lift);padding:30px 28px}
+/* The line of the manual on top of the card: violet to lime */
+.auth-card::before{content:"";position:absolute;left:0;right:0;top:0;height:3px;background:linear-gradient(90deg,#5b4bff,var(--hi))}
 .auth-card .brand{flex-direction:column;text-align:center;gap:8px;margin-bottom:18px}
 .auth-card .logo{width:52px;height:52px}
+.auth-card .brand small{border-left:0;padding-left:0;text-transform:uppercase;letter-spacing:.07em;font-size:12px}
 .auth-card button[type=submit]{width:100%;justify-content:center;margin:20px 0 0;padding:11px}
 .auth-foot{display:flex;justify-content:center;gap:8px;margin-top:16px}
 .theme-toggle{margin:0}
@@ -443,9 +452,9 @@ body:has(.app-footer){display:flex;flex-direction:column}body:has(.app-footer)>m
 .source-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.source-actions button{margin:0}
 .firmware-line .badge{margin:6px 0 0}.firmware-line .inline-form button.badge{margin:6px 0 0}.firmware-line{display:grid;justify-items:start}
 .source-manage{display:flex;align-items:center;justify-content:space-between;gap:12px}.source-manage button{margin:0}
-.source-dialog{width:min(560px,calc(100vw - 32px));max-height:calc(100vh - 48px);overflow:auto;padding:20px 22px;border:1px solid var(--line);border-radius:16px;background:var(--card);color:var(--text);box-shadow:0 24px 60px rgba(0,0,0,.3)}
+.source-dialog{width:min(560px,calc(100vw - 32px));max-height:calc(100vh - 48px);overflow:auto;padding:20px 22px;border:1px solid var(--line);border-radius:16px;background:var(--card);color:var(--text);box-shadow:var(--lift)}
 .port-list{list-style:none;margin:6px 0 4px;padding:0;display:grid;gap:8px}.port-choice{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;margin:0;padding:10px 14px;text-align:left;background:var(--card);color:var(--text);border:1px solid var(--line);font-weight:400}.port-choice:hover:not(:disabled){border-color:var(--accent)}.port-choice strong{font-weight:600}.port-dialog .form-actions{margin-top:14px}.port-dialog .dialog-head h3{flex:1;margin:0;font-size:17px}.port-dialog .dialog-head{align-items:center}
-.source-dialog::backdrop{background:rgba(10,14,22,.45)}.source-dialog .dialog-head{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.source-dialog::backdrop{background:rgba(10,14,22,.45);backdrop-filter:blur(3px)}.source-dialog .dialog-head{display:flex;align-items:center;gap:12px;margin-bottom:14px}
 .source-dialog .dialog-head>.grow{flex:1;margin:0;font-size:17px}.source-dialog .dialog-close{margin:0;width:34px;height:34px;padding:0;font-size:20px;line-height:1}.source-dialog .source-actions{align-items:center}.source-dialog .source-actions .grow{flex:1}
 .source-dialog .login-panel{border-style:solid}
 .source-dialog .dialog-head .source-name{flex:1;margin:0}.source-dialog .dialog-head .source-name span{font-size:17px;font-weight:600}.source-dialog .dialog-head .source-name small{font-size:12.5px;font-weight:400;color:var(--muted)}.source-dialog .source-actions{margin-top:18px}
@@ -631,7 +640,7 @@ body:has(.app-footer){display:flex;flex-direction:column}body:has(.app-footer)>m
 .settings-tabs{display:flex;gap:5px;flex-wrap:wrap;border-bottom:1px solid var(--line);margin:0 0 18px}
 .settings-tabs button.tab{margin:0;padding:9px 14px;border:0;border-bottom:2px solid transparent;border-radius:0;background:transparent;color:var(--muted);font-size:14px;font-weight:400;box-shadow:none}
 .settings-tabs button.tab:hover{background:transparent;color:var(--text)}
-.settings-tabs button.tab.active{color:var(--accent);border-bottom-color:var(--accent);font-weight:600}
+.settings-tabs button.tab.active{color:var(--accent);border-bottom-color:var(--accent);font-weight:600;box-shadow:0 6px 12px -8px var(--accent)}
 .settings-panel[hidden]{display:none!important}
 
 /* User name and password next to each other (Settings > Access) */
