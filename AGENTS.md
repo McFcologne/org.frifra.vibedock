@@ -28,6 +28,13 @@ and footer, headings, figure frames and the table of contents are the same in bo
 `manual.yaml` and `cover-art.html` differ. A change to the shared files belongs in the other repository as well. New
 fonts must be open source and are listed in `third-party/fonts/README.md`; the license inventory picks them up.
 
+The look of the administration (`vibedock-server/src/main/resources/static/app.css`, fonts in `static/fonts`) follows the
+same design language as PlcDock (`org.frifra.plcdock/src/main/resources/static/css/`): fonts, dark header band with the
+accent-to-highlight line, cards, status lamps, buttons, tabs. Only the accent colours and the product icon differ
+(VibeDock: violet and lime, PlcDock: blue and amber). Cross-check in both directions: after every change to the design of
+the administration, the manual's layout or the shared fonts in one project, check whether the same change is relevant for
+the other project, and make it there as well or say why not.
+
 Documentation always matches the code. With every change of the implementation, reconcile the Javadoc and code comments, the user manual (`docs/manual/MANUAL.md`), the protocol and validation documents, the README files and every other reference to the changed behaviour, and rebuild the manual. A comment or document that no longer matches the code is a defect.
 
 Provider quota endpoints are internal interfaces, not guaranteed public APIs. Real corporate SSO access and automatic token renewal remain unproven. Do not invent authentication flows or bypass Entra policies. Devices receive images and their own device credentials, never provider tokens.

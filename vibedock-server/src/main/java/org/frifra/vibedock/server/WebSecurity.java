@@ -70,7 +70,7 @@ class WebSecurity {
                 }))
                 .authorizeHttpRequests(a -> a.requestMatchers("/api/v1/usage","/api/v1/clients/*/image","/api/v1/clients/*/preview.png","/api/v1/clients/*/firmware","/api/v1/clients/*/log","/web/*","/web/*/image.png","/web/*/icon.png","/web/*/state","/web/*/swipe").permitAll()
                 // Login page assets; the port guard still limits them to the administration port.
-                .requestMatchers("/login","/error","/app.css","/theme.js","/i18n.js","/logo.svg","/favicon.ico","/apple-touch-icon.png").permitAll()
+                .requestMatchers("/login","/error","/app.css","/fonts/*","/theme.js","/i18n.js","/logo.svg","/favicon.ico","/apple-touch-icon.png").permitAll()
                 .anyRequest().hasRole("ADMIN"))
                 .sessionManagement(s -> s.maximumSessions(-1).sessionRegistry(sessions).expiredUrl("/login?expired"))
                 .formLogin(f -> f.loginPage("/login").defaultSuccessUrl("/admin",true).permitAll())
