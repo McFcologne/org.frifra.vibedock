@@ -2,7 +2,7 @@
 :root{
   /* The complete administration shell grows together on wide screens, while retaining the familiar 1040 px layout
      on ordinary desktops. Keeping this value here prevents a page body and the sticky header from drifting apart. */
-  --content-width:clamp(1040px,calc(100vw - 400px),1700px);
+  --content-width:clamp(1040px,calc(100vw - clamp(48px,calc(48px + (100vw - 1280px) * .7),400px)),1700px);
   --bg:#f3f5f9;--bg-accent:radial-gradient(1200px 500px at 85% -10%,#dfe8ff 0,transparent 60%),radial-gradient(900px 400px at -10% 0,#e7f6ef 0,transparent 55%);
   --card:#ffffff;--card-2:#f8fafc;--text:#16202f;--muted:#627086;--line:#e2e7ef;--input:#ffffff;
   --accent:#5146d8;--accent-2:#5146d8;--accent-text:#ffffff;--accent-soft:#efedff;
