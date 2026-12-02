@@ -108,6 +108,7 @@
 </span>
 <svg th:fragment="icon(name)" class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
 <g th:if="${name == 'activity'}"><path d="M3 12h4l3 8 4-16 3 8h4"/></g>
+<g th:if="${name == 'gauge'}"><path d="M4 18a9 9 0 1 1 16 0"/><path d="M12 14l4-5"/><circle cx="12" cy="14" r="1.2"/></g>
 <g th:if="${name == 'monitor'}"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></g>
 <g th:if="${name == 'palette'}"><path d="M12 3a9 9 0 1 0 0 18h1a2 2 0 0 0 1-3.7 1 1 0 0 1 1-1.8h2a4 4 0 0 0 4-4A9 9 0 0 0 12 3Z"/><path d="M7 10h.01M10 6h.01M15 7h.01M17 11h.01"/></g>
 <g th:if="${name == 'bands'}"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M4 9h16M4 15h16"/></g>

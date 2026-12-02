@@ -1039,6 +1039,25 @@ and use a larger palette or full colors when necessary.
 For formulas, protocol details, cache invalidation and future changes, see the
 [technical image-pipeline reference](../design/image-color-pipeline.md).
 
+## Monitoring
+
+*Settings → Monitoring* reports the usage of every connected source to **InfluxDB v2**, in the same way PlcDock
+reports its PLCs. A point is written whenever a source's reading changes, and once per **heartbeat** (five minutes by
+default) when it does not: Influx then draws clean curves and counts nothing in VibeDock. Suspended sources are left
+out, and a source is tagged with its id, so a rename keeps its series.
+
+Fill in the **InfluxDB URL**, the **organization**, the **bucket** and an **API token** with write permission for
+that bucket, tick *Report to InfluxDB* and save. The token is kept in `influx.json` of the data directory, readable
+by the server alone; leaving the field empty keeps the stored one. **Write now** reports every source once, so the
+settings can be tried out without waiting for the next change. Below the button stands the result of the last write
+with the number of points.
+
+What is written: measurement `vibedock_usage`, tags `source` (the id), `type` (e.g. `claude`) and `name`, fields
+`five_hour_percent`, `week_percent`, `status`, `period` (a source with a single window, e.g. `Month`) and `changed`
+(true for a new reading, false for a heartbeat). The time of a point is the time the reading was observed, not the
+time it was written, so repeated writes do not move a value. A failed write keeps its points and the next run sends
+them again.
+
 ## Storage
 
 <img src="images/50-settings-storage.png" width="80%" alt="Storage">

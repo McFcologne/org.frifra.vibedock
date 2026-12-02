@@ -9,6 +9,7 @@
 <nav class="settings-tabs" role="tablist" aria-label="Settings" data-settings-tabs>
   <button type="button" class="tab" role="tab" data-tab="network"><svg th:replace="~{fragments :: icon('globe')}"></svg>Network</button>
   <button type="button" class="tab" role="tab" data-tab="access"><svg th:replace="~{fragments :: icon('lock')}"></svg>Access</button>
+  <button type="button" class="tab" role="tab" data-tab="monitoring"><svg th:replace="~{fragments :: icon('gauge')}"></svg>Monitoring</button>
   <button type="button" class="tab" role="tab" data-tab="display"><svg th:replace="~{fragments :: icon('palette')}"></svg>Display</button>
   <button type="button" class="tab" role="tab" data-tab="data"><svg th:replace="~{fragments :: icon('database')}"></svg>Data</button>
 </nav>
@@ -68,6 +69,44 @@
 
 <div class="savebar" data-dirty-actions><button>Save access settings</button></div>
 </form>
+</div>
+<div class="settings-panel" id="tab-monitoring" data-panel="monitoring" role="tabpanel" hidden>
+<section class="card" id="influx">
+  <div class="card-head"><span class="icon"><svg th:replace="~{fragments :: icon('activity')}"></svg></span><h2 class="grow">Usage report to InfluxDB v2</h2></div>
+  <p class="meta">Every connected source is written to InfluxDB whenever its reading changes, and once per heartbeat when it does not.
+    Nothing is counted here; the curves are made in Influx. Suspended sources are left out.</p>
+  <form th:action="@{/admin/server/influx}" method="post" autocomplete="off" id="influx-form">
+    <label class="check"><input type="checkbox" name="enabled" value="true" th:checked="${influx.enabled()}"><span>Report to InfluxDB</span></label>
+    <div class="form-grid">
+      <label class="field"><span>InfluxDB URL</span><input type="text" name="url" spellcheck="false" placeholder="http://192.168.1.10:8086" th:value="${influx.url()}"></label>
+      <label class="field"><span>Organization</span><input type="text" name="org" spellcheck="false" th:value="${influx.org()}"></label>
+      <label class="field"><span>Bucket</span><input type="text" name="bucket" spellcheck="false" th:value="${influx.bucket()}"></label>
+      <label class="field"><span>API token</span><input type="password" name="token" autocomplete="new-password"
+        th:placeholder="${influx.token().isEmpty()} ? 'Not set' : 'Stored, leave empty to keep'"></label>
+    </div>
+    <h3>Heartbeat</h3>
+    <p class="meta">How often an unchanged source is reported again, so a curve in Influx does not run dry.</p>
+    <div class="form-grid">
+      <label class="field"><span>Heartbeat (minutes)</span><input type="number" name="heartbeatMinutes" min="1" max="1440" required th:value="${influx.heartbeatMinutes()}"></label>
+    </div>
+    <p class="meta">The token is kept in <code>influx.json</code> of the data directory, readable by the server alone. Measurement
+      <code>vibedock_usage</code>, tags <code>source</code> (the id of the source, so a rename keeps the series), <code>type</code> and
+      <code>name</code>, fields <code>five_hour_percent</code>, <code>week_percent</code>, <code>status</code>, <code>period</code> and
+      <code>changed</code> (true for a new reading, false for a heartbeat). Suspended sources are left out.</p>
+    <p class="notice" th:if="${influxMessage}" th:text="${influxMessage}"></p>
+    <p class="notice error" th:if="${influxError}" th:text="${influxError}"></p>
+  </form>
+  <form th:action="@{/admin/server/influx/run}" method="post" id="influx-run"></form>
+  <div class="actions">
+    <button type="submit" form="influx-form">Save</button>
+    <button type="submit" form="influx-run" class="secondary">Write now</button>
+    <span class="meta" th:if="${influxDelivery}">
+      <span th:text="${influxDelivery.ok()} ? 'Last write succeeded' : 'Last write failed'"></span>
+      · <span th:text="${influxDelivery.points()} + ' point(s)'"></span>
+      <span th:if="${!influxDelivery.ok()}" th:text="' · ' + ${influxDelivery.error()}"></span>
+    </span>
+  </div>
+</section>
 </div>
 <div class="settings-panel" id="tab-display" data-panel="display" role="tabpanel" hidden>
 <section class="card" id="image-colors">

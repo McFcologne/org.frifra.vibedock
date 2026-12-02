@@ -60,14 +60,14 @@ main{max-width:var(--content-width,1040px);margin:0 auto;padding:24px 20px 64px}
 .intro{margin:0 0 18px}
 .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
 @media(max-width:760px){.grid-2{grid-template-columns:1fr}}
-.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow),inset 0 1px 0 rgba(255,255,255,.5);padding:22px;margin:0 0 18px}
-.card-head{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.card{background:var(--card);border:1px solid var(--line)}
+.card-head{display:flex;align-items:center}
 .card-head .icon{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;color:var(--accent);background:var(--accent-soft);flex:none}
 .card-head .icon svg{width:18px;height:18px}
 .card-head .grow{flex:1}
 
 /* Forms */
-label{display:block;margin:14px 0 6px;font-weight:550;font-size:14px}
+label{display:block;margin:14px 0 6px}
 label:has(input[type=checkbox]){display:flex;gap:8px;align-items:center;font-weight:400}
 input:not([type=checkbox]),textarea,select{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--input);color:var(--text);font:inherit;transition:border-color .15s,box-shadow .15s}
 input:focus,textarea:focus,select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 22%,transparent)}
@@ -321,7 +321,7 @@ main{padding:27px 26px 40px}.page-heading{display:flex;justify-content:space-bet
 .page-heading h2{font-size:28px;line-height:1.2;letter-spacing:-.8px;font-weight:700}.page-heading p{font-size:13.5px;margin:6px 0 0}
 .page-heading p::before{content:"";display:inline-block;vertical-align:middle;width:22px;height:3px;margin-right:10px;border-radius:2px;background:linear-gradient(90deg,var(--accent),var(--hi))}
 .page-heading form,.page-heading button,.page-heading .button{margin:0}
-.card{padding:20px;border-radius:12px;box-shadow:none;margin-bottom:16px}
+.card{padding:20px;border-radius:12px;box-shadow:var(--shadow);margin-bottom:16px}
 .card-head{gap:8px;flex-wrap:wrap;margin-bottom:16px}.card-head h2,.card-head h3{font-size:15px;font-weight:600}
 .card-head .grow{min-width:0}.card-head .icon svg,.ui-icon{width:17px;height:17px;flex:none}
 .section-label{display:flex;align-items:center;gap:8px}.section-label .ui-icon{color:var(--muted)}
@@ -409,7 +409,7 @@ body:has(.app-footer){display:flex;flex-direction:column}body:has(.app-footer)>m
 .flash-steps{margin:14px 0 0;padding-left:20px;display:grid;gap:16px;font-size:13.5px}.flash-steps li>p{margin:6px 0 0}
 .flash-steps pre,.flash-log{white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.55 ui-monospace,SFMono-Regular,monospace;background:var(--soft,rgba(127,127,127,.08));border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin:8px 0 0}
 .flash-row{display:flex;align-items:center;gap:8px 10px;flex-wrap:wrap;margin-top:10px}.flash-row button,.flash-row select{margin:0}.flash-row select{width:auto}
-.check{display:inline-flex;align-items:center;gap:8px;font-size:13px}.check input{margin:0}
+.check{display:inline-flex;align-items:center;gap:8px;font-size:13px;cursor:pointer}.check input{margin:0}
 #web-flasher progress{width:100%;margin-top:16px}.flash-log{max-height:260px;overflow:auto}
 .flash-log-box{position:relative}.flash-log-box .flash-log{padding-right:44px}.flash-log-box .icon-button{position:absolute;top:6px;right:6px;width:28px;height:28px}.flash-log-box .icon-button svg{width:15px;height:15px}
 .flash-log[hidden]+.icon-button{display:none}.icon-button.copied{color:var(--ok);border-color:var(--ok)}
@@ -666,3 +666,19 @@ body:has(.app-footer){display:flex;flex-direction:column}body:has(.app-footer)>m
 /* Cards of the device overview lift slightly on hover */
 .client-card{transition:transform .15s,box-shadow .15s}.client-card:hover{transform:translateY(-2px);box-shadow:var(--lift)}
 @media(prefers-reduced-motion:reduce){.client-card{transition:none}.client-card:hover{transform:none}}
+/* Form fields of the settings pages. The same block stands in PlcDock (css/setup.css); both administrations are meant to look alike,
+   so the values are given here and not left to each app's defaults. */
+.form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 16px; align-items: start; margin: 14px 0; }
+.form-grid .wide { grid-column: 1 / -1; }
+.field { display: grid; gap: 5px; align-content: start; }
+.field > span { min-height: 1.1em; font-size: 12.5px; line-height: 1.2; font-weight: 500; color: var(--muted); }
+.field input { box-sizing: border-box; width: 100%; height: 38px; margin: 0; }
+.field small { color: var(--muted); font-size: 11.5px; }
+@media (max-width: 620px) { .form-grid { grid-template-columns: 1fr; } }
+
+/* Settings-tab cards: same vertical rhythm as PlcDock's (setup.css) — explicit bottom margins only, nothing relies on margin collapsing. */
+.settings-panel .card .card-head { margin: 0 0 16px; }
+/* label.field inherits the generic `label{margin:14px 0 6px}` reset above — kill it here so the row spacing inside
+   .form-grid comes only from .form-grid's own gap, same as PlcDock's label.field (margin 0 via its *{margin:0} reset). */
+.settings-panel .card label { margin: 0; }
+.settings-panel .card :is(h3,p,.form-grid,label.check) { margin: 0 0 16px; }

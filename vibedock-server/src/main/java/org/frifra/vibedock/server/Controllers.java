@@ -33,6 +33,7 @@ class Controllers {
         this.store=store; this.usage=usage; this.devices=devices;this.clients=clients;this.addresses=addresses;
         this.storage=storage;this.firmware=firmware;this.info=info;this.admin=admin;this.dataDir=dataDir;this.logDir=logDir;
     }
+    @org.springframework.beans.factory.annotation.Autowired private UsageMonitor monitor;
     @org.springframework.beans.factory.annotation.Autowired private DesignService designs;
     @org.springframework.beans.factory.annotation.Autowired(required=false) private BatteryLevels batteryLevels;
     @org.springframework.beans.factory.annotation.Autowired private ImageColorSettings imageColors;
@@ -267,7 +268,27 @@ class Controllers {
         model.addAttribute("dataDir",dataDir);model.addAttribute("logDir",logDir);
         model.addAttribute("adminUser",admin.name());model.addAttribute("ownPassword",admin.overridden());
         model.addAttribute("retention",store.retention());model.addAttribute("retentionMin",SettingsStore.Retention.MIN_DAYS);model.addAttribute("retentionMax",SettingsStore.Retention.MAX_DAYS);
+        model.addAttribute("influx",monitor.config());model.addAttribute("influxDelivery",monitor.delivery());
         return "server";
+    }
+    /** The usage report to InfluxDB; an empty token keeps the stored one. */
+    @PostMapping("/admin/server/influx") String influx(@RequestParam(defaultValue="false") boolean enabled,
+            @RequestParam String url,@RequestParam String org,@RequestParam String bucket,@RequestParam String token,
+            @RequestParam int heartbeatMinutes,RedirectAttributes flash) throws Exception {
+        try{
+            monitor.save(new UsageMonitor.Config(enabled,url,org,bucket,token,heartbeatMinutes));
+            flash.addFlashAttribute("influxMessage",enabled?"Saved. Every source is reported on a change and after the heartbeat.":"Saved. The report is off.");
+        }catch(IllegalArgumentException e){flash.addFlashAttribute("influxError",e.getMessage());}
+        return "redirect:/admin/server#influx";
+    }
+    /** Writes every source to InfluxDB now, to try the settings out. */
+    @PostMapping("/admin/server/influx/run") String influxRun(RedirectAttributes flash) {
+        monitor.runNow();
+        var result=monitor.delivery();
+        if(result==null)flash.addFlashAttribute("influxMessage","Nothing to report yet.");
+        else if(result.ok())flash.addFlashAttribute("influxMessage",result.points()+" point(s) written.");
+        else flash.addFlashAttribute("influxError",result.error());
+        return "redirect:/admin/server#influx";
     }
     @PostMapping("/admin/server/retention") String retention(@RequestParam int metricsDays,@RequestParam int logDays,RedirectAttributes flash) throws Exception {
         try{

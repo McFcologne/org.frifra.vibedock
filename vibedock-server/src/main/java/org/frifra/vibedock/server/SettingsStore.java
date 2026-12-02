@@ -134,6 +134,18 @@ public class SettingsStore {
     public synchronized void savePolling(UsagePolling next) throws IOException {
         writePrivate(pollingFile(),json.writeValueAsBytes(next));polling=next;
     }
+    private Path influxFile(){return directory.resolve("influx.json");}
+    private volatile UsageMonitor.Config influx;
+    /** The InfluxDB target of the usage report; off until it is saved once. */
+    public UsageMonitor.Config influx() {
+        var known=influx;if(known!=null)return known;
+        try{known=Files.exists(influxFile())?json.readValue(influxFile().toFile(),UsageMonitor.Config.class):UsageMonitor.Config.DISABLED;}
+        catch(RuntimeException e){known=UsageMonitor.Config.DISABLED;}
+        return influx=known;
+    }
+    public synchronized void saveInflux(UsageMonitor.Config next) throws IOException {
+        writePrivate(influxFile(),json.writeValueAsBytes(next));influx=next;
+    }
     private Path retentionFile(){return directory.resolve("retention.json");}
     private volatile Retention retention;
     /** The retention of metrics and device logs; the default (90 days) until it is saved once. */
