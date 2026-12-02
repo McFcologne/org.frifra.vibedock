@@ -127,7 +127,7 @@ button:disabled{opacity:.55;cursor:default}
 /* The sloped rim around the window slopes down to the screen: four border colours meet in mitred corners, light from the
    upper left, so the upper and left faces are in shadow and the lower and right ones lit. */
 .case-epaper .device-glass{padding:0;background:#d9d9d4;border:calc(var(--s)*.07) solid;border-color:#c2c2bc #f0f0ec #fafaf8 #d0d0ca;
-  border-radius:calc(var(--s)*.09)}
+  border-radius:calc(var(--s)*.025)}
 .case-epaper .device-screen{outline:max(1px,calc(var(--s)*.006)) solid #74746f;outline-offset:calc(var(--s)*-.006)}
 /* The prepared boards, from the makers' drawings and photos (--s is the screen width; offsets are mm / active width).
    Cheap Yellow Display: yellow PCB 86 x 50 mm, screen 57.6 x 43.2 mm, shifted away from the micro-USB end (right). */
