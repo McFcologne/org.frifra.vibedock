@@ -27,20 +27,20 @@ class ThemeTransferController {
             if(bytes.length>ThemePackage.MAX_ARCHIVE)throw new IllegalArgumentException("Choose a theme archive of at most 8 MiB");return bytes;
         }
     }
-    @PostMapping("/admin/themes/inspect") @ResponseBody ThemeLibrary.Inspection inspect(HttpServletRequest request) throws IOException {
+    @PostMapping("/internal/themes/inspect") @ResponseBody ThemeLibrary.Inspection inspect(HttpServletRequest request) throws IOException {
         return library.inspect(upload(request));
     }
-    @PostMapping("/admin/themes/import") @ResponseBody Map<String,String> install(HttpServletRequest request,@RequestParam(defaultValue="add") String mode,
+    @PostMapping("/internal/themes/import") @ResponseBody Map<String,String> install(HttpServletRequest request,@RequestParam(defaultValue="add") String mode,
             @RequestParam(required=false) String copyId,@RequestParam(required=false) String copyName) throws IOException {
         var installed=library.install(upload(request),mode,copyId,copyName);poke.pullNow(registry.all());
         return Map.of("id",installed.scheme().id(),"name",installed.scheme().label,"version",installed.contents().manifest().version());
     }
-    @GetMapping("/admin/themes/{id}/export") ResponseEntity<byte[]> export(@PathVariable String id,@RequestParam(defaultValue="true") boolean agent) throws IOException {
+    @GetMapping("/internal/themes/{id}/export") ResponseEntity<byte[]> export(@PathVariable String id,@RequestParam(defaultValue="true") boolean agent) throws IOException {
         var contents=ThemeCredits.prepare(ThemePackage.read(library.export(id,agent)),false);byte[] bytes=ThemeArchive.preview(contents,designs.themeExportPreview(contents,DisplayType.M1),agent);
         return ResponseEntity.ok().contentType(MediaType.parseMediaType("application/zip"))
                 .cacheControl(CacheControl.noStore()).header(HttpHeaders.CONTENT_DISPOSITION,ContentDisposition.attachment().filename(id+".vibetheme").build().toString()).body(bytes);
     }
-    @PostMapping("/admin/themes/{id}/delete") @ResponseBody Map<String,Boolean> remove(@PathVariable String id) throws IOException {
+    @PostMapping("/internal/themes/{id}/delete") @ResponseBody Map<String,Boolean> remove(@PathVariable String id) throws IOException {
         synchronized(registry){
             var designs=new ArrayList<Design>();designs.add(registry.defaultDesign());registry.views().forEach(v->designs.add(v.design()));
             if(designs.stream().anyMatch(d->d.scheme().id().equals(id)||d.icon()!=null&&"theme-catalog".equals(d.icon().mode())&&id.equals(d.icon().theme())))

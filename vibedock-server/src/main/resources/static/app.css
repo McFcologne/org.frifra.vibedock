@@ -8,7 +8,7 @@
   /* The complete administration shell grows together on wide screens, while retaining the familiar 1040 px layout
      on ordinary desktops. Keeping this value here prevents a page body and the sticky header from drifting apart. */
   --content-width:clamp(1040px,calc(100vw - clamp(48px,calc(48px + (100vw - 1280px) * .7),400px)),1700px);
-  --bg:#f3f4fb;--bg-accent:radial-gradient(1200px 500px at 85% -10%,#e3e0ff 0,transparent 60%),radial-gradient(900px 400px at -10% 0,#eefbd6 0,transparent 55%);--hi:#c8ff4a;--band:#0a0b14;
+  --bg:#f3f4fb;--bg-accent:radial-gradient(700px circle at 100% 100%,color-mix(in srgb,var(--accent) 16%,transparent) 0%,transparent 70%),radial-gradient(1200px 500px at 85% -10%,#e3e0ff 0,transparent 60%),radial-gradient(900px 400px at -10% 0,#eefbd6 0,transparent 55%);--hi:#c8ff4a;--band:#0a0b14;
   --card:#ffffff;--card-2:#f8fafc;--text:#16202f;--muted:#627086;--line:#e0e3f0;--input:#ffffff;
   --accent:#5146d8;--accent-2:#5146d8;--accent-text:#ffffff;--accent-soft:#efedff;
   --ok:#0f7a4a;--ok-soft:#e2f6ec;--warn:#9a5b00;--warn-soft:#fff2d9;--err:#b42335;--err-soft:#fde7ea;
@@ -16,7 +16,7 @@
   --font-display:"Space Grotesk","Inter",ui-sans-serif,system-ui,sans-serif;--font-body:"Inter",ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--font-mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
 }
 :root[data-theme=dark]{
-  --bg:#090a14;--bg-accent:radial-gradient(1200px 500px at 85% -10%,#1c1a52 0,transparent 60%),radial-gradient(900px 400px at -10% 0,#1b2a0a 0,transparent 55%);--band:#05060d;
+  --bg:#090a14;--bg-accent:radial-gradient(700px circle at 100% 100%,color-mix(in srgb,var(--accent) 16%,transparent) 0%,transparent 70%),radial-gradient(1200px 500px at 85% -10%,#1c1a52 0,transparent 60%),radial-gradient(900px 400px at -10% 0,#1b2a0a 0,transparent 55%);--band:#05060d;
   --card:#101224;--card-2:#171a31;--text:#e8eaf6;--muted:#a1a6c6;--line:#262a4a;--input:#101224;
   --accent:#a59aff;--accent-2:#a59aff;--accent-text:#0b1018;--accent-soft:#2a2640;
   --ok:#5fd49a;--ok-soft:#10301f;--warn:#f2c26b;--warn-soft:#352812;--err:#ff8a9a;--err-soft:#3a1820;
@@ -26,10 +26,10 @@
 html{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 body{margin:0;font:14px/1.5 var(--font-body);color:var(--text);background:var(--bg-accent),var(--bg);background-attachment:fixed;min-height:100vh}
 /* The rings of the cover in the lower left corner of the page */
-body::after{content:"";position:fixed;left:0;bottom:0;width:760px;height:760px;z-index:-1;pointer-events:none;background:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='760' height='760' viewBox='0 0 760 760' fill='none' stroke='%238f8cff' stroke-width='1.4'><circle cx='0' cy='760' r='80' stroke-opacity='0.9'/><circle cx='0' cy='760' r='150' stroke-opacity='0.7'/><circle cx='0' cy='760' r='230' stroke-opacity='0.52'/><circle cx='0' cy='760' r='320' stroke-opacity='0.36'/><circle cx='0' cy='760' r='420' stroke-opacity='0.24'/><circle cx='0' cy='760' r='530' stroke-opacity='0.14'/></svg>") left bottom/100% 100% no-repeat;opacity:.55}
+body::after{content:"";position:fixed;left:0;bottom:0;width:760px;height:760px;z-index:-1;pointer-events:none;background:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='760' height='760' viewBox='0 0 760 760' fill='none' stroke='%238f8cff' stroke-width='1.7'><circle cx='0' cy='760' r='80' stroke-opacity='0.95'/><circle cx='0' cy='760' r='150' stroke-opacity='0.8'/><circle cx='0' cy='760' r='230' stroke-opacity='0.62'/><circle cx='0' cy='760' r='320' stroke-opacity='0.46'/><circle cx='0' cy='760' r='420' stroke-opacity='0.32'/><circle cx='0' cy='760' r='530' stroke-opacity='0.2'/></svg>") left bottom/100% 100% no-repeat;opacity:.8}
 /* On the sign-in page the rings spread out from the corner once, then stay */
 body:has(.auth)::after{transform-origin:left bottom;animation:rings-in 2.6s cubic-bezier(.2,.7,.2,1) both}
-@keyframes rings-in{from{opacity:0;transform:scale(.35)}to{opacity:.55;transform:scale(1)}}
+@keyframes rings-in{from{opacity:0;transform:scale(.35)}to{opacity:.8;transform:scale(1)}}
 @media(prefers-reduced-motion:reduce){body:has(.auth)::after{animation:none}}
 /* The dot raster of the manual's cover behind the page: strongest at the left, gone toward the right */
 body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background-image:radial-gradient(color-mix(in srgb,var(--text) 34%,transparent) 1.1px,transparent 1.6px);background-size:24px 24px;
@@ -40,7 +40,7 @@ a{color:var(--accent)}code{font:12.5px var(--font-mono);background:var(--accent-
 [hidden]{display:none!important}
 
 /* Top bar */
-.appbar{position:sticky;top:0;z-index:5;background:linear-gradient(180deg,var(--band),color-mix(in srgb,var(--band) 90%,#5b4bff));
+.appbar{position:sticky;top:0;z-index:5;background:radial-gradient(320px circle at -60px -60px,color-mix(in srgb,var(--accent) 20%,transparent) 0%,transparent 70%),linear-gradient(180deg,var(--band),color-mix(in srgb,var(--band) 90%,#5b4bff));
   /* the parts inside use the variables of a dark surface */
   --text:#f4f4fb;--muted:#c9cbe2;--line:rgba(255,255,255,.14);--card:rgba(255,255,255,.06);--card-2:rgba(255,255,255,.12);--accent:#c8ff4a;--accent-soft:rgba(200,255,74,.14);--accent-text:#0a0b14;
   color:var(--text);box-shadow:0 12px 30px -14px rgba(10,11,20,.6)}

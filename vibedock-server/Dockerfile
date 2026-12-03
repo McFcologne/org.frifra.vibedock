@@ -84,7 +84,7 @@ COPY --from=runtime /app/legal/components.json /legal/components.json
 COPY --from=htmlstyle / /docs/manual/style-html
 COPY --from=fonts / /third-party/fonts
 RUN --mount=type=bind,from=git,target=/repo.git mkdir -p /out && if git --git-dir=/repo.git rev-parse -q --verify HEAD >/dev/null; then \
-      git --git-dir=/repo.git archive HEAD docs/manual docs/logo.svg | tar -x -C / \
+      git --git-dir=/repo.git archive HEAD docs/manual docs/development docs/design docs/reference docs/logo.svg | tar -x -C / \
       && env DOCS_PDF=/out/vibedock-manual.pdf DOCS_COMMIT=$(git --git-dir=/repo.git rev-parse HEAD) DOCS_STAMP=$(git --git-dir=/repo.git show -s --format=%ct HEAD) \
          DOCS_VERSION="$(cat /version)" LICENSE_INVENTORY=/legal/components.json sh scripts/docs.sh; \
     fi
@@ -93,12 +93,12 @@ FROM alpine:3.22 AS manual-skip
 RUN mkdir /out
 
 # The project documents (README, AGENTS, protocol, ...) with their pictures as committed, shown by the administration
-# (/admin/readme). Independent of MANUAL: only the "git" context is needed; without it the image has none and the
+# (/readme.html). Independent of MANUAL: only the "git" context is needed; without it the image has none and the
 # footer links GitHub.
 FROM alpine:3.22 AS readme
 RUN apk add --no-cache git tar && git config --global safe.directory '*'
 RUN --mount=type=bind,from=git,target=/repo.git mkdir -p /out/readme && if git --git-dir=/repo.git rev-parse -q --verify HEAD >/dev/null; then \
-      git --git-dir=/repo.git archive HEAD README.md AGENTS.md CHANGELOG.md RELEASING.md SECURITY.md LICENSE NOTICE vibedock-server/README.md vibedock-server/CLIENT-PROTOCOL.md vibedock-server/PROVIDERS.md vibedock-server/VALIDATION.md vibedock-server/DEPENDENCIES.md vibedock-client/README.md vibedock-client/FLASHING.md vibedock-client/TLS.md vibedock-client/DEPENDENCIES.md docs/manual docs/logo.svg | tar -x -C /out/readme; \
+      git --git-dir=/repo.git archive HEAD README.md AGENTS.md CHANGELOG.md SECURITY.md LICENSE NOTICE vibedock-server/README.md vibedock-server/DEPENDENCIES.md vibedock-client/README.md vibedock-client/FLASHING.md vibedock-client/TLS.md vibedock-client/DEPENDENCIES.md docs/manual docs/development docs/design docs/reference docs/logo.svg | tar -x -C /out/readme; \
     fi
 
 FROM manual-${MANUAL} AS manual

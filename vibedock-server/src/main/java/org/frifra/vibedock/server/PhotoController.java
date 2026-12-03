@@ -17,8 +17,8 @@ class PhotoController {
     private final PhotoLibrary photos;private final ClientRegistry registry;private final DevicePoke poke;
     PhotoController(PhotoLibrary photos,ClientRegistry registry,DevicePoke poke){this.photos=photos;this.registry=registry;this.poke=poke;}
 
-    @GetMapping(value="/admin/photos",produces="application/json") @ResponseBody List<PhotoLibrary.Photo> list() throws IOException {return photos.list();}
-    @PostMapping(value="/admin/photos",produces="application/json") @ResponseBody ResponseEntity<Object> upload(HttpServletRequest request) throws IOException {
+    @GetMapping(value="/internal/photos",produces="application/json") @ResponseBody List<PhotoLibrary.Photo> list() throws IOException {return photos.list();}
+    @PostMapping(value="/internal/photos",produces="application/json") @ResponseBody ResponseEntity<Object> upload(HttpServletRequest request) throws IOException {
         byte[] bytes;try(var in=request.getInputStream()){bytes=in.readNBytes(PhotoLibrary.MAX_UPLOAD+1);}
         try{
             var photo=photos.add(bytes);
@@ -26,12 +26,12 @@ class PhotoController {
             return ResponseEntity.ok(photo);
         }catch(IllegalArgumentException e){return ResponseEntity.badRequest().body(Map.of("error",e.getMessage()));}
     }
-    @GetMapping("/admin/photos/{id}.jpg") ResponseEntity<byte[]> photo(@PathVariable String id) throws IOException {
+    @GetMapping("/internal/photos/{id}.jpg") ResponseEntity<byte[]> photo(@PathVariable String id) throws IOException {
         return photos.jpeg(id).map(b->ResponseEntity.ok().contentType(MediaType.IMAGE_JPEG)
                 .cacheControl(CacheControl.maxAge(Duration.ofDays(30)).cachePrivate().immutable()).body(b)).orElse(ResponseEntity.notFound().build());
     }
     /** Removes a photo; slideshows skip it from then on, displays showing it get their next image now. */
-    @PostMapping(value="/admin/photos/{id}/delete",produces="application/json") @ResponseBody Map<String,Object> delete(@PathVariable String id) throws IOException {
+    @PostMapping(value="/internal/photos/{id}/delete",produces="application/json") @ResponseBody Map<String,Object> delete(@PathVariable String id) throws IOException {
         boolean deleted=photos.delete(id);
         if(deleted){log.info("Photo {} removed",id);poke.pullNow(registry.all());}
         return Map.of("deleted",deleted);

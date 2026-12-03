@@ -113,7 +113,7 @@ try {
 
   if (serve) {
     java.stdout.pipe(process.stdout); java.stderr.pipe(process.stderr);
-    console.log(`Demo server: ${B}/admin (admin / ${password}), devices on ${API}. Data in ${dir}${own ? '' : ', removed on exit'}. Ctrl+C stops it.`);
+    console.log(`Demo server: ${B}/index.html (admin / ${password}), devices on ${API}. Data in ${dir}${own ? '' : ', removed on exit'}. Ctrl+C stops it.`);
     await new Promise(resolve => { process.once('SIGINT', resolve); process.once('SIGTERM', resolve); java.once('exit', resolve); });
   } else {
     browser = await chromium.launch(process.env.PLAYWRIGHT_CHROMIUM ? {executablePath: process.env.PLAYWRIGHT_CHROMIUM} : {});
@@ -124,7 +124,7 @@ try {
     await context.route('**/*', route => new URL(route.request().url()).hostname === '127.0.0.1' ? route.continue() : route.abort());
     // example.com has no live TLS endpoint. Show a successful, made-up inspection in the manual,
     // just like its demo usage and weather; never probe a real certificate service for screenshots.
-    await context.route('**/admin/tls-pin', route => route.fulfill({json: {
+    await context.route('**/internal/tls-pin', route => route.fulfill({json: {
       known: true, fingerprint: '0123456789abcdef0123456789abcdef01234567',
       message: 'TLS pin available for https://vibedock.example.com',
       route: 'configured-probe', target: '192.168.1.20:10002', cached: false,
@@ -150,10 +150,13 @@ try {
         await target.evaluate(e => { e.style.boxShadow = e.dataset.vdShadow; delete e.dataset.vdShadow; });
       }
       console.log('  ' + name); };
-    // The sticky app bar would cover the top of element shots further down the page; the footer's version is left out,
-    // so the pictures do not show one release's number.
+    // The sticky app bar would cover the top of element shots further down the page, so it is un-stuck with
+    // position:relative, not position:static: .appbar::before (the header's ring/dot motif) is position:absolute
+    // with inset:0, so it needs .appbar to stay a positioned ancestor or it blows up to the size of the whole
+    // page instead of just the header strip. The footer's version is left out, so the pictures do not show one
+    // release's number.
     const go = async url => { await page.goto(B + url); await page.waitForLoadState('networkidle'); await page.evaluate(() => document.fonts.ready);
-      await page.addStyleTag({content: '.appbar{position:static!important}.app-footer-inner>span>span{display:none}'});
+      await page.addStyleTag({content: '.appbar{position:relative!important}.app-footer-inner>span>span{display:none}'});
       if (await page.locator('[data-tls-pin-status]').count()) {
         await expect(page.locator('[data-tls-pin-value]').first()).toHaveText('0123456789abcdef0123456789abcdef01234567');
         await expect(page.locator('[data-tls-pin-refresh]').first()).toBeEnabled();
@@ -172,14 +175,14 @@ try {
     await page.getByRole('button', {name: 'Sign in', exact: true}).click(); await page.waitForLoadState('networkidle');
 
     // Overview
-    await go('/admin'); await shot('02-overview', page, {fullPage: true});
+    await go('/index.html'); await shot('02-overview', page, {fullPage: true});
     await page.evaluate(() => { document.documentElement.dataset.theme = 'dark';
       // As after a click: the switch then offers the light mode.
       for (const toggle of document.querySelectorAll('[data-theme-toggle]')) toggle.dispatchEvent(new Event('vibedock-theme')); }); await shot('03-overview-dark', page, {fullPage: true});
     await page.evaluate(() => { delete document.documentElement.dataset.theme; });
 
     // Devices
-    await go('/admin/devices'); await shot('10-devices', page, {fullPage: true});
+    await go('/devices.html'); await shot('10-devices', page, {fullPage: true});
     await shot('11-device-card', page.locator('#device-vibedock-0a1b2c000002'));
     await shot('12-web-display-card', page.locator('#device-web-0123456789ab'));
     await page.locator('[data-create-open="invite"]').click();
@@ -192,14 +195,14 @@ try {
     await page.keyboard.press('Escape');
 
     // Firmware
-    await go('/admin/firmware');
+    await go('/firmware.html');
     await shot('21-firmware-card', page.locator('.firmware-card'));
     await shot('22-firmware-flasher', page.locator('#web-flasher'));
     await shot('23-firmware-esptool', page.locator('main > section.card').last());
-    await go('/admin/firmware?board=esp32-cyd'); await shot('24-firmware-esp32', page.locator('.firmware-card'));
+    await go('/firmware.html?board=esp32-cyd'); await shot('24-firmware-esp32', page.locator('.firmware-card'));
     // The flasher after an installation over USB, while the new display is paired over the same cable. A browser without
     // a display attached cannot get there, so the page is set to that state as firmware-flasher.js leaves it.
-    await go('/admin/firmware');
+    await go('/firmware.html');
     await page.evaluate(([v, size]) => {
       const card = document.querySelector('#web-flasher'), $ = s => card.querySelector(s);
       $('[data-flasher-unsupported]').hidden = true;
@@ -224,7 +227,7 @@ try {
     // Display editor
     // The theme gallery below the editor gets a picture of its own (its first two rows); the editor pictures leave it out.
     const withoutThemes = () => page.addStyleTag({content: '.theme-catalog{display:none!important}'});
-    await go('/admin/design'); await page.waitForTimeout(800);
+    await go('/display.html'); await page.waitForTimeout(800);
     await page.locator('#design-themes .theme-card').nth(5).scrollIntoViewIfNeeded();
     await expect.poll(() => page.locator('#design-themes img').evaluateAll(images => images.slice(0, 10).every(img => img.complete && img.naturalWidth > 0))).toBe(true);
     await page.evaluate(() => scrollTo({top: 0, behavior: 'instant'}));
@@ -257,11 +260,11 @@ try {
     await page.locator('#theme-grid').screenshot({path: path.join(out, '..', 'themes.png'), omitBackground: true});
     console.log('  themes (collection)');
     // The grid replaced the content of the page, so the editor is loaded again for the pictures that follow.
-    await go('/admin/design'); await page.waitForTimeout(800);
+    await go('/display.html'); await page.waitForTimeout(800);
     await withoutThemes(); await shot('30-display-default', page, {fullPage: true});
-    await go('/admin/design?device=vibedock-0a1b2c000002'); await page.waitForTimeout(800); await withoutThemes(); await shot('31-display-device', page, {fullPage: true});
+    await go('/display.html?device=vibedock-0a1b2c000002'); await page.waitForTimeout(800); await withoutThemes(); await shot('31-display-device', page, {fullPage: true});
     await page.locator('.design-band-add').click(); await page.waitForTimeout(800); await shot('32-display-hidden-band', page.locator('#design-bands'));
-    await go('/admin/design?device=web-0123456789ab'); await page.waitForTimeout(800);
+    await go('/display.html?device=web-0123456789ab'); await page.waitForTimeout(800);
     await withoutThemes(); await shot('33-display-type', page, {fullPage: true});
     await page.locator('#design-mood-button').click(); await page.waitForTimeout(400); await shot('34-emoji-picker');
     await page.keyboard.press('Escape');
@@ -269,14 +272,14 @@ try {
     // Authoring: design controls first; metadata and raw drawing operations start collapsed.
     const editorViewport = page.viewportSize();
     await page.setViewportSize({width: editorViewport.width, height: 1100});
-    await go('/admin/themes/classic_windows/edit');
+    await go('/theme-editor.html?theme=classic_windows');
     await expect(page.locator('#te-status')).toHaveText('Current draft · device renderer');
     await page.evaluate(() => scrollTo({top: 0, behavior: 'instant'}));
     await shot('36-theme-editor', page, {fullPage: false});
     await page.setViewportSize(editorViewport);
 
     // Data sources
-    await go('/admin/sources'); await shot('40-sources', page, {fullPage: true});
+    await go('/sources.html'); await shot('40-sources', page, {fullPage: true});
     await page.locator(`[data-dialog-open="manage-${id(1)}"]`).click(); await page.waitForTimeout(300);
     await shot('41-source-manage', page.locator(`#manage-${id(1)}`)); await page.keyboard.press('Escape');
     await page.locator('[data-create-open="add-source"]').click(); await shot('42-add-source', page.locator('#add-source')); await page.keyboard.press('Escape');
@@ -284,7 +287,7 @@ try {
     await page.locator('[data-create-open="import-sources"]').click(); await shot('44-import-sources', page.locator('#import-sources')); await page.keyboard.press('Escape');
 
     // Settings
-    await go('/admin/server'); await page.locator('details').evaluateAll(d => d.forEach(x => { x.open = true; }));
+    await go('/settings.html'); await page.locator('details').evaluateAll(d => d.forEach(x => { x.open = true; }));
     // Settings are grouped into tabs; the manual pictures need every card visible.
     await page.locator('[data-panel]').evaluateAll(panels => panels.forEach(x => { x.hidden = false; }));
     // The demo runs in a fresh temporary directory; show the Docker image's paths instead, so the picture stays the same.
@@ -308,15 +311,15 @@ try {
     for (const [name, identifier] of [['60-image-living-room', 'vibedock-0a1b2c000001'], ['61-image-home-office', 'vibedock-0a1b2c000002'],
       ['62-image-test-bench', 'vibedock-0a1b2c000003'], ['63-image-kitchen-320x240', 'web-0123456789ab'],
       ['64-image-studio-200x200', 'vibedock-0a1b2c000004']]) {
-      const image = await page.request.get(`${B}/admin/clients/${identifier}/preview.png`);
+      const image = await page.request.get(`${B}/internal/clients/${identifier}/preview.png`);
       await writeFile(path.join(out, name + '.png'), await image.body()); console.log('  ' + name);
     }
     // The three kinds of display in the cases of the administration, which are modelled on the real boards: for the
     // title page of the manual, at three times the screen size and with a transparent background.
     for (const [name, identifier, width] of [['65-case-lcd', 'vibedock-0a1b2c000003', 240],
       ['65-case-epaper', 'vibedock-0a1b2c000004', 200], ['65-case-web', 'web-0123456789ab', 320]]) {
-      await go('/admin/devices');
-      const image = await page.request.get(`${B}/admin/clients/${identifier}/preview.png`);
+      await go('/devices.html');
+      const image = await page.request.get(`${B}/internal/clients/${identifier}/preview.png`);
       const markup = await page.locator(`#device-${identifier} .device`).evaluate((device, [src, s]) => {
         const copy = device.cloneNode(true); copy.style.setProperty('--s', s + 'px');
     const front=copy.querySelector('.device-front');
@@ -344,18 +347,18 @@ try {
       ['lilygo-t-display-s3', '170x320', 'LilyGO T-Display-S3', false], ['waveshare-s3-lcd-169', '240x280', 'Waveshare ESP32-S3-LCD-1.69', false],
       ['esp32-c3-st7789', 'vibedock-m1', 'ESP32-C3 with ST7789', false]]) {
       const bench = 'vibedock-0a1b2c000003';
-      await go('/admin/devices');
+      await go('/devices.html');
       const saved = await page.evaluate(async ([bench, display]) => {
         const meta = n => document.querySelector(`meta[name="csrf-${n}"]`).content;
-        const response = await fetch(`/admin/designs/${bench}`, {method: 'POST', headers: {'Content-Type': 'application/json', [meta('header')]: meta('token')},
+        const response = await fetch(`/internal/designs/${bench}`, {method: 'POST', headers: {'Content-Type': 'application/json', [meta('header')]: meta('token')},
           body: JSON.stringify({mood: '😎', scheme: 'midnight', weatherLocation: 'London, GB', inherit: false, display,
             layout: {bands: [{type: 'usage', sources: ['00000000-0000-4000-8000-000000000001']}, {type: 'usage', sources: ['00000000-0000-4000-8000-000000000002']}, {type: 'context', moodLeft: false}]}})});
         return response.status;
       }, [bench, display]);
       if (saved !== 200) throw new Error(`Display ${display} not saved: ${saved}`);
       await pull(bench, {'X-VibeDock-Ota': '1', 'X-VibeDock-Board': board, 'X-VibeDock-Device-IP': '192.168.1.23', 'X-VibeDock-Firmware': version, 'X-VibeDock-Diag': 'boot=0000a003;up=86400;rssi=-79;ssid=Workshop'});  // weak signal
-      await go('/admin/devices');
-      const image = await page.request.get(`${B}/admin/clients/${bench}/preview.png`);
+      await go('/devices.html');
+      const image = await page.request.get(`${B}/internal/clients/${bench}/preview.png`);
       const [width] = display === 'vibedock-m1' ? [240] : display.split('x').map(Number);
       const markup = await page.locator(`#device-${bench} .device`).evaluate((device, [src, width]) => {
         const copy = device.cloneNode(true); copy.style.setProperty('--s', width + 'px');
@@ -364,7 +367,7 @@ try {
       }, ['data:image/png;base64,' + (await image.body()).toString('base64'), width]);
       shown.push({markup, name, display: display === 'vibedock-m1' ? '240×240' : display.replace('x', '×'), tested});
     }
-    await go('/admin/devices');
+    await go('/devices.html');
     await page.locator('main').evaluate((main, shown) => {
       main.innerHTML = '<div class="board-renderings" style="display:flex;flex-wrap:wrap;gap:40px 36px;align-items:flex-end;justify-content:center;padding:36px 28px">'
         + shown.map(b => `<figure style="margin:0;text-align:center;font-size:13px;line-height:1.4">${b.markup}<figcaption style="margin-top:18px"><strong>${b.name}</strong><br>${b.display} · `

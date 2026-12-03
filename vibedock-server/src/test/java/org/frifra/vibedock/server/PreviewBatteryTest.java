@@ -28,7 +28,7 @@ class PreviewBatteryTest {
         {"mood":"-","scheme":"classic_mac","weatherLocation":"","layout":{"bands":[{"type":"usage","sources":["claude"]},{"type":"usage","sources":["codex","claude"]},{"type":"context","moodLeft":true}]},"inherit":false}
         """;
     private byte[] preview(String battery) throws Exception {
-        var request=post("/admin/design-preview.png").contentType("application/json").content(BODY).with(user("admin").roles("ADMIN")).with(csrf()).with(r->{r.setLocalPort(10001);return r;});
+        var request=post("/internal/design-preview.png").contentType("application/json").content(BODY).with(user("admin").roles("ADMIN")).with(csrf()).with(r->{r.setLocalPort(10001);return r;});
         if(battery!=null)request.param("battery",battery);
         return mvc.perform(request).andExpect(status().isOk()).andReturn().getResponse().getContentAsByteArray();
     }
@@ -43,7 +43,7 @@ class PreviewBatteryTest {
         Assertions.assertEquals(before,clients.defaultDesign());
     }
     @Test void aBatteryLevelOutOfRangeIsRefused() throws Exception {
-        var request=post("/admin/design-preview.png").param("battery","101").contentType("application/json").content(BODY).with(user("admin").roles("ADMIN")).with(csrf()).with(r->{r.setLocalPort(10001);return r;});
+        var request=post("/internal/design-preview.png").param("battery","101").contentType("application/json").content(BODY).with(user("admin").roles("ADMIN")).with(csrf()).with(r->{r.setLocalPort(10001);return r;});
         mvc.perform(request).andExpect(status().isBadRequest());
         Assertions.assertNull(DesignController.simulatedBattery(null));Assertions.assertNull(DesignController.simulatedBattery(" "));
         Assertions.assertEquals(new StatusImage.Battery(null),DesignController.simulatedBattery("unknown"));

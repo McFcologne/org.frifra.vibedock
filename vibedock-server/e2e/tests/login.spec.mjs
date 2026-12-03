@@ -5,11 +5,11 @@ test('persistent login restores an expired session and sign out revokes a copied
   const cookie=(await context.cookies()).find(c=>c.name==='vibedock-login');
   expect(cookie).toBeTruthy();expect(cookie.httpOnly).toBe(true);expect(cookie.sameSite).toBe('Lax');
   await context.clearCookies({name:'JSESSIONID'});
-  await page.goto(app.baseURL+'/admin');await expect(page).toHaveURL(app.baseURL+'/admin');
+  await page.goto(app.baseURL+'/index.html');await expect(page).toHaveURL(app.baseURL+'/index.html');
   await page.goto(app.baseURL+'/logout');await expect(page).toHaveURL(app.baseURL+'/login?logout');
   await expect(page.getByLabel('Stay signed in',{exact:true})).toBeChecked();
   await page.screenshot({path:testInfo.outputPath('login.png'),fullPage:true});
-  await context.addCookies([cookie]);await page.goto(app.baseURL+'/admin');
+  await context.addCookies([cookie]);await page.goto(app.baseURL+'/index.html');
   await expect(page).toHaveURL(app.baseURL+'/login');
 });
 
@@ -18,7 +18,7 @@ test('an open editor saves its draft after session loss without reloading',async
   await editor(page,app);
   await expect(page.locator('#design-scheme')).toHaveValue('midnight');
   await page.context().clearCookies({name:'JSESSIONID'});
-  const saved=page.waitForResponse(r=>r.url().endsWith('/admin/designs/default')&&r.request().method()==='POST');
+  const saved=page.waitForResponse(r=>r.url().endsWith('/internal/designs/default')&&r.request().method()==='POST');
   await page.locator('#design-scheme').selectOption('ocean');
   expect((await saved).status()).toBe(200);
   await expect(page.locator('#design-message')).toContainText('Default design saved');
@@ -26,7 +26,7 @@ test('an open editor saves its draft after session loss without reloading',async
 });
 
 test('a native form preserves entered values and its submit action after session loss',async ({page,app})=>{
-  await page.goto(app.baseURL+'/admin/sources');
+  await page.goto(app.baseURL+'/sources.html');
   await page.locator('[data-create-open="add-source"]').click();
   const panel=page.locator('#add-source');await panel.getByLabel('Name on the display').fill('Recovered form');
   await page.context().clearCookies({name:'JSESSIONID'});
@@ -36,7 +36,7 @@ test('a native form preserves entered values and its submit action after session
 });
 
 test('an expired persistent login keeps the form draft and asks for sign in',async ({page,app})=>{
-  await page.goto(app.baseURL+'/admin/sources');await page.locator('[data-create-open="add-source"]').click();
+  await page.goto(app.baseURL+'/sources.html');await page.locator('[data-create-open="add-source"]').click();
   const panel=page.locator('#add-source'),name=panel.getByLabel('Name on the display');await name.fill('Unsaved draft');
   await page.request.get(app.baseURL+'/logout');
   let posts=0;page.on('request',request=>{if(request.method()==='POST')posts++;});
@@ -47,14 +47,14 @@ test('an expired persistent login keeps the form draft and asks for sign in',asy
 
 test('only CSRF rejections are retried and at most once',async ({page,app})=>{
   await editor(page,app);let writes=0;
-  await page.route('**/admin/designs/default',async route=>{
+  await page.route('**/internal/designs/default',async route=>{
     if(route.request().method()!=='POST')return route.continue();
     writes++;return route.fulfill({status:403,headers:{'X-VibeDock-CSRF':'invalid'},body:''});
   });
   await page.locator('#design-scheme').selectOption('ocean');
   await expect(page.locator('#design-error')).toBeVisible();expect(writes).toBe(2);
-  await page.unroute('**/admin/designs/default');writes=0;
-  await page.route('**/admin/designs/default',route=>{
+  await page.unroute('**/internal/designs/default');writes=0;
+  await page.route('**/internal/designs/default',route=>{
     if(route.request().method()!=='POST')return route.continue();
     writes++;return route.fulfill({status:403,body:'Permission denied'});
   });
@@ -68,8 +68,8 @@ test('leaving the editor right after an edit through the navigation saves it fir
   await editor(page,app);await page.locator('#design-scheme').selectOption('ocean');
   // A link of the administration waits for the save; the next page then already has the edit.
   await page.getByRole('navigation',{name:'Administration'}).getByRole('link',{name:'Data sources'}).click();
-  await expect(page).toHaveURL(app.baseURL+'/admin/sources');
-  expect((await (await page.request.get(app.baseURL+'/admin/designs')).json()).defaults.scheme).toBe('ocean');
+  await expect(page).toHaveURL(app.baseURL+'/sources.html');
+  expect((await (await page.request.get(app.baseURL+'/internal/designs')).json()).defaults.scheme).toBe('ocean');
   await editor(page,app);await expect(page.locator('#design-scheme')).toHaveValue('ocean');
 });
 
@@ -88,6 +88,6 @@ test('signing in by the persistent cookie replaces a cookie stored as SameSite=S
   await context.addCookies([{...cookie,sameSite:'Strict'}]);
   expect((await context.cookies()).find(c=>c.name==='vibedock-login').sameSite).toBe('Strict');
   await context.clearCookies({name:'JSESSIONID'});
-  await page.goto(app.baseURL+'/admin');await expect(page).toHaveURL(app.baseURL+'/admin');
+  await page.goto(app.baseURL+'/index.html');await expect(page).toHaveURL(app.baseURL+'/index.html');
   expect((await context.cookies()).find(c=>c.name==='vibedock-login').sameSite).toBe('Lax');
 });

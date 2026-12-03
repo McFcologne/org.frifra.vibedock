@@ -46,7 +46,7 @@ services:
 ADMIN_PASSWORD=choose-a-long-password
 ```
 
-Then `docker compose up -d` and open `http://<host>:10001/admin`. Update with
+Then `docker compose up -d` and open `http://<host>:10001/index.html`. Update with
 `docker compose pull && docker compose up -d`; the data stays in `/data`.
 
 | Port | Use |

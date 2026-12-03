@@ -41,7 +41,7 @@ class StorageErrors {
         }
         log.warn("Saving to {} failed during {}: {}",directory,operation,e.toString());
         RequestContextUtils.getOutputFlashMap(request).put("error","Saving failed: "+problem(e));
-        return new ModelAndView("redirect:/admin");
+        return new ModelAndView("redirect:/index.html");
     }
     /** Whether the exception (or one of its causes) is a connection the browser closed, not a failed write to disk. */
     static boolean disconnected(Throwable e){

@@ -20,7 +20,7 @@
 <p th:unless="${containerInventoryAvailable}">No container inventory is available in this local installation. The Docker build adds the installed login clients, Twemoji artwork, Java runtime and system package notices automatically.</p>
 <ul class="license-components" th:if="${containerInventoryAvailable}">
 <li th:each="notice,it:${containerNotices}"><div><strong th:text="${notice.name}"></strong> <span class="meta" th:text="${notice.version}"></span><p class="meta" th:text="${notice.license}"></p></div>
-<a th:href="@{/admin/licenses/components/{index}.txt(index=${it.index})}" target="_blank" rel="noopener noreferrer">Read notices</a></li>
+<a th:href="@{/internal/licenses/components/{index}.txt(index=${it.index})}" target="_blank" rel="noopener noreferrer">Read notices</a></li>
 </ul>
 </section>
 </main>

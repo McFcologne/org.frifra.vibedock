@@ -1,6 +1,6 @@
 import {test,expect,editor} from './fixtures.mjs';
 test('hardware color rules can be edited, reordered, removed and restored',async({page,app})=>{
-  await editor(page,app);await page.goto(app.baseURL+'/admin/server#image-colors');
+  await editor(page,app);await page.goto(app.baseURL+'/settings.html#image-colors');
   const submit=async name=>Promise.all([page.waitForNavigation(),page.getByRole('button',{name,exact:true}).click()]);
   const section=page.locator('#image-colors'),rows=section.locator('tbody tr');
   await expect(rows).toHaveCount(2);await expect(rows.first().getByLabel('Colors',{exact:true})).toHaveValue('32');

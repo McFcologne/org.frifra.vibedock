@@ -7,15 +7,15 @@
 <div class="page-heading"><div><h2 th:text="${'Metrics of ' + deviceName}">Metrics</h2>
   <p>What the display measured and sent with its pulls, one sample every <span th:text="${interval}">5</span> minutes, kept for
   <span th:text="${keepDays}">30</span> days. <code th:text="${identifier}"></code></p></div>
-  <div class="heading-actions"><a class="button secondary" th:href="@{/admin/clients/{id}/logs(id=${identifier})}">Logs</a>
+  <div class="heading-actions"><a class="button secondary" th:href="@{/device-logs.html(device=${identifier})}">Logs</a>
     <details class="metric-export"><summary class="button secondary" title="All kept samples of this display">Export ▾</summary>
-      <div class="metric-export-menu"><a th:href="@{/admin/metrics.csv(device=${identifier})}">CSV</a><a th:href="@{/admin/metrics.xlsx(device=${identifier})}">Excel (.xlsx)</a></div></details></div></div>
+      <div class="metric-export-menu"><a th:href="@{/internal/metrics.csv(device=${identifier})}">CSV</a><a th:href="@{/internal/metrics.xlsx(device=${identifier})}">Excel (.xlsx)</a></div></details></div></div>
 <nav class="meta metric-periods" aria-label="Period">
-  <a th:each="p:${periods}" th:href="@{/admin/clients/{id}/metrics(id=${identifier},hours=${p})}" th:class="${p == hours} ? 'current'"
+  <a th:each="p:${periods}" th:href="@{/metrics.html(device=${identifier},hours=${p})}" th:class="${p == hours} ? 'current'"
      th:text="${p &lt; 24 ? p + ' h' : (p / 24) + ' d'}">24 h</a>
   <span class="metric-range" th:text="${range}">range</span>
-  <a class="metric-older" th:if="${hasOlder}" th:href="@{/admin/clients/{id}/metrics(id=${identifier},hours=${hours},back=${back + 1})}">Older</a>
-  <a class="metric-newer" th:if="${hasNewer}" th:href="@{/admin/clients/{id}/metrics(id=${identifier},hours=${hours},back=${back - 1})}">Newer</a></nav>
+  <a class="metric-older" th:if="${hasOlder}" th:href="@{/metrics.html(device=${identifier},hours=${hours},back=${back + 1})}">Older</a>
+  <a class="metric-newer" th:if="${hasNewer}" th:href="@{/metrics.html(device=${identifier},hours=${hours},back=${back - 1})}">Newer</a></nav>
 <p class="meta" th:if="${count == 0}">No samples in this period. Firmware newer than 0.4.2 sends them; a display that is off or asleep sends none.</p>
 <th:block th:fragment="charts">
 <section class="card" th:if="${!memory.isEmpty()}">

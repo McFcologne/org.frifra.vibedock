@@ -52,7 +52,7 @@
 </fieldset>
 </div>
 <div class="design-side">
-<aside class="card design-preview"><h3 class="section-label"><svg th:replace="~{fragments :: icon('monitor')}"></svg>Preview</h3><figure class="screen"><div class="device"><div class="device-front"><div class="device-glass"><div class="device-screen"><img id="design-preview-image" width="240" height="240" src="/admin/preview.png" alt="Design preview rendered by the device image renderer"></div></div></div></div><figcaption id="design-preview-caption">Same renderer and image format as your device.</figcaption></figure><p class="preview-battery"><label><input type="checkbox" id="preview-battery"> Simulate battery</label>
+<aside class="card design-preview"><h3 class="section-label"><svg th:replace="~{fragments :: icon('monitor')}"></svg>Preview</h3><figure class="screen"><div class="device"><div class="device-front"><div class="device-glass"><div class="device-screen"><img id="design-preview-image" width="240" height="240" src="/internal/preview.png" alt="Design preview rendered by the device image renderer"></div></div></div></div><figcaption id="design-preview-caption">Same renderer and image format as your device.</figcaption></figure><p class="preview-battery"><label><input type="checkbox" id="preview-battery"> Simulate battery</label>
 <select id="preview-battery-level" aria-label="Battery level" disabled><option value="unknown">Level unknown</option><option value="100">100 %</option><option value="60" selected>60 %</option><option value="20">20 %</option><option value="10">10 %</option></select></p>
 <p id="preview-status" class="meta" role="status" aria-live="polite"></p></aside>
 <fieldset id="design-style-controls" disabled><section class="card"><h3 class="section-label"><svg th:replace="~{fragments :: icon('palette')}"></svg>Appearance</h3><label for="design-scheme">Style / theme</label><select id="design-scheme"></select>
@@ -77,7 +77,7 @@
 </section>
 </main>
 <footer th:replace="~{fragments :: footer}"></footer>
-<dialog id="emoji-picker" class="emoji-picker" aria-label="Choose an emoji" data-catalog="/admin/emoji.json" data-images="/admin/twemoji/">
+<dialog id="emoji-picker" class="emoji-picker" aria-label="Choose an emoji" data-catalog="/internal/emoji.json" data-images="/internal/twemoji/">
 <input type="search" data-emoji-search placeholder="Search, e.g. rocket, cat, heart" autocomplete="off" aria-label="Search emoji">
 <p class="meta" data-emoji-status>Loading…</p><h4 data-emoji-quick-title>Quick picks</h4><div class="emoji-grid" data-emoji-quick></div>
 <h4>All emoji</h4><div class="emoji-grid" data-emoji-all></div>

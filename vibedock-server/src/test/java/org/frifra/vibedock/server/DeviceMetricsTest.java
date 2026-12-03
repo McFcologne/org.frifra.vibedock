@@ -81,14 +81,14 @@ class DeviceMetricsTest {
     }
     @Test void theMetricsPagePagesBackByWholeWindowsWithinTheRetention() throws Exception {
         String id="vibedock-0a1b2c000090";
-        mvc.perform(admin(get("/admin/clients/"+id+"/metrics").param("hours","720")))
+        mvc.perform(admin(get("/metrics.html").param("device",id).param("hours","720")))
                 .andExpect(status().isOk()).andExpect(content().string(org.hamcrest.Matchers.containsString("Older")))
                 .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("Newer"))));
-        mvc.perform(admin(get("/admin/clients/"+id+"/metrics").param("hours","720").param("back","1")))
+        mvc.perform(admin(get("/metrics.html").param("device",id).param("hours","720").param("back","1")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("Newer"))).andExpect(content().string(org.hamcrest.Matchers.containsString("Older")));
-        mvc.perform(admin(get("/admin/clients/"+id+"/metrics").param("hours","720").param("back","3")))
+        mvc.perform(admin(get("/metrics.html").param("device",id).param("hours","720").param("back","3")))
                 .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("Older")))).andExpect(content().string(org.hamcrest.Matchers.containsString("Newer")));
-        mvc.perform(admin(get("/admin/clients/"+id+"/metrics").param("hours","24").param("back","-5"))).andExpect(status().isOk());
+        mvc.perform(admin(get("/metrics.html").param("device",id).param("hours","24").param("back","-5"))).andExpect(status().isOk());
     }
     @Test void anEarlierSingleFileIsSplitIntoDaysAndOldDaysAreDeleted(@TempDir Path dir) throws Exception {
         var clock=new TestClock();var metrics=new DeviceMetrics(dir.toString(),json,clock,()->30);String id="vibedock-0a1b2c000022";
@@ -175,26 +175,26 @@ class DeviceMetricsTest {
         clients.paired(id,"Metric shelf","ab".repeat(32),"192.168.1.60",80,"vibedock-m1");
         liveDiagnostics.report(id,"boot=0000beef;up=60;heap=20000;min=19000;rssi=-58;drops=0;start=power-on;reset=1","0.4.3","vibedock-m1");
         liveMetrics.report(id,FULL,"0000beef");
-        mvc.perform(admin(get("/admin/clients/"+id+"/metrics"))).andExpect(status().isOk())
+        mvc.perform(admin(get("/metrics.html").param("device",id))).andExpect(status().isOk())
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("<svg class=\"metric-chart\"")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("Metrics of Metric shelf")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("<td>23.5</td>")));
-        mvc.perform(admin(get("/admin/clients/"+id+"/metrics").param("hours","7"))).andExpect(status().isOk());
-        var body=mvc.perform(admin(get("/admin/metrics.csv").param("device",id).param("raw","true"))).andExpect(status().isOk())
+        mvc.perform(admin(get("/metrics.html").param("device",id).param("hours","7"))).andExpect(status().isOk());
+        var body=mvc.perform(admin(get("/internal/metrics.csv").param("device",id).param("raw","true"))).andExpect(status().isOk())
                 .andExpect(header().string("Content-Disposition",org.hamcrest.Matchers.containsString("attachment")))
                 .andReturn().getResponse().getContentAsString();
         var lines=body.split("\r\n");
         assertEquals(2,lines.length);assertTrue(lines[1].contains(",power-on,0000beef,3600,23.5,22.9,"),lines[1]);assertTrue(lines[1].endsWith(FULL));
-        mvc.perform(admin(get("/admin/metrics.csv").param("device",id).param("from","2999-01-01"))).andExpect(status().isOk())
+        mvc.perform(admin(get("/internal/metrics.csv").param("device",id).param("from","2999-01-01"))).andExpect(status().isOk())
                 .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString(id))));
-        mvc.perform(admin(get("/admin/metrics.csv").param("from","yesterday"))).andExpect(status().isBadRequest());
-        var book=mvc.perform(admin(get("/admin/metrics.xlsx").param("device",id))).andExpect(status().isOk())
+        mvc.perform(admin(get("/internal/metrics.csv").param("from","yesterday"))).andExpect(status().isBadRequest());
+        var book=mvc.perform(admin(get("/internal/metrics.xlsx").param("device",id))).andExpect(status().isOk())
                 .andExpect(header().string("Content-Type",MetricsXlsx.CONTENT_TYPE))
                 .andExpect(header().string("Content-Disposition",org.hamcrest.Matchers.allOf(org.hamcrest.Matchers.containsString("attachment"),org.hamcrest.Matchers.containsString(".xlsx"))))
                 .andReturn().getResponse().getContentAsByteArray();
         assertEquals('P',book[0]);assertEquals('K',book[1]);
-        mvc.perform(admin(get("/admin/metrics.xlsx").param("from","yesterday"))).andExpect(status().isBadRequest());
-        mvc.perform(admin(get("/admin/clients/"+id+"/metrics"))).andExpect(content().string(org.hamcrest.Matchers.containsString("/admin/metrics.xlsx?device="+id)));
+        mvc.perform(admin(get("/internal/metrics.xlsx").param("from","yesterday"))).andExpect(status().isBadRequest());
+        mvc.perform(admin(get("/metrics.html").param("device",id))).andExpect(content().string(org.hamcrest.Matchers.containsString("/internal/metrics.xlsx?device="+id)));
     }
     @Test void theChartMarksGapsWithoutSamplesAsOffline(){
         long t0=Instant.parse("2026-11-05T08:00:00Z").toEpochMilli(),step=DeviceMetrics.INTERVAL_SECONDS*1000L;
@@ -216,11 +216,11 @@ class DeviceMetricsTest {
         String id="vibedock-0a1b2c000041";
         clients.paired(id,"Popup shelf","ab".repeat(32),"192.168.1.61",80,"vibedock-m1");
         liveMetrics.report(id,FULL,"0000beef");
-        mvc.perform(admin(get("/admin/clients/"+id+"/metrics/popup"))).andExpect(status().isOk())
+        mvc.perform(admin(get("/internal/clients/"+id+"/metrics/popup"))).andExpect(status().isOk())
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("<svg class=\"metric-chart\"")))
-                .andExpect(content().string(org.hamcrest.Matchers.containsString("/admin/clients/"+id+"/metrics?hours=24")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("/metrics.html?device="+id+"&amp;hours=24")))
                 .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("<html"))));
-        mvc.perform(admin(get("/admin/devices"))).andExpect(status().isOk())
-                .andExpect(content().string(org.hamcrest.Matchers.containsString("data-metrics-url=\"/admin/clients/"+id+"/metrics/popup\"")));
+        mvc.perform(admin(get("/devices.html"))).andExpect(status().isOk())
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("data-metrics-url=\"/internal/clients/"+id+"/metrics/popup\"")));
     }
 }

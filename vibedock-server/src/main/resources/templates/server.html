@@ -17,7 +17,7 @@
 <section class="card" id="addresses">
   <div class="card-head"><span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg></span><h2 class="grow">Network</h2></div>
   
-  <form th:action="@{/admin/clients/settings}" method="post" autocomplete="off" data-dirty-form>
+  <form th:action="@{/internal/clients/settings}" method="post" autocomplete="off" data-dirty-form>
     <label for="internal-url">Internal address (LAN)</label>
     <input id="internal-url" name="internalUrl" th:value="${internalUrl}" th:placeholder="${derivedInternal}" placeholder="http://192.168.1.10:10002">
     <label for="external-url">External address (optional, e.g. a public host name)</label>
@@ -37,7 +37,7 @@
 <section class="card" id="sign-in">
   <div class="card-head"><span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></span><h2 class="grow">Administration sign-in</h2></div>
   <p>A password set here replaces <code>ADMIN_PASSWORD</code> from the environment (<code>.env</code>) until it is reset.</p>
-  <form th:action="@{/admin/password}" method="post" autocomplete="off">
+  <form th:action="@{/internal/password}" method="post" autocomplete="off">
     <div class="credential-fields">
       <div><label for="admin-user">User name</label><input id="admin-user" th:value="${adminUser}" readonly></div>
       <div><label for="new-password">New password</label><input id="new-password" name="password" type="password" autocomplete="new-password" minlength="8" placeholder="At least 8 characters" required></div>
@@ -55,7 +55,7 @@
   <div class="form-actions"><button type="submit" form="access-settings">Save</button></div>
 </section>
 </div>
-<form id="access-settings" th:action="@{/admin/settings}" method="post" autocomplete="off" data-dirty-form><input type="hidden" name="page" value="server">
+<form id="access-settings" th:action="@{/internal/settings}" method="post" autocomplete="off" data-dirty-form><input type="hidden" name="page" value="server">
 <section class="card"><details><summary>Legacy connection to manually configured devices</summary>
   <p>The device must be in Wi-Fi mode and reachable over LAN or VPN. Enabled delivery periodically writes display frames to <code>/frame</code>. A pairing token must already exist for this device. No automatic pairing, no Wi-Fi changes and no flashing.</p>
   <fieldset th:each="i:${#numbers.sequence(0,2)}"><legend th:text="${'Device ' + (i+1)}"></legend>
@@ -75,7 +75,7 @@
   <div class="card-head"><span class="icon"><svg th:replace="~{fragments :: icon('activity')}"></svg></span><h2 class="grow">Usage report to InfluxDB v2</h2></div>
   <p class="meta">Every connected source is written to InfluxDB whenever its reading changes, and once per heartbeat when it does not.
     Nothing is counted here; the curves are made in Influx. Suspended sources are left out.</p>
-  <form th:action="@{/admin/server/influx}" method="post" autocomplete="off" id="influx-form">
+  <form th:action="@{/internal/server/influx}" method="post" autocomplete="off" id="influx-form">
     <label class="check"><input type="checkbox" name="enabled" value="true" th:checked="${influx.enabled()}"><span>Report to InfluxDB</span></label>
     <div class="form-grid">
       <label class="field"><span>InfluxDB URL</span><input type="text" name="url" spellcheck="false" placeholder="http://192.168.1.10:8086" th:value="${influx.url()}"></label>
@@ -96,7 +96,7 @@
     <p class="notice" th:if="${influxMessage}" th:text="${influxMessage}"></p>
     <p class="notice error" th:if="${influxError}" th:text="${influxError}"></p>
   </form>
-  <form th:action="@{/admin/server/influx/run}" method="post" id="influx-run"></form>
+  <form th:action="@{/internal/server/influx/run}" method="post" id="influx-run"></form>
   <div class="actions">
     <button type="submit" form="influx-form">Save</button>
     <button type="submit" form="influx-run" class="secondary">Write now</button>
@@ -110,10 +110,10 @@
 </div>
 <div class="settings-panel" id="tab-display" data-panel="display" role="tabpanel" hidden>
 <section class="card" id="image-colors">
-  <div class="card-head"><span class="icon"><svg th:replace="~{fragments :: icon('palette')}"></svg></span><h2 class="grow">Hardware display colors</h2><a class="button secondary" th:href="@{/admin/color-preview}">Live color comparison</a></div>
+  <div class="card-head"><span class="icon"><svg th:replace="~{fragments :: icon('palette')}"></svg></span><h2 class="grow">Hardware display colors</h2><a class="button secondary" th:href="@{/color-preview.html}">Live color comparison</a></div>
   <p>The first matching size rule applies. Both dimensions must fit. Displays without a matching rule use full colors. Web displays and browser previews always keep full colors.</p>
   <p class="meta">32 and 64 colors reduce transfer size most. Important weather and theme-icon colors share the palette budget; gradients may lose some shades. Requires compatible firmware; older firmware keeps RGB565.</p>
-  <form th:action="@{/admin/server/image-colors}" method="post" data-dirty-form>
+  <form th:action="@{/internal/server/image-colors}" method="post" data-dirty-form>
     <div class="image-color-scroll"><table class="image-color-table"><thead><tr><th>Maximum width</th><th>Maximum height</th><th>Colors</th><th>Order</th></tr></thead>
       <tbody id="image-color-rules"><tr th:each="rule : ${imageColorRules}">
         <td><input aria-label="Maximum width" name="maxWidth" type="number" min="16" max="4096" required th:value="${rule.maxWidth}"></td>
@@ -133,7 +133,7 @@
 <section class="card" id="retention">
   <div class="card-head"><span class="icon"><svg th:replace="~{fragments :: icon('clock')}"></svg></span><h2 class="grow">Retention</h2></div>
   <p class="meta">How long the measured values and the logs read from displays are kept. The metrics page shows 30 days at a time and pages back through all kept days. The server log and the access log are kept 90 days (<code>LOG_MAX_DAYS</code>).</p>
-  <form th:action="@{/admin/server/retention}" method="post" autocomplete="off" data-dirty-form>
+  <form th:action="@{/internal/server/retention}" method="post" autocomplete="off" data-dirty-form>
     <div class="polling-fields">
       <div><label for="retention-metrics">Metrics, days</label><input id="retention-metrics" name="metricsDays" type="number" th:min="${retentionMin}" th:max="${retentionMax}" required th:value="${retention.metricsDays}"></div>
       <div><label for="retention-logs">Device logs, days</label><input id="retention-logs" name="logDays" type="number" th:min="${retentionMin}" th:max="${retentionMax}" required th:value="${retention.logDays}"></div>

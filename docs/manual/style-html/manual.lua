@@ -17,6 +17,27 @@ local function figure(inline)
     class, width and (' style="width:' .. esc(width) .. '"') or '', esc(src), esc(alt), esc(alt)))
 end
 
+-- The first sentence of a paragraph and the paragraph without it; nil when it does not end within 260 characters.
+-- A full stop ends it when a space follows and the word is no abbreviation.
+local abbreviations = { ['e.g.'] = true, ['i.e.'] = true, ['etc.'] = true, ['vs.'] = true, ['approx.'] = true }
+local function splitSentence(para)
+  local head, length = {}, 0
+  for k, inline in ipairs(para.content) do
+    length = length + #pandoc.utils.stringify(inline)
+    if length > 260 then return nil end
+    table.insert(head, inline)
+    local nextInline = para.content[k + 1]
+    if inline.t == 'Str' and inline.text:match('[%.!?]$') and not abbreviations[inline.text:lower()]
+        and nextInline and nextInline.t == 'Space' then
+      local tail = {}
+      for m = k + 2, #para.content do table.insert(tail, para.content[m]) end
+      if #tail == 0 then return nil end
+      return pandoc.Para(head), pandoc.Para(tail)
+    end
+  end
+  return nil
+end
+
 function Para(para)
   local images, other = {}, false
   for _, inline in ipairs(para.content) do
@@ -91,8 +112,17 @@ function Pandoc(doc)
           local parts = pandoc.List({pandoc.RawBlock('html', string.format('<div class="opener-num">%02d</div>', tonumber(numbers[i])))})
           parts:insert(numbered(i, 'opener-title'))
           local lead = blocks[i + 1]
-          if lead and lead.t == 'Para' and #pandoc.utils.stringify(lead) <= 260 then
-            parts:insert(pandoc.Div({lead}, pandoc.Attr('', {'opener-lead'}))); i = i + 1
+          if lead and lead.t == 'Para' then
+            if #pandoc.utils.stringify(lead) <= 260 then
+              parts:insert(pandoc.Div({lead}, pandoc.Attr('', {'opener-lead'}))); i = i + 1
+            else
+              -- a long first paragraph: its first sentence goes on the opener, the rest stays where it is
+              local first, rest = splitSentence(lead)
+              if first then
+                parts:insert(pandoc.Div({first}, pandoc.Attr('', {'opener-lead'})))
+                blocks[i + 1] = rest
+              end
+            end
           end
           parts:insert(pandoc.RawBlock('html', '<ol class="opener-list">' .. table.concat(subs) .. '</ol>'))
           out:insert(pandoc.Div(parts, pandoc.Attr('', {'opener'})))

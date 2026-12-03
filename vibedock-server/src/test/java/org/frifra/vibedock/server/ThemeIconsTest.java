@@ -16,7 +16,7 @@ class ThemeIconsTest {
         assertEquals(79,ThemeIcons.catalog().size());assertEquals(45,ThemeIcons.catalog().stream().filter(ThemeIcons.Entry::themeDefault).count());
         for(var icon:ThemeIcons.catalog()){
             assertTrue(ThemeIcons.png(icon.theme(),icon.id()).isPresent(),icon.theme()+"/"+icon.id());
-            assertTrue(icon.image().startsWith("/admin/themes/"));
+            assertTrue(icon.image().startsWith("/internal/themes/"));
         }
         assertTrue(ThemeIcons.png("../outside","theme").isEmpty());assertTrue(ThemeIcons.png("midnight","absent").isEmpty());
     }

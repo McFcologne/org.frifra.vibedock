@@ -151,6 +151,35 @@ class DataSourceTest {
         assertEquals(new Layout.Usage(List.of(privat)),reloaded.defaultDesign().layout().bands().get(0));
         assertTrue(restarted.pendingRenames().isEmpty());
     }
+    @Test void restoresDroppedSourcesOnlyWhenABackupCoversEverySavedDesignReference(@TempDir Path dir) throws Exception {
+        var old=new SettingsStore(dir.toString(),json);
+        var restored=List.of(
+                new SettingsStore.Account("94586bbd-9f55-4bb6-8710-19fe41d61584","claude","Claude EBF",null),
+                new SettingsStore.Account("7b937bf7-deb3-45df-960f-05ed292bb3e0","codex","Codex EBF",null),
+                new SettingsStore.Account("e382ac17-55fc-41db-89f6-6359c566d6d3","gemini","Gemini",null));
+        old.save(old.get().withAccounts(restored));
+        var registry=new ClientRegistry(dir.toString(),json,Clock.systemUTC());
+        registry.configureDesign(new Design(Scheme.MIDNIGHT,"",null,new Layout(List.of(new Layout.Usage(List.of(restored.get(0).id())),
+                new Layout.Usage(List.of(restored.get(1).id())),new Layout.Usage(List.of(restored.get(2).id())),new Layout.Context(false)))));
+        Files.copy(dir.resolve("settings.json"),dir.resolve("settings.json.before-acme.bak"));
+        old.save(new SettingsStore.Settings(List.of(),new SettingsStore.Credential("",""),new SettingsStore.Credential("",""),List.of()));
+        var damaged=new SettingsStore(dir.toString(),json);
+        new SourceIdMigration(damaged,registry).migrate();
+        assertEquals(restored,damaged.get().accounts());
+        assertEquals(restored.stream().map(SettingsStore.Account::id).collect(java.util.stream.Collectors.toSet()),registry.referencedSources());
+        assertTrue(Files.exists(dir.resolve("settings.json.before-source-recovery.bak")));
+    }
+    @Test void neverRestoresABackupWhenALiveSourceIsStillReferenced(@TempDir Path dir) throws Exception {
+        var store=new SettingsStore(dir.toString(),json);
+        var live=SettingsStore.Account.create("codex","Live source");
+        store.save(store.get().withAccounts(List.of(live)));
+        var registry=new ClientRegistry(dir.toString(),json,Clock.systemUTC());
+        registry.configureDesign(new Design(Scheme.MIDNIGHT,"",null,new Layout(List.of(new Layout.Usage(List.of(live.id(),"missing-source")),new Layout.Context(false)))));
+        Files.copy(dir.resolve("settings.json"),dir.resolve("settings.json.before-acme.bak"));
+        assertFalse(store.recoverDroppedAccounts(registry.referencedSources()));
+        assertEquals(List.of(live),store.get().accounts());
+        assertFalse(Files.exists(dir.resolve("settings.json.before-source-recovery.bak")));
+    }
     @Test void grokReadsTheCreditPoolAndItsSignIn(@TempDir Path dir) throws Exception {
         var r=ProviderClient.parseGrok(json.readTree("""
             {"config":{"creditUsagePercent":37.5,"productUsage":[]},"currentPeriod":{"type":"USAGE_PERIOD_TYPE_WEEKLY","start":"2026-10-12T00:00:00Z","end":"2026-10-19T00:00:00Z"}}

@@ -20,7 +20,7 @@ class DeviceAdminController {
         this.metrics=metrics;this.info=info;this.logs=logs;this.events=events;this.diagnostics=diagnostics;
         this.registry=registry;this.pairing=pairing;this.designs=designs;this.addresses=addresses;this.poke=poke;this.firmware=firmware;
     }
-    @PostMapping("/admin/clients/invite") String invite(@RequestParam String ip,@RequestParam(defaultValue="80") int port,
+    @PostMapping("/internal/clients/invite") String invite(@RequestParam String ip,@RequestParam(defaultValue="80") int port,
             @RequestParam String code,@RequestParam(defaultValue="") String name,@RequestParam(defaultValue="") String board,@RequestParam(defaultValue="false") boolean omitTlsPin,HttpServletRequest request,RedirectAttributes flash) {
         try{
             var invitation=pairing.invite(ip,port,code,name,board,addresses.announced(request),!omitTlsPin);var view=invitation.view();
@@ -31,18 +31,18 @@ class DeviceAdminController {
         }catch(InterruptedException e){Thread.currentThread().interrupt();flash.addFlashAttribute("pairingError","Pairing interrupted");}
         catch(IllegalArgumentException e){log.warn("Pairing with {}:{} failed: {}",ip,port,e.getMessage());flash.addFlashAttribute("pairingError",e.getMessage());}
         catch(Exception e){log.warn("Pairing with {}:{} failed: {}",ip,port,e.toString());flash.addFlashAttribute("pairingError","Pairing failed");}
-        return "redirect:/admin/devices";
+        return "redirect:/devices.html";
     }
-    @PostMapping("/admin/clients/settings") String settings(@RequestParam(defaultValue="") String internalUrl,
+    @PostMapping("/internal/clients/settings") String settings(@RequestParam(defaultValue="") String internalUrl,
             @RequestParam(defaultValue="") String externalUrl,@RequestParam(defaultValue="30") int pollSeconds,RedirectAttributes flash) throws IOException {
         try{registry.configure(internalUrl,externalUrl,pollSeconds);flash.addFlashAttribute("settingsMessage","Saved. Paired devices pick up the poll interval with their next pull; new addresses apply when a device is invited again.");}
         catch(IllegalArgumentException e){flash.addFlashAttribute("settingsError",e.getMessage());}
-        return "redirect:/admin/server";
+        return "redirect:/settings.html";
     }
-    @PostMapping("/admin/clients/{identifier}/remove") String remove(@PathVariable String identifier,RedirectAttributes flash) throws IOException {
+    @PostMapping("/internal/clients/{identifier}/remove") String remove(@PathVariable String identifier,RedirectAttributes flash) throws IOException {
         try{registry.remove(identifier);logs.deleteAll(identifier);diagnostics.forget(identifier);metrics.forget(identifier);}
         catch(IllegalArgumentException e){flash.addFlashAttribute("deviceRemovalError","The device was already removed.");}
-        return "redirect:/admin/devices";
+        return "redirect:/devices.html";
     }
 
     // ---- troubleshooting: logs read from a display, over USB (any board) or the network ----
@@ -85,7 +85,7 @@ class DeviceAdminController {
         long s=Math.max(0,(System.currentTimeMillis()-millis)/1000);
         return s<90?s+" s ago":s<5400?(s/60)+" min ago":s<172800?(s/3600)+" h ago":(s/86400)+" days ago";
     }
-    @GetMapping("/admin/troubleshooting") String troubleshooting(org.springframework.ui.Model model) throws IOException {
+    @GetMapping("/troubleshooting.html") String troubleshooting(org.springframework.ui.Model model) throws IOException {
         var targets=new java.util.ArrayList<LogTarget>();
         for(var c:registry.views())if(c.web()==null)targets.add(target(c));
         model.addAttribute("targets",targets);model.addAttribute("keepDays",logs.days());model.addAttribute("displays",registry.views());
@@ -97,7 +97,7 @@ class DeviceAdminController {
         return "troubleshooting";
     }
     record LogUpload(String firmware,String board,List<String> lines) {}
-    @PostMapping(value="/admin/clients/{identifier}/logs",produces="application/json") @ResponseBody
+    @PostMapping(value="/internal/clients/{identifier}/logs",produces="application/json") @ResponseBody
     org.springframework.http.ResponseEntity<java.util.Map<String,Object>> saveLog(@PathVariable String identifier,@RequestBody LogUpload upload) throws IOException {
         try{
             var entry=logs.save(identifier,"usb",upload.firmware(),upload.board(),upload.lines());
@@ -111,7 +111,7 @@ class DeviceAdminController {
      * the log arrived, is still awaited (also when the display could not be reached at once: it then sends it with its
      * next pull), timed out, or can only be read over USB. Saved logs stay.
      */
-    @PostMapping(value="/admin/support/request-logs",produces="application/json") @ResponseBody
+    @PostMapping(value="/internal/support/request-logs",produces="application/json") @ResponseBody
     java.util.List<java.util.Map<String,Object>> requestLogs(){
         for(var c:registry.views()){
             if(c.web()!=null||!sendsLog(c.firmware()))continue;
@@ -122,7 +122,7 @@ class DeviceAdminController {
         log.info("Requested the logs of all displays");
         return logRequests();
     }
-    @GetMapping(value="/admin/support/log-requests",produces="application/json") @ResponseBody
+    @GetMapping(value="/internal/support/log-requests",produces="application/json") @ResponseBody
     java.util.List<java.util.Map<String,Object>> logRequests(){
         var states=new java.util.ArrayList<java.util.Map<String,Object>>();
         for(var c:registry.views()){
@@ -142,8 +142,8 @@ class DeviceAdminController {
     /** Firmware that sends its log over the network when asked; older firmware only over USB. */
     static boolean sendsLog(String firmware){return FirmwareVersion.knownNewer(firmware,"0.1.1");}
     /** Asks the display to send its log: with its next pull, right away when the server may ask it to pull now. */
-    @PostMapping("/admin/clients/{identifier}/logs/request") String requestLog(@PathVariable String identifier,RedirectAttributes flash) {
-        String page="redirect:/admin/clients/"+java.net.URLEncoder.encode(identifier,java.nio.charset.StandardCharsets.UTF_8)+"/logs";
+    @PostMapping("/internal/clients/{identifier}/logs/request") String requestLog(@PathVariable String identifier,RedirectAttributes flash) {
+        String page="redirect:/device-logs.html?device="+java.net.URLEncoder.encode(identifier,java.nio.charset.StandardCharsets.UTF_8);
         try{
             var view=registry.get(identifier);
             if(view.web()!=null||!sendsLog(view.firmware())){flash.addFlashAttribute("logMessage","This display can send its log only over USB. Update its firmware to read it over the network.");return page;}
@@ -156,7 +156,7 @@ class DeviceAdminController {
         }catch(IllegalArgumentException e){flash.addFlashAttribute("logMessage","The device was already removed.");}
         return page;
     }
-    @GetMapping("/admin/clients/{identifier}/logs") String logs(@PathVariable String identifier,org.springframework.ui.Model model) throws IOException {
+    @GetMapping("/device-logs.html") String logs(@RequestParam("device") String identifier,org.springframework.ui.Model model) throws IOException {
         java.util.List<java.util.Map<String,Object>> entries=new java.util.ArrayList<>();
         try{
             var saved=new java.util.ArrayList<DeviceLogs.Log>();
@@ -201,7 +201,7 @@ class DeviceAdminController {
         model.addAttribute("entries",entries);model.addAttribute("keepDays",logs.days());
         return "device-logs";
     }
-    @GetMapping(value="/admin/clients/{identifier}/logs/{name}.txt",produces="text/plain;charset=UTF-8") @ResponseBody
+    @GetMapping(value="/internal/clients/{identifier}/logs/{name}.txt",produces="text/plain;charset=UTF-8") @ResponseBody
     org.springframework.http.ResponseEntity<String> downloadLog(@PathVariable String identifier,@PathVariable String name,
             @RequestParam(defaultValue="false") boolean server) throws IOException {
         java.util.Optional<DeviceLogs.Log> found;
@@ -222,26 +222,26 @@ class DeviceAdminController {
         return org.springframework.http.ResponseEntity.ok()
                 .header("Content-Disposition","attachment; filename=\"vibedock-log-"+identifier.replace(':','-')+"-"+name+(server?"-with-server":"")+".txt\"").body(text);
     }
-    @PostMapping("/admin/clients/{identifier}/logs/{name}/delete") String deleteLog(@PathVariable String identifier,@PathVariable String name) throws IOException {
+    @PostMapping("/internal/clients/{identifier}/logs/{name}/delete") String deleteLog(@PathVariable String identifier,@PathVariable String name) throws IOException {
         try{logs.delete(identifier,name+".json");}catch(IllegalArgumentException ignored){ /* nothing to delete */ }
-        return "redirect:/admin/clients/"+java.net.URLEncoder.encode(identifier,java.nio.charset.StandardCharsets.UTF_8)+"/logs";
+        return "redirect:/device-logs.html?device="+java.net.URLEncoder.encode(identifier,java.nio.charset.StandardCharsets.UTF_8);
     }
     /** Redraws the device screen now: the next pull ignores the ETag, and the device is asked to pull immediately. */
-    @PostMapping("/admin/clients/{identifier}/refresh") String refresh(@PathVariable String identifier,RedirectAttributes flash) {
+    @PostMapping("/internal/clients/{identifier}/refresh") String refresh(@PathVariable String identifier,RedirectAttributes flash) {
         try{
             registry.forceRefresh(identifier);var view=registry.get(identifier);poke.pullNow(List.of(registry.address(identifier)));
             flash.addFlashAttribute("clientMessage","Asked "+view.name()+" to redraw its screen. If it is not reachable directly, it redraws at its next poll.");
-            return "redirect:/admin/devices#device-"+view.identifier();
+            return "redirect:/devices.html#device-"+view.identifier();
         }catch(IllegalArgumentException e){flash.addFlashAttribute("deviceRemovalError","The device was already removed.");}
-        return "redirect:/admin/devices";
+        return "redirect:/devices.html";
     }
     /**
      * Update over Wi-Fi: the device learns it with its next pull (asked to pull right away), downloads the signed
      * firmware and installs it. {identifier} "all" updates every device that can and runs another version.
      */
-    @PostMapping("/admin/clients/{identifier}/update") String update(@PathVariable String identifier,@RequestParam(defaultValue="") String back,RedirectAttributes flash) {
+    @PostMapping("/internal/clients/{identifier}/update") String update(@PathVariable String identifier,@RequestParam(defaultValue="") String back,RedirectAttributes flash) {
         var versions=firmware.versions();  // per board: an uploaded build has its own version
-        if(versions.isEmpty()){flash.addFlashAttribute("deviceRemovalError","No firmware in this installation.");return back(back,identifier,"redirect:/admin/devices");}
+        if(versions.isEmpty()){flash.addFlashAttribute("deviceRemovalError","No firmware in this installation.");return back(back,identifier,"redirect:/devices.html");}
         try{
             List<ClientRegistry.View> targets="all".equals(identifier)?registry.views():List.of(registry.get(identifier));
             List<ClientRegistry.Address> started=new java.util.ArrayList<>();List<String> names=new java.util.ArrayList<>();
@@ -254,43 +254,43 @@ class DeviceAdminController {
             flash.addFlashAttribute(started.isEmpty()?"deviceRemovalError":"clientMessage",started.isEmpty()
                     ?"No device to update over Wi-Fi: a device needs firmware with updates over Wi-Fi and a pairing that gave it this server's signing key."
                     :"Updating "+String.join(", ",names)+". Each display shows the progress and restarts; this takes about a minute.");
-            return back(back,identifier,"redirect:/admin/devices"+("all".equals(identifier)?"":"#device-"+identifier));
+            return back(back,identifier,"redirect:/devices.html"+("all".equals(identifier)?"":"#device-"+identifier));
         }catch(IllegalArgumentException e){flash.addFlashAttribute("deviceRemovalError","The device was already removed.");}
-        return "redirect:/admin/devices";
+        return "redirect:/devices.html";
     }
     /** The page an update was started from: the overview, the firmware page of the device's board, or the device list. */
     private String back(String back,String identifier,String devices){
-        if("overview".equals(back))return "redirect:/admin";
+        if("overview".equals(back))return "redirect:/index.html";
         if("firmware".equals(back)){
-            try{return "redirect:/admin/firmware?board="+registry.get(identifier).board().id();}catch(IllegalArgumentException e){return "redirect:/admin/firmware";}
+            try{return "redirect:/firmware.html?board="+registry.get(identifier).board().id();}catch(IllegalArgumentException e){return "redirect:/firmware.html";}
         }
         return devices;
     }
     /** Adds a web display: a page and an image link with a new secret, shown on its card. */
-    @PostMapping("/admin/clients/web") String addWeb(@RequestParam(defaultValue="") String name,@RequestParam(defaultValue="") String display,
+    @PostMapping("/internal/clients/web") String addWeb(@RequestParam(defaultValue="") String name,@RequestParam(defaultValue="") String display,
             @RequestParam(defaultValue="30") int reloadSeconds,RedirectAttributes flash) throws IOException {
         try{var view=registry.addWeb(name,display,reloadSeconds);
             flash.addFlashAttribute("clientMessage","Added web display "+view.name()+". Open its page or use the image link below.");
-            return "redirect:/admin/devices#device-"+view.identifier();}
+            return "redirect:/devices.html#device-"+view.identifier();}
         catch(IllegalArgumentException e){flash.addFlashAttribute("webError",e.getMessage().equals("Invalid client")?"A name of 1 to 40 characters":e.getMessage());}
-        return "redirect:/admin/devices";
+        return "redirect:/devices.html";
     }
     /** New links for a web display; the old links stop working. */
-    @PostMapping("/admin/clients/{identifier}/web/renew") String renewWeb(@PathVariable String identifier,RedirectAttributes flash) throws IOException {
+    @PostMapping("/internal/clients/{identifier}/web/renew") String renewWeb(@PathVariable String identifier,RedirectAttributes flash) throws IOException {
         try{registry.renewWeb(identifier);flash.addFlashAttribute("clientMessage","New links for "+registry.get(identifier).name()+"; the old links no longer work.");
-            return "redirect:/admin/devices#device-"+identifier;}
+            return "redirect:/devices.html#device-"+identifier;}
         catch(IllegalArgumentException e){flash.addFlashAttribute("deviceRemovalError","The web display was already removed.");}
-        return "redirect:/admin/devices";
+        return "redirect:/devices.html";
     }
     /** Internal or external server address for the links of a web display. */
-    @PostMapping("/admin/clients/{identifier}/web/external") String webExternal(@PathVariable String identifier,
+    @PostMapping("/internal/clients/{identifier}/web/external") String webExternal(@PathVariable String identifier,
             @RequestParam(defaultValue="false") boolean external,RedirectAttributes flash) throws IOException {
-        try{registry.setWebExternal(identifier,external);return "redirect:/admin/devices#device-"+identifier;}
+        try{registry.setWebExternal(identifier,external);return "redirect:/devices.html#device-"+identifier;}
         catch(IllegalArgumentException e){flash.addFlashAttribute("deviceRemovalError","The web display was already removed.");}
-        return "redirect:/admin/devices";
+        return "redirect:/devices.html";
     }
     /** The same for the switch on the card: answers the new links, so the page swaps them in place. */
-    @PostMapping(value="/admin/clients/{identifier}/web/external",produces="application/json") @ResponseBody org.springframework.http.ResponseEntity<java.util.Map<String,String>> webExternalLinks(
+    @PostMapping(value="/internal/clients/{identifier}/web/external",produces="application/json") @ResponseBody org.springframework.http.ResponseEntity<java.util.Map<String,String>> webExternalLinks(
             @PathVariable String identifier,@RequestParam(defaultValue="false") boolean external,HttpServletRequest request) throws IOException {
         try{registry.setWebExternal(identifier,external);var view=registry.get(identifier);
             String page=WebDisplayController.base(view,addresses,request)+"/web/"+view.web().secret();
@@ -301,7 +301,7 @@ class DeviceAdminController {
      * The orientation on the card: "rotation" turns the picture clockwise (0, 90, 180, 270; 90 and 270 on square panels),
      * "flipped" (the earlier switch) by 180 degrees or back. The device is asked to pull right away.
      */
-    @PostMapping(value="/admin/clients/{identifier}/flip",produces="application/json") @ResponseBody org.springframework.http.ResponseEntity<java.util.Map<String,Object>> flip(
+    @PostMapping(value="/internal/clients/{identifier}/flip",produces="application/json") @ResponseBody org.springframework.http.ResponseEntity<java.util.Map<String,Object>> flip(
             @PathVariable String identifier,@RequestParam(defaultValue="false") boolean flipped,@RequestParam(required=false) Integer rotation) throws IOException {
         try{registry.get(identifier);}catch(IllegalArgumentException e){return org.springframework.http.ResponseEntity.badRequest().body(java.util.Map.of("error","The device was already removed."));}
         try{
@@ -311,7 +311,7 @@ class DeviceAdminController {
         catch(IllegalArgumentException e){return org.springframework.http.ResponseEntity.badRequest().body(java.util.Map.of("error",e.getMessage()));}
     }
     /** The experimental battery power saving switch on the card; the device is asked to pull right away. */
-    @PostMapping(value="/admin/clients/{identifier}/power-saving",produces="application/json") @ResponseBody org.springframework.http.ResponseEntity<java.util.Map<String,Object>> powerSaving(
+    @PostMapping(value="/internal/clients/{identifier}/power-saving",produces="application/json") @ResponseBody org.springframework.http.ResponseEntity<java.util.Map<String,Object>> powerSaving(
             @PathVariable String identifier,@RequestParam(defaultValue="false") boolean enabled) throws IOException {
         try{
             registry.setPowerSaving(identifier,enabled);
@@ -324,7 +324,7 @@ class DeviceAdminController {
      * Switches the learned battery level of a device on or off (off by default, see docs/design/battery-learning.md). Only
      * displays that measure their battery have it.
      */
-    @PostMapping(value="/admin/clients/{identifier}/battery-level",produces="application/json") @ResponseBody org.springframework.http.ResponseEntity<java.util.Map<String,Object>> batteryLevel(
+    @PostMapping(value="/internal/clients/{identifier}/battery-level",produces="application/json") @ResponseBody org.springframework.http.ResponseEntity<java.util.Map<String,Object>> batteryLevel(
             @PathVariable String identifier,@RequestParam(defaultValue="false") boolean enabled) throws IOException {
         try{
             var device=registry.get(identifier);
@@ -335,17 +335,17 @@ class DeviceAdminController {
     }
     record Order(List<String> ids) {}
     /** Order of the device cards after dragging one by its grip. */
-    @PostMapping(value="/admin/clients/order",produces="application/json") @ResponseBody java.util.Map<String,Object> order(@RequestBody Order order) throws IOException {
+    @PostMapping(value="/internal/clients/order",produces="application/json") @ResponseBody java.util.Map<String,Object> order(@RequestBody Order order) throws IOException {
         registry.reorder(order.ids());return java.util.Map.of("ids",registry.views().stream().map(ClientRegistry.View::identifier).toList());
     }
     /** Renames a device (pen next to its name); answers the stored name. */
-    @PostMapping(value="/admin/clients/{identifier}/rename",produces="application/json") @ResponseBody org.springframework.http.ResponseEntity<java.util.Map<String,String>> rename(
+    @PostMapping(value="/internal/clients/{identifier}/rename",produces="application/json") @ResponseBody org.springframework.http.ResponseEntity<java.util.Map<String,String>> rename(
             @PathVariable String identifier,@RequestParam String name) throws IOException {
         try{registry.rename(identifier,name);return org.springframework.http.ResponseEntity.ok(java.util.Map.of("name",registry.get(identifier).name()));}
         catch(IllegalArgumentException e){return org.springframework.http.ResponseEntity.badRequest().body(java.util.Map.of("error","A name of 1 to 40 characters"));}
     }
     /** Firmware, update and connection state of every device, for the device list to follow a running update. */
-    @GetMapping(value="/admin/clients/state.json",produces="application/json") @ResponseBody java.util.Map<String,java.util.Map<String,Object>> state(){
+    @GetMapping(value="/internal/clients/state.json",produces="application/json") @ResponseBody java.util.Map<String,java.util.Map<String,Object>> state(){
         java.util.Map<String,java.util.Map<String,Object>> out=new java.util.LinkedHashMap<>();
         for(var v:registry.views())out.put(v.identifier(),java.util.Map.of("firmware",v.firmware()==null?"":v.firmware(),"updating",v.updating(),
                 "updateError",v.updateError()==null?"":v.updateError(),"status",v.status()));
@@ -355,7 +355,7 @@ class DeviceAdminController {
      * Kept briefly by the browser (private, 10 s, then shown while it fetches the next): reloading the page shows the
      * previews at once instead of empty while they load (the default no-store made them flicker).
      */
-    @GetMapping(value="/admin/clients/{identifier}/preview.png",produces="image/png") @ResponseBody org.springframework.http.ResponseEntity<byte[]> preview(@PathVariable String identifier) throws IOException {
+    @GetMapping(value="/internal/clients/{identifier}/preview.png",produces="image/png") @ResponseBody org.springframework.http.ResponseEntity<byte[]> preview(@PathVariable String identifier) throws IOException {
         var client=registry.get(identifier);
         String footer=client.web()!=null?WebDisplayController.footer(info):client.ip();
         byte[] png=designs.render(DesignService.forDevice(client.design(),client.serverFooter()),footer,client.display(),identifier).png();
@@ -364,7 +364,7 @@ class DeviceAdminController {
                 .body(png);
     }
     /** The default design as a device would show it; the IP is a placeholder. */
-    @GetMapping(value="/admin/preview.png",produces="image/png") @ResponseBody byte[] statusPreview() throws IOException {
+    @GetMapping(value="/internal/preview.png",produces="image/png") @ResponseBody byte[] statusPreview() throws IOException {
         return designs.render(registry.defaultDesign(),"Preview",DisplayType.M1,"default").png();
     }
 }

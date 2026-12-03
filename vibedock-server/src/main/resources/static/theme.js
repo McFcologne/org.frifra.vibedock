@@ -40,7 +40,7 @@
           toggle.disabled = true;
           try {
             // redirect: 'error': an expired session answers with the sign-in page, which must not count as saved.
-            const response = await fetch('/admin/ui-theme', {method: 'POST', redirect: 'error', headers: {[header.content]: token.content}, body: new URLSearchParams({dark: String(dark)})});
+            const response = await fetch('/internal/ui-theme', {method: 'POST', redirect: 'error', headers: {[header.content]: token.content}, body: new URLSearchParams({dark: String(dark)})});
             if (!response.ok) throw new Error('save failed');
           } catch (e) { alert('The appearance could not be saved. Please try again.'); return; }
           finally { toggle.disabled = false; }

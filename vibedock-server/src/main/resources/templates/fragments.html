@@ -31,7 +31,7 @@
     The Wi-Fi password goes from this browser to the device only; the server never sees it.</p>
   <p class="notice error" data-pair-unsupported hidden>This browser cannot reach USB devices: use Chrome or Edge, with the administration opened over https or on localhost.</p>
   <p class="notice error" th:if="${internalLoopback}">This page is opened on localhost, so the server's LAN address is unknown to it. Set the internal address under
-    <a th:href="@{/admin/server}">Settings</a> first, otherwise the device cannot reach the server.</p>
+    <a th:href="@{/settings.html}">Settings</a> first, otherwise the device cannot reach the server.</p>
   <div class="flash-row" data-pair-ask><button type="button" data-pair-start>Pair now</button><button type="button" class="secondary" data-pair-skip th:text="${skip}">Not now</button></div>
   <form class="flash-pair-form" data-pair-form hidden autocomplete="off">
     <label>Name<input name="name" maxlength="40" required></label>
@@ -68,18 +68,20 @@
 </head>
 <body>
 <header class="appbar" th:fragment="appbar(page)"><div class="appbar-inner">
-  <a class="brand" href="/admin" th:href="@{/admin}"><img class="logo" src="../static/logo.svg" th:src="@{/logo.svg}" alt=""><span><h1><span class="brand-accent">Vibe</span>Dock</h1><small>Administration</small></span></a>
+  <a class="brand" href="/index.html" th:href="@{/index.html}"><img class="logo" src="../static/logo.svg" th:src="@{/logo.svg}" alt=""><span><h1><span class="brand-accent">Vibe</span>Dock</h1><small>Administration</small></span></a>
   <span class="spacer"></span>
   <button type="button" class="ghost theme-toggle" data-theme-toggle aria-pressed="false">☾ Dark</button>
   <button type="button" class="ghost" data-lang-toggle>DE</button>
   <form th:action="@{/logout}" method="post" th:unless="${testMode != null and #strings.contains(testMode, 'no sign-in')}"><button class="secondary">Sign out</button></form>
 </div>
 <nav class="admin-nav" aria-label="Administration">
-  <a th:href="@{/admin}" th:classappend="${page == 'overview'} ? 'active'" th:attrappend="aria-current=${page == 'overview'} ? 'page'"><svg th:replace="~{fragments :: icon('home')}"></svg>Overview</a>
-  <a th:href="@{/admin/devices}" th:classappend="${page == 'devices'} ? 'active'" th:attrappend="aria-current=${page == 'devices'} ? 'page'"><svg th:replace="~{fragments :: icon('monitor')}"></svg>Devices</a>
-  <a th:href="@{/admin/design}" th:classappend="${page == 'design'} ? 'active'" th:attrappend="aria-current=${page == 'design'} ? 'page'"><svg th:replace="~{fragments :: icon('palette')}"></svg>Display</a>
-  <a th:href="@{/admin/sources}" th:classappend="${page == 'sources'} ? 'active'" th:attrappend="aria-current=${page == 'sources'} ? 'page'"><svg th:replace="~{fragments :: icon('activity')}"></svg>Data sources</a>
-  <a th:href="@{/admin/server}" th:classappend="${page == 'server'} ? 'active'" th:attrappend="aria-current=${page == 'server'} ? 'page'"><svg th:replace="~{fragments :: icon('sliders')}"></svg>Settings</a>
+  <a th:href="@{/index.html}" th:classappend="${page == 'overview'} ? 'active'" th:attrappend="aria-current=${page == 'overview'} ? 'page'"><svg th:replace="~{fragments :: icon('home')}"></svg>Overview</a>
+  <a th:href="@{/devices.html}" th:classappend="${page == 'devices'} ? 'active'" th:attrappend="aria-current=${page == 'devices'} ? 'page'"><svg th:replace="~{fragments :: icon('monitor')}"></svg>Devices</a>
+  <a th:href="@{/display.html}" th:classappend="${page == 'design'} ? 'active'" th:attrappend="aria-current=${page == 'design'} ? 'page'"><svg th:replace="~{fragments :: icon('palette')}"></svg>Display</a>
+  <a th:href="@{/sources.html}" th:classappend="${page == 'sources'} ? 'active'" th:attrappend="aria-current=${page == 'sources'} ? 'page'"><svg th:replace="~{fragments :: icon('activity')}"></svg>Data sources</a>
+  <a th:href="@{/firmware.html}" th:classappend="${page == 'firmware'} ? 'active'" th:attrappend="aria-current=${page == 'firmware'} ? 'page'"><svg th:replace="~{fragments :: icon('chip')}"></svg>Firmware</a>
+  <a th:href="@{/troubleshooting.html}" th:classappend="${page == 'troubleshooting'} ? 'active'" th:attrappend="aria-current=${page == 'troubleshooting'} ? 'page'"><svg th:replace="~{fragments :: icon('help')}"></svg>Troubleshooting</a>
+  <a th:href="@{/settings.html}" th:classappend="${page == 'server'} ? 'active'" th:attrappend="aria-current=${page == 'server'} ? 'page'"><svg th:replace="~{fragments :: icon('sliders')}"></svg>Settings</a>
 </nav></header>
 <th:block th:fragment="notices">
 <p class="notice error" th:if="${testMode != null}" th:text="${testMode}"></p>
@@ -89,7 +91,7 @@
 </th:block>
 <footer class="app-footer" th:fragment="footer"><div class="app-footer-inner">
   <span>VibeDock <span th:text="${appVersion}">development</span></span>
-  <nav aria-label="Project information"><a th:if="${readmeLocal}" th:href="@{/admin/readme}">README</a><a th:unless="${readmeLocal}" th:href="${readmeUrl}" target="_blank" rel="noopener noreferrer">README</a><a th:if="${manualAvailable}" th:href="@{/admin/manual.pdf}" target="_blank" rel="noopener">Manual (PDF)</a><a th:if="${!manualAvailable and readmeLocal}" th:href="@{/admin/readme(doc='docs/manual/MANUAL.md')}">Manual</a><a th:href="@{/admin/licenses}">Licenses &amp; notices</a></nav>
+  <nav aria-label="Project information"><a th:if="${readmeLocal}" th:href="@{/readme.html}">README</a><a th:unless="${readmeLocal}" th:href="${readmeUrl}" target="_blank" rel="noopener noreferrer">README</a><a th:if="${manualAvailable}" th:href="@{/docs/manual/vibedock-manual.pdf}" target="_blank" rel="noopener">Manual (PDF)</a><a th:if="${!manualAvailable and readmeLocal}" th:href="@{/readme.html(doc='docs/manual/MANUAL.md')}">Manual</a><a th:href="@{/licenses.html}">Licenses &amp; notices</a></nav>
 </div></footer>
 <!-- Wi-Fi, signal and the route of a display's last pull (device card and overview); hidden while nothing is known. -->
 <p th:fragment="networkLine(net)" class="meta network-line" data-live="network">

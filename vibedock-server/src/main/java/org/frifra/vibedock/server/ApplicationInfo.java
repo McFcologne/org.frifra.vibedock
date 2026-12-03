@@ -65,6 +65,6 @@ class ApplicationInfo {
     }
     /** The README and its pictures: from the Docker image, else from the jar; only a build without the documents links GitHub. */
     Optional<Path> readmeDir(){return Files.isRegularFile(readme.resolve("README.md"))?Optional.of(readme):Optional.empty();}
-    @ModelAttribute("readmeUrl") public String getReadmeUrl(){return readmeDir().isPresent()?"/admin/readme":"https://github.com/McFcologne/org.frifra.vibedock#readme";}
+    @ModelAttribute("readmeUrl") public String getReadmeUrl(){return readmeDir().isPresent()?"/readme.html":"https://github.com/McFcologne/org.frifra.vibedock#readme";}
     @ModelAttribute("readmeLocal") public boolean getReadmeLocal(){return readmeDir().isPresent();}
 }

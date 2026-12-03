@@ -12,7 +12,7 @@ import java.nio.file.Path;
 /** A browser closing a page is not a storage error; a failed write still is, with its cause. */
 class StorageErrorsTest {
     private static MockHttpServletRequest request(){
-        var r=new MockHttpServletRequest("POST","/admin/designs/default");r.setAttribute(DispatcherServlet.OUTPUT_FLASH_MAP_ATTRIBUTE,new FlashMap());return r;
+        var r=new MockHttpServletRequest("POST","/internal/designs/default");r.setAttribute(DispatcherServlet.OUTPUT_FLASH_MAP_ATTRIBUTE,new FlashMap());return r;
     }
     private static FlashMap flash(MockHttpServletRequest r){return (FlashMap)r.getAttribute(DispatcherServlet.OUTPUT_FLASH_MAP_ATTRIBUTE);}
 
@@ -30,7 +30,7 @@ class StorageErrorsTest {
     }
     @Test void failedWritesAreStillShownWithTheirCause(@TempDir Path dir){
         var r=request();var view=new StorageErrors(dir.toString()).saveFailed(new java.nio.file.AccessDeniedException("/data/clients.json"),r,new MockHttpServletResponse());
-        Assertions.assertEquals("redirect:/admin",view.getViewName());
+        Assertions.assertEquals("redirect:/index.html",view.getViewName());
         Assertions.assertEquals("Saving failed: /data/clients.json",flash(r).get("error"));
         // A data directory that is not writable names the fix.
         var missing=request();new StorageErrors(dir.resolve("missing").toString()).saveFailed(new IOException("x"),missing,new MockHttpServletResponse());

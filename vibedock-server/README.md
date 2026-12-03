@@ -2,9 +2,27 @@
   <img src="../docs/banner.svg" width="100%" alt="VibeDock: administration of a self-hosted usage display for Codex, Claude, Cursor, Grok and Gemini">
 </p>
 
-[VibeDock](../README.md) › **Server** · [Client](../vibedock-client/README.md) · [Protocol](../docs/reference/CLIENT-PROTOCOL.md) · [Repository](https://github.com/McFcologne/org.frifra.vibedock)
+<p align="center">
+  The self-hosted VibeDock server collects AI usage, renders display images and manages paired devices.
+</p>
 
-# VibeDock server with Spring Boot and Docker
+<p align="center">
+  <a href="../README.md">VibeDock</a>
+  &nbsp;&nbsp;│&nbsp;&nbsp;
+  <a href="../docs/manual/MANUAL.md"><b>User manual</b></a> ·
+  <a href="../vibedock-client/README.md">Client firmware</a> ·
+  <a href="../docs/reference/CLIENT-PROTOCOL.md">Device protocol</a>
+  &nbsp;&nbsp;│&nbsp;&nbsp;
+  <a href="../SECURITY.md">Security</a> ·
+  <a href="../CONTRIBUTING.md">Contributing</a> ·
+  <a href="../LICENSE">License</a>
+</p>
+
+> **Hobby project, use at your own risk.** VibeDock is independent and provided "as is". Provider credentials and
+> device backups are private data: keep them out of Git and protect the server accordingly. The full disclaimer is in
+> the [project README](../README.md).
+
+## What the server does
 
 The server reads the usage of Codex, Claude, Cursor, Grok and Gemini accounts (*data sources*), exposes compact JSON to allowed source IPs, and renders the status image for every device it has paired; the devices pull it. Legacy delivery to up to three manually configured devices remains available separately. The administration installs display firmware over USB from the browser and offers signed updates over Wi-Fi.
 
