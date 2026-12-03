@@ -271,4 +271,23 @@ class DataSourceTest {
         assertEquals("ok",usage.snapshot().providers().get("home").status());
         assertNotEquals("suspended",usage.snapshot().providers().get("work").status());
     }
+    @Test void changingOneCredentialRefreshesOnlyThatSource(@TempDir Path dir) throws Exception {
+        var store=new SettingsStore(dir.toString(),json);
+        var accounts=List.of(new SettingsStore.Account("work","codex","Work",new SettingsStore.Credential("old-token","")),
+                new SettingsStore.Account("home","claude","Home",new SettingsStore.Credential("home-token","")));
+        store.save(store.get().withAccounts(accounts));
+        var client=mock(ProviderClient.class);
+        when(client.fetch(any(),any())).thenReturn(new ProviderClient.Reading(new ProviderClient.Window(40,1900000000),new ProviderClient.Window(10,1900000000)));
+        var usage=new UsageService(store,client,mock(DeviceSender.class),Clock.fixed(Instant.ofEpochSecond(1800000000),ZoneOffset.UTC));
+        usage.refresh();
+        var homeBefore=usage.snapshot().providers().get("home");
+        clearInvocations(client);
+
+        store.save(store.get().withAccounts(List.of(new SettingsStore.Account("work","codex","Work",new SettingsStore.Credential("new-token","")),accounts.get(1))));
+        usage.credentialsChanged();
+
+        verify(client,timeout(1000)).fetch("codex",new SettingsStore.Credential("new-token",""));
+        verify(client,never()).fetch(eq("claude"),any());
+        assertEquals(homeBefore,usage.snapshot().providers().get("home"));
+    }
 }
