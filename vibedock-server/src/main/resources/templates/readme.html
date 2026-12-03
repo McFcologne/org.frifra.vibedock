@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('README')}"></head>
+<body>
+<header th:replace="~{fragments :: appbar('')}"></header>
+<main>
+<article class="card readme" id="readme-content"><p class="meta">Loading README …</p></article>
+</main>
+<footer th:replace="~{fragments :: footer}"></footer>
+<script th:src="@{/marked.min.js}"></script>
+<script th:src="@{/readme.js}"></script>
+</body></html>

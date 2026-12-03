@@ -7,9 +7,9 @@
 <th:block th:replace="~{fragments :: notices}"></th:block>
 <div class="page-heading"><div><h2>Devices</h2><p>Manage paired displays and their design assignments.</p></div>
   <div class="heading-actions">
-    <span data-live-page="update-all"><form th:if="${updatable > 1}" th:action="@{/admin/clients/all/update}" method="post"><button class="secondary" th:text="${'Update all (' + updatable + ')'}">Update all</button></form></span>
-    <a class="button secondary" th:href="@{/admin/firmware}">Firmware</a>
-    <a class="button secondary" th:href="@{/admin/troubleshooting}" title="Display logs over USB or the network">Troubleshooting</a>
+    <span data-live-page="update-all"><form th:if="${updatable > 1}" th:action="@{/internal/clients/all/update}" method="post"><button class="secondary" th:text="${'Update all (' + updatable + ')'}">Update all</button></form></span>
+    <a class="button secondary" th:href="@{/firmware.html}">Firmware</a>
+    <a class="button secondary" th:href="@{/troubleshooting.html}" title="Display logs over USB or the network">Troubleshooting</a>
     <button type="button" class="secondary" data-create-open="web" aria-controls="web" aria-expanded="false"><svg th:replace="~{fragments :: icon('globe')}"></svg>Add web display</button>
     <button type="button" data-create-open="invite" aria-controls="invite" aria-expanded="false"><svg th:replace="~{fragments :: icon('plus')}"></svg>Pair device</button></div></div>
 <p class="notice" th:if="${clientMessage}" th:text="${clientMessage}"></p>
@@ -18,7 +18,7 @@
 <section class="card create-panel" id="invite" data-create-panel th:attr="data-create-error=${pairingError != null}">
   <!-- Over Wi-Fi with IP and pairing code, or over USB with the same form as Firmware → Only pair (fragment usbPairing,
        usb-pairing.js). The choice is remembered in this browser (usb-pair-dialog.js). -->
-  <div class="card-head"><h3>Pair device</h3>
+  <div class="card-head"><span class="icon"><svg th:replace="~{fragments :: icon('plus')}"></svg></span><h3>Pair device</h3>
     <div class="pair-method" role="radiogroup" aria-label="Pair over">
       <label><input type="radio" name="pair-method" value="wifi" checked> Wi-Fi</label>
       <label><input type="radio" name="pair-method" value="usb"> USB</label></div></div>
@@ -26,7 +26,7 @@
   <div data-pair-method="wifi">
   <p>Enter the IP address and 6-digit pairing code shown on your display.</p>
   <p class="notice warn" role="note">HTTP pairing is unencrypted. Use it only on a trusted home network: others on the network could read the device key or replace its trust keys. Alternatively, pair over <button type="button" class="link-button" data-pair-method-switch="usb">USB</button>.</p>
-  <form class="invite" th:action="@{/admin/clients/invite}" method="post" autocomplete="off">
+  <form class="invite" th:action="@{/internal/clients/invite}" method="post" autocomplete="off">
     <div class="grid-3">
       <div><label for="invite-ip">Device IP</label><input id="invite-ip" name="ip" placeholder="192.168.1.50" required></div>
       <div><label for="invite-code">Pairing code</label><input id="invite-code" name="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" placeholder="123456" required></div>
@@ -39,18 +39,18 @@
     <details><summary>Device port</summary><label for="invite-port">HTTP port of the device</label><input id="invite-port" name="port" type="number" min="1" max="65535" value="80"></details>
     <div class="form-actions"><button type="button" class="secondary" data-create-close="invite">Cancel</button><button>Pair device</button></div>
   </form>
-  <p class="meta">Announced addresses: <th:block th:each="url,it:${announced}"><code th:text="${url}"></code><span th:if="${!it.last}"> → </span></th:block> · set under <a th:href="@{/admin/server}">Settings</a></p>
+  <p class="meta">Announced addresses: <th:block th:each="url,it:${announced}"><code th:text="${url}"></code><span th:if="${!it.last}"> → </span></th:block> · set under <a th:href="@{/settings.html}">Settings</a></p>
   </div>
   <div data-pair-method="usb" hidden>
     <div class="flash-pair usb-pair" data-pair th:insert="~{fragments :: usbPairing(null,'Cancel')}"></div>
-    <p class="meta">For a display that already runs VibeDock firmware; the same pairing is on the <a th:href="@{/admin/firmware}">Firmware</a> page after installing (<em>Only pair</em>).</p>
+    <p class="meta">For a display that already runs VibeDock firmware; the same pairing is on the <a th:href="@{/firmware.html}">Firmware</a> page after installing (<em>Only pair</em>).</p>
   </div>
 </section>
 <section class="card create-panel" id="web" data-create-panel th:attr="data-create-error=${webError != null}">
-  <div class="card-head"><h3>Add web display</h3></div>
+  <div class="card-head"><span class="icon"><svg th:replace="~{fragments :: icon('globe')}"></svg></span><h3>Add web display</h3></div>
   <p class="notice error" th:if="${webError}" th:text="${webError}" role="alert"></p>
   <p>A browser, tablet or another program shows the image by itself. It gets a page and an image link; the secret in the links is the only access, so share them like a password.</p>
-  <form th:action="@{/admin/clients/web}" method="post" autocomplete="off">
+  <form th:action="@{/internal/clients/web}" method="post" autocomplete="off">
     <div class="grid-3">
       <div><label for="web-name">Name</label><input id="web-name" name="name" maxlength="40" placeholder="Kitchen tablet" required></div>
       <div><label for="web-display">Display type</label><select id="web-display" name="display">
@@ -61,21 +61,21 @@
     <div class="form-actions"><button type="button" class="secondary" data-create-close="web">Cancel</button><button>Create links</button></div>
   </form>
 </section>
-<p class="notice error" th:if="${internalLoopback}">The internal address points to this machine itself (localhost). Open the administration via the host's LAN address or set an internal address under <a th:href="@{/admin/server}">Settings</a>, otherwise devices cannot reach the server.</p>
+<p class="notice error" th:if="${internalLoopback}">The internal address points to this machine itself (localhost). Open the administration via the host's LAN address or set an internal address under <a th:href="@{/settings.html}">Settings</a>, otherwise devices cannot reach the server.</p>
 
 <p th:if="${#lists.isEmpty(clients)}"><em>No device paired yet.</em></p>
-<div class="grid-2" data-sortable="/admin/clients/order">
+<div class="grid-2" data-sortable="/internal/clients/order">
 <section class="card client-card" th:each="client:${clients}" th:id="${'device-'+client.identifier}"
          th:attr="data-device=${client.identifier},data-firmware=${client.firmware},data-updating=${client.updating},data-sort-id=${client.identifier}">
-  <div class="card-head"><span class="card-grip" data-sort-grip role="button" tabindex="0" title="Drag the card to reorder it (or use the arrow keys here)" aria-label="Reorder">⠿</span><div class="grow rename" th:attr="data-rename=@{/admin/clients/{id}/rename(id=${client.identifier})},data-rename-max=40">
+  <div class="card-head"><span class="card-grip" data-sort-grip role="button" tabindex="0" title="Drag the card to reorder it (or use the arrow keys here)" aria-label="Reorder">⠿</span><span class="icon"><svg th:replace="~{fragments :: icon('monitor')}"></svg></span><div class="grow rename" th:attr="data-rename=@{/internal/clients/{id}/rename(id=${client.identifier})},data-rename-max=40">
     <h2 data-name th:text="${client.name}">VibeDock</h2><button type="button" class="icon-button rename-button" data-rename-start title="Rename" aria-label="Rename"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4"/></svg></button></div>
     <span class="badge web-badge" th:if="${client.web != null}">Web display</span>
     <span class="badge" data-live="status" th:classappend="${client.status == 'Connected'} ? 'ok'" th:text="${client.status}"></span>
-    <form th:if="${client.web == null}" th:action="@{/admin/clients/{id}/refresh(id=${client.identifier})}" method="post"><button class="icon-button" title="Force refresh: redraw the whole screen now" aria-label="Force refresh">
+    <form th:if="${client.web == null}" th:action="@{/internal/clients/{id}/refresh(id=${client.identifier})}" method="post"><button class="icon-button" title="Force refresh: redraw the whole screen now" aria-label="Force refresh">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3M19.5 4.5v4h-4"/></svg></button></form></div>
   <div class="client-body">
     <div class="device" th:style="${'--ratio:' + (1.0 * client.display.height / client.display.width) + ';--turn:' + client.rotation + 'deg'}"><div class="device-front" th:classappend="${client.board.previewCase()}"><div class="device-glass" data-live="preview" th:style="${'--draw:' + client.board.drawSeconds() + 's'}"><div class="device-screen"><img width="160" height="160" alt="Current status image for this device" data-client-preview th:attr="data-look=${previewLooks[client.identifier]}"
-         th:src="@{/admin/clients/{id}/preview.png(id=${client.identifier},v=${previewVersions[client.identifier]})}"></div></div></div></div>
+         th:src="@{/internal/clients/{id}/preview.png(id=${client.identifier},v=${previewVersions[client.identifier]})}"></div></div></div></div>
     <div th:if="${client.web != null}" th:with="base=${webBases[client.identifier]},page=${base + '/web/' + client.web.secret}">
       <p class="meta" data-live="ip"><th:block th:if="${client.lastPullAt != null}">From <strong th:text="${client.ip}"></strong> · </th:block>every
         <th:block th:text="${client.web.reloadSeconds + ' s'}"></th:block> · <th:block th:text="${#strings.arraySplit(client.display.label, '·')[0].trim()}"></th:block></p>
@@ -85,7 +85,7 @@
       <div class="web-link"><span class="meta">PNG</span><code th:text="${page + '/image.png'}"></code>
         <button type="button" class="icon-button" th:attr="data-copy=${page + '/image.png'}" title="Copy link" aria-label="Copy image link"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg></button>
         <a class="icon-button" th:href="${page + '/image.png'}" target="_blank" rel="noopener noreferrer" title="Open image" aria-label="Open image"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg></a></div>
-      <div class="web-options"><form class="web-external" th:action="@{/admin/clients/{id}/web/external(id=${client.identifier})}" method="post">
+      <div class="web-options"><form class="web-external" th:action="@{/internal/clients/{id}/web/external(id=${client.identifier})}" method="post">
         <label class="switch" th:title="${externalSet ? 'The links use the external server address' : 'Set an external address under Settings first'}">
           <input type="checkbox" name="external" value="true" th:checked="${client.web.external and externalSet}" th:disabled="${!externalSet}" data-web-external>
           <span>External address</span></label></form>
@@ -102,29 +102,29 @@
       <div class="meta firmware-line" data-live="firmware" th:with="firmwareVersion=${firmwareVersions.get(client.board.id)}"><span>Firmware <strong th:text="${client.firmware != null ? client.firmware : 'unknown'}"></strong></span>
         <th:block th:if="${T(org.frifra.vibedock.server.FirmwareVersion).offered(firmwareVersion, client.firmware)}">
           <span class="badge update" th:if="${client.updating}" th:text="${'Updating to ' + firmwareVersion + ' …'}">Updating</span>
-          <form class="inline-form" th:if="${client.ota and !client.updating}" th:action="@{/admin/clients/{id}/update(id=${client.identifier})}" method="post">
+          <form class="inline-form" th:if="${client.ota and !client.updating}" th:action="@{/internal/clients/{id}/update(id=${client.identifier})}" method="post">
             <button class="badge update" th:text="${'Update to ' + firmwareVersion}">Update</button></form>
-          <a class="badge update" th:if="${client.otaNeedsPairing}" th:href="@{/admin/firmware(board=${client.board.id})}"
+          <a class="badge update" th:if="${client.otaNeedsPairing}" th:href="@{/firmware.html(board=${client.board.id})}"
              title="The firmware can update over Wi-Fi, but the device was paired before this server sent it its signing key. Pair it again: over USB with 'Only pair' on the firmware page (keeps its design), or remove it here and invite it with its pairing code."
              th:text="${'Pair again to update to ' + firmwareVersion + ' over Wi-Fi'}">Pair again</a>
-          <a class="badge update" th:unless="${client.ota or client.otaNeedsPairing}" th:href="@{/admin/firmware(board=${client.board.id})}"
+          <a class="badge update" th:unless="${client.ota or client.otaNeedsPairing}" th:href="@{/firmware.html(board=${client.board.id})}"
              title="This firmware cannot update over Wi-Fi: install the current one once over USB and pair it there"
              th:text="${'Update ' + firmwareVersion + ' via USB'}">Update via USB</a></th:block>
         <span class="badge ok" th:if="${firmwareVersion != null and client.firmware == firmwareVersion}">Latest version installed</span>
         <p class="notice error" th:if="${client.updateError != null}" th:text="${'Last update failed: ' + client.updateError}"></p></div>
       <div class="web-options"><p class="badge design-badge" data-live="design" th:classappend="${client.overridden} ? 'custom'" th:text="${client.overridden ? 'Custom design' : 'Uses default'}"></p>
-        <form th:if="${client.board.flippable()}" class="device-turn" th:action="@{/admin/clients/{id}/flip(id=${client.identifier})}" method="post"
+        <form th:if="${client.board.flippable()}" class="device-turn" th:action="@{/internal/clients/{id}/flip(id=${client.identifier})}" method="post"
               th:attr="data-turn=${client.rotation},data-turn-step=${client.board.rotatable() ? 90 : 180}"
               th:title="${client.board.rotatable() ? 'How the display is mounted: it turns its picture, its own screens and the swipes clockwise in quarter turns' : 'The display is mounted upside down: it turns its picture, its own screens and the swipes by 180 degrees'}">
           <span class="turn-label">Orientation</span> <strong data-turn-value th:text="${client.rotation + '°'}">0°</strong>
           <button type="button" class="icon-button" data-turn-next th:attr="aria-label=${client.board.rotatable() ? 'Rotate by 90 degrees' : 'Rotate by 180 degrees'}"
                   th:title="${client.board.rotatable() ? 'Rotate by 90°' : 'Rotate by 180°'}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3M19.5 4.5v4h-4"/></svg></button>
         </form>
-        <form th:if="${client.board.batteryPowerSaving()}" class="power-saving" th:action="@{/admin/clients/{id}/power-saving(id=${client.identifier})}" method="post">
+        <form th:if="${client.board.batteryPowerSaving()}" class="power-saving" th:action="@{/internal/clients/{id}/power-saving(id=${client.identifier})}" method="post">
           <label class="switch" title="On battery (no computer on USB) the display uses Wi-Fi modem sleep, runs at 80 MHz and, where there is a backlight, dims it after a minute without touch. USB power switches it back.">
             <input type="checkbox" name="enabled" value="true" th:checked="${client.powerSaving}" data-power-saving>
             <span>Battery power saving</span></label></form>
-        <form th:if="${client.board.batteryPowerSaving()}" class="power-saving" th:action="@{/admin/clients/{id}/battery-level(id=${client.identifier})}" method="post">
+        <form th:if="${client.board.batteryPowerSaving()}" class="power-saving" th:action="@{/internal/clients/{id}/battery-level(id=${client.identifier})}" method="post">
           <label class="switch" title="Shows a battery percentage learned from this display's own measurements: only after a discharge down to the limit range that ended in a failure or reached it. Nothing is taken from other displays.">
             <input type="checkbox" name="enabled" value="true" th:checked="${batteryOn.contains(client.identifier)}" data-battery-level>
             <span>Battery level (learned)</span></label>
@@ -133,12 +133,12 @@
     </div>
   </div>
   <div class="client-card-footer">
-    <div class="card-actions"><form th:if="${client.web != null}" th:action="@{/admin/clients/{id}/web/renew(id=${client.identifier})}" method="post">
+    <div class="card-actions"><form th:if="${client.web != null}" th:action="@{/internal/clients/{id}/web/renew(id=${client.identifier})}" method="post">
         <button class="secondary small-button" title="New secret: the old links stop working" data-confirm="Create new links? The old links stop working.">New links</button></form>
-      <button type="button" class="secondary icon-label" th:if="${client.web == null}" data-metrics th:attr="data-metrics-url=@{/admin/clients/{id}/metrics/popup(id=${client.identifier})}"
+      <button type="button" class="secondary icon-label" th:if="${client.web == null}" data-metrics th:attr="data-metrics-url=@{/internal/clients/{id}/metrics/popup(id=${client.identifier})}"
               title="Memory, Wi-Fi signal and battery voltage of this display"><svg th:replace="~{fragments :: icon('activity')}"></svg>Metrics</button>
-      <a class="button secondary icon-label" th:href="@{/admin/design(device=${client.identifier})}"><svg th:replace="~{fragments :: icon('palette')}"></svg>Edit design</a>
-      <form th:action="@{/admin/clients/{id}/remove(id=${client.identifier})}" method="post"><button class="icon-button danger" title="Remove device" aria-label="Remove device"
+      <a class="button secondary icon-label" th:href="@{/display.html(device=${client.identifier})}"><svg th:replace="~{fragments :: icon('palette')}"></svg>Edit design</a>
+      <form th:action="@{/internal/clients/{id}/remove(id=${client.identifier})}" method="post"><button class="icon-button danger" title="Remove device" aria-label="Remove device"
           th:attr="data-confirm=${client.web != null ? 'Remove this web display? Its links stop working.' : 'Remove this device? It returns to pairing mode.'}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 12.5h9l1-12.5M10 11v6M14 11v6"/></svg></button></form></div></div>
 </section>
 </div>
@@ -152,7 +152,7 @@
   <div data-metrics-body></div>
 </dialog>
 <script src="../static/metrics-popup.js" th:src="@{/metrics-popup.js}"></script>
-<dialog class="source-dialog doom-dialog" id="doom-dialog" aria-labelledby="doom-title" th:if="${!#lists.isEmpty(clients.?[board.id == 'rpi-pico2w-lcd-13'])}" th:attr="data-plan=@{/admin/doom/plan},data-firmware=@{/admin/doom/firmware.uf2},data-state=@{/admin/doom/state}">
+<dialog class="source-dialog doom-dialog" id="doom-dialog" aria-labelledby="doom-title" th:if="${!#lists.isEmpty(clients.?[board.id == 'rpi-pico2w-lcd-13'])}" th:attr="data-plan=@{/internal/doom/plan},data-firmware=@{/internal/doom/firmware.uf2},data-state=@{/internal/doom/state}">
   <div class="dialog-head"><h3 class="grow" id="doom-title">Can it play Doom?</h3><button type="button" class="secondary dialog-close" data-doom-close aria-label="Close">×</button></div>
   <p class="meta">Yes: the shareware episode (<em>Knee-Deep in the Dead</em>), from a firmware that this server puts together when you download it.</p>
   <div class="doom-cols">
@@ -164,7 +164,7 @@
     <li>Download with the button below (a few seconds the first time).</li>
     <li>Hold <strong>BOOTSEL</strong> while plugging the board into USB: it shows up as a drive.</li>
     <li>Copy the file onto the drive. The board restarts into DOS and Doom.</li>
-    <li>Back to VibeDock: install its firmware again on the <a th:href="@{/admin/firmware(board='rpi-pico2w-lcd-13')}">Firmware</a> page; pair again if needed.</li>
+    <li>Back to VibeDock: install its firmware again on the <a th:href="@{/firmware.html(board='rpi-pico2w-lcd-13')}">Firmware</a> page; pair again if needed.</li>
   </ol>
   <p class="meta"><strong>Joystick</strong> move, turn · <strong>A</strong> fire · <strong>X</strong> use · <strong>B</strong> run · <strong>Y</strong> menu · <strong>press</strong> confirm · no sound</p>
   <div class="form-actions doom-run"><div class="doom-go"><button type="button" class="button" data-doom-download autofocus>Fetch, pack and download</button></div>

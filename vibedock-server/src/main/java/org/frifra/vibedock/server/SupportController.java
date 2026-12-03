@@ -15,7 +15,7 @@ class SupportController {
     private final SupportFile support;
     SupportController(SupportFile support){this.support=support;}
 
-    @PostMapping(value="/admin/support/file",produces="application/json") @ResponseBody
+    @PostMapping(value="/internal/support/file",produces="application/json") @ResponseBody
     ResponseEntity<Map<String,Object>> create(@RequestParam(defaultValue="7") int days,@RequestParam(defaultValue="false") boolean hideHosts,
             @RequestParam(required=false) String title,@RequestParam(required=false) String happened,@RequestParam(required=false) String expected,
             @RequestParam(required=false) String steps,@RequestParam(required=false) String since,@RequestParam(required=false) List<String> displays) throws IOException {
@@ -26,7 +26,7 @@ class SupportController {
         }catch(IllegalArgumentException e){return ResponseEntity.badRequest().body(Map.of("error",e.getMessage()));}
     }
     record OpenRequest(String content,String key) {}
-    @PostMapping(value="/admin/support/open",produces="application/json") @ResponseBody
+    @PostMapping(value="/internal/support/open",produces="application/json") @ResponseBody
     ResponseEntity<Object> open(@RequestBody OpenRequest request){
         try{return ResponseEntity.ok(support.open(request.content(),request.key()));}
         catch(IllegalArgumentException e){return ResponseEntity.badRequest().body(Map.of("error",e.getMessage()));}

@@ -19,11 +19,11 @@ class ImageColorPreviewController {
     ImageColorPreviewController(ThemeSettings themes,ClientRegistry clients,DesignService designs,ImageColorSettings settings,ImageQuality quality,ImagePalette.Cache cache,StatusImage renderer,Twemoji emoji){
         this.renderer=renderer;this.emoji=emoji;this.themes=themes;this.clients=clients;this.designs=designs;this.settings=settings;this.quality=quality;this.cache=cache;
     }
-    @GetMapping("/admin/color-preview") String page(Model model){model.addAttribute("displayTypes",DisplayType.INVENTORY);return "color-preview";}
+    @GetMapping("/color-preview.html") String page(Model model){model.addAttribute("displayTypes",DisplayType.INVENTORY);return "color-preview";}
     record Card(String id,String name,int width,int height,int base,int budget,int used,int bits,int pngBytes,int originalPngBytes,int payloadBytes,int originalPayload,double changed,String image) {}
     record Result(List<Card> cards,boolean calibrating) {}
-    @GetMapping("/admin/color-preview/quality") @ResponseBody Map<String,Boolean> calibration(){return Map.of("calibrating",quality.calibrating());}
-    @GetMapping("/admin/color-preview/data") @ResponseBody
+    @GetMapping("/internal/color-preview/quality") @ResponseBody Map<String,Boolean> calibration(){return Map.of("calibrating",quality.calibrating());}
+    @GetMapping("/internal/color-preview/data") @ResponseBody
     Result data(@RequestParam(defaultValue="vibedock-m1") String display,@RequestParam(defaultValue="auto") String mode,@RequestParam(defaultValue="true") boolean fallback,@RequestParam(defaultValue="live") String source,@RequestParam(defaultValue="0") int state)throws Exception {
         boolean web=display.equals("web");var panel=web?DisplayType.M1:DisplayType.INVENTORY.stream().filter(p->p.id().equals(display)).findFirst().orElseThrow(()->new ResponseStatusException(HttpStatus.BAD_REQUEST));
         if(!Set.of("live","reference").contains(source)||state<0||state>2)throw new ResponseStatusException(HttpStatus.BAD_REQUEST);

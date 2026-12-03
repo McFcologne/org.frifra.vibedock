@@ -15,7 +15,7 @@ class ServerLogController {
     static final int MAX_BYTES=256*1024,MAX_LINES=500;
     private final Path file;
     ServerLogController(@Value("${vibedock.log-dir}") String directory){file=Path.of(directory).resolve("vibedock.log");}
-    @GetMapping(value="/admin/server-log",produces=MediaType.TEXT_PLAIN_VALUE)
+    @GetMapping(value="/internal/server-log",produces=MediaType.TEXT_PLAIN_VALUE)
     ResponseEntity<String> read(){
         try(var channel=FileChannel.open(file,StandardOpenOption.READ,LinkOption.NOFOLLOW_LINKS)){
             long start=Math.max(0,channel.size()-MAX_BYTES);channel.position(start);

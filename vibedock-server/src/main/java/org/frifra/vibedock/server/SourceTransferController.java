@@ -41,7 +41,7 @@ class SourceTransferController {
         return p;
     }
 
-    @PostMapping("/admin/sources/export")
+    @PostMapping("/internal/sources/export")
     ResponseEntity<byte[]> export(@RequestParam(defaultValue="") String password,@RequestParam(defaultValue="") String confirm,
                                   HttpServletRequest request,HttpServletResponse response) throws IOException {
         try{
@@ -54,19 +54,19 @@ class SourceTransferController {
         }catch(IllegalArgumentException e){
             // Back to the page with the message; flash attributes need saving by hand when no view name is returned.
             RequestContextUtils.getOutputFlashMap(request).put("exportError",e.getMessage());
-            RequestContextUtils.saveOutputFlashMap("/admin/sources",request,response);
-            return ResponseEntity.status(HttpStatus.SEE_OTHER).location(java.net.URI.create(request.getContextPath()+"/admin/sources")).build();
+            RequestContextUtils.saveOutputFlashMap("/sources.html",request,response);
+            return ResponseEntity.status(HttpStatus.SEE_OTHER).location(java.net.URI.create(request.getContextPath()+"/sources.html")).build();
         }
     }
-    @PostMapping("/admin/sources/import") String upload(@RequestParam(defaultValue="") String content,@RequestParam(defaultValue="") String password,
+    @PostMapping("/internal/sources/import") String upload(@RequestParam(defaultValue="") String content,@RequestParam(defaultValue="") String password,
                                                        HttpSession session,RedirectAttributes flash) {
-        try{session.setAttribute(PENDING,new Pending(transfer.read(content,password),System.currentTimeMillis()));return "redirect:/admin/sources#import-review";}
-        catch(IllegalArgumentException e){flash.addFlashAttribute("importError",e.getMessage());return "redirect:/admin/sources";}
+        try{session.setAttribute(PENDING,new Pending(transfer.read(content,password),System.currentTimeMillis()));return "redirect:/sources.html#import-review";}
+        catch(IllegalArgumentException e){flash.addFlashAttribute("importError",e.getMessage());return "redirect:/sources.html";}
     }
-    @PostMapping("/admin/sources/import/apply") String apply(@RequestParam(defaultValue="add") String mode,@RequestParam(name="source",required=false) List<String> ids,
+    @PostMapping("/internal/sources/import/apply") String apply(@RequestParam(defaultValue="add") String mode,@RequestParam(name="source",required=false) List<String> ids,
                                                             HttpSession session,RedirectAttributes flash) throws IOException {
         var pending=pending(session);
-        if(pending==null){flash.addFlashAttribute("importError","The import expired. Upload the file again.");return "redirect:/admin/sources";}
+        if(pending==null){flash.addFlashAttribute("importError","The import expired. Upload the file again.");return "redirect:/sources.html";}
         boolean replace=mode.equals("replace");
         try{
             var chosen=new HashSet<>(ids==null?List.<String>of():ids);chosen.retainAll(pending.bundle().accounts().stream().map(SettingsStore.Account::id).toList());
@@ -74,8 +74,8 @@ class SourceTransferController {
             session.removeAttribute(PENDING);usage.configurationChanged();
             log.info("Imported {} data source(s), {}",chosen.size(),replace?"replacing the existing ones":"added to the existing ones");
             flash.addFlashAttribute("importMessage","Imported "+chosen.size()+" data source"+(chosen.size()==1?"":"s")+(replace?"; the previous sources were replaced.":"."));
-        }catch(IllegalArgumentException e){flash.addFlashAttribute("importReviewError",e.getMessage());return "redirect:/admin/sources#import-review";}
-        return "redirect:/admin/sources";
+        }catch(IllegalArgumentException e){flash.addFlashAttribute("importReviewError",e.getMessage());return "redirect:/sources.html#import-review";}
+        return "redirect:/sources.html";
     }
-    @PostMapping("/admin/sources/import/cancel") String cancel(HttpSession session){session.removeAttribute(PENDING);return "redirect:/admin/sources";}
+    @PostMapping("/internal/sources/import/cancel") String cancel(HttpSession session){session.removeAttribute(PENDING);return "redirect:/sources.html";}
 }

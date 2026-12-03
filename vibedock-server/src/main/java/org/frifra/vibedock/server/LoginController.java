@@ -5,7 +5,7 @@ import org.springframework.web.bind.annotation.*;
 import java.util.Map;
 
 @RestController
-@RequestMapping("/admin/login")
+@RequestMapping("/internal/login")
 class LoginController {
     private final BrowserLogin login;
     LoginController(BrowserLogin login) { this.login=login; }

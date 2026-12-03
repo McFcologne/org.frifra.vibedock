@@ -1,4 +1,4 @@
-[VibeDock](../README.md) › [Server](README.md) › **Validation**
+[VibeDock](../../README.md) › [Server](../../vibedock-server/README.md) › **Validation**
 
 # Current validation status
 
@@ -49,7 +49,7 @@ has been physically validated or that a longer Core 3 soak test has completed. N
 Java 21 Maven `verify` passed with Spring Boot 4.1.2 / Jackson 3.1.4: **232 tests, zero failures, zero errors,
 zero skipped**. This includes previous JSON layouts/registries, restart and credential handling, encrypted
 export/support files, login/CSRF, and new persistence, opt-in header and appearance-only callback tests.
-See [dependency upgrades](DEPENDENCIES.md) for compatibility and rollback. No production data was used.
+See [dependency upgrades](../../vibedock-server/DEPENDENCIES.md) for compatibility and rollback. No production data was used.
 
 The client live-page test checks theme changes without image downloads, image revision changes, failed downloads,
 pausing hidden tabs and avoiding overlapping transfers. Four flash-script tests prove that only the selected
@@ -113,7 +113,7 @@ What the tested boards showed, and what the prepared ones take over:
 
 - **Server:** 93 Java tests (access and port separation, pairing over the network and USB, signed updates, display types and layouts pixel-exact against the frozen renderer, web displays, boards, ordering) and 12 browser end-to-end tests in light and dark mode at 1024 and 360 px pass.
 - **VibeTV M1 (ESP8266):** the firmware runs on the owner's displays; USB installation from the browser, USB pairing, Wi-Fi setup and image pulls are in use, and every display has been updated over Wi-Fi (signed) several times. Build: RAM 40068/81920 bytes, flash 559519/1044464 bytes.
-- **TLS 1.3 on the M1:** the Mbed TLS configuration passes `vibedock-client/tests/tls-host/run.sh` (RSA and ECDSA certificates, a server preferring AES-256, wrong host name rejected, 2 kB request, session tickets). On the device: image pulls against a Synology reverse proxy offering TLS 1.3 only, at home and over a phone hotspot, with the full check once and the pinned certificate afterwards. See [vibedock-client/TLS.md](../vibedock-client/TLS.md).
+- **TLS 1.3 on the M1:** the Mbed TLS configuration passes `vibedock-client/tests/tls-host/run.sh` (RSA and ECDSA certificates, a server preferring AES-256, wrong host name rejected, 2 kB request, session tickets). On the device: image pulls against a Synology reverse proxy offering TLS 1.3 only, at home and over a phone hotspot, with the full check once and the pinned certificate afterwards. See [vibedock-client/TLS.md](../../vibedock-client/TLS.md).
 - **ESP32 boards** (Cheap Yellow Display, LilyGO T-Display and T-Display-S3, Waveshare ESP32-S3-LCD-1.69, ESP32-S3-Touch-LCD-1.47 and ESP32-C6-Touch-LCD-1.69, ESP32-C3 with ST7789): the firmware compiles (flash 1.06–1.13 MB of 1.88 MB, RAM about 52 KB static) and the merged USB images were checked for their segment offsets. **None has run on hardware yet**: display pins, the canvas scaling of the device's own screens, https with mbedTLS and the signature check of updates are untested.
 - **Web displays:** page, PNG link, secret renewal and the external address switch were checked against a local server.
 

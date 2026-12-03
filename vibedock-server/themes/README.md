@@ -114,8 +114,8 @@ and use the stored emoticon. Removal is blocked while any default/device design 
 it, or while it would remove the last enabled theme. Disabled IDs are kept for a later reinstallation. If the last
 enabled package is missing, Midnight is temporarily available without rewriting saved preferences.
 
-Authenticated administration endpoints: `POST /admin/themes/inspect`, `POST /admin/themes/import?mode=add|update|copy`,
-`GET /admin/themes/<id>/export?agent=true|false`, `POST /admin/themes/<id>/delete`. Writes require CSRF. Requests contain
+Authenticated administration endpoints: `POST /internal/themes/inspect`, `POST /internal/themes/import?mode=add|update|copy`,
+`GET /internal/themes/<id>/export?agent=true|false`, `POST /internal/themes/<id>/delete`. Writes require CSRF. Requests contain
 raw archive bytes, bounded by the 8 MiB archive limit. Copies also give `copyId` and optional `copyName` query values.
 The saved data model retains IDs and resolves the latest definitions at render time; there is no global mutable
 catalog shared between server instances.
@@ -161,9 +161,9 @@ overwriting an intervening update, even if it submits a larger version; the page
 If the source was updated or removed, reopen a current editor in another tab to compare and reapply your changes.
 This first editor uses preset-based layouts and visual controls, not arbitrary scripts or draggable text layouts.
 
-The admin-only editor endpoints are `GET /admin/themes/{id}/edit`, `GET /admin/themes/{id}/editor?copy=true`,
-`POST /admin/theme-editor/preview.png?display=<panel-id>`, `POST /admin/theme-editor/export?agent=true|false`
-and `POST /admin/theme-editor/save`. Writes require the existing CSRF token. JSON drafts are bounded to 12 MiB
+The admin-only editor endpoints are `GET /theme-editor.html?theme=<id>`, `GET /theme-editor.html?theme=<id>or?copy=true`,
+`POST /internal/theme-editor/preview.png?display=<panel-id>`, `POST /internal/theme-editor/export?agent=true|false`
+and `POST /internal/theme-editor/save`. Writes require the existing CSRF token. JSON drafts are bounded to 12 MiB
 before binding (including base64 artwork); all existing package/graphic/renderer limits also apply.
 
 
@@ -212,4 +212,4 @@ suggestion in `DATA_DIR/themes.json`, independently of package metadata; it surv
 writes. No file is written merely by reading the preference. A remembered name is proposed for new icons and only
 applied after confirmation. Cancellation leaves the icon credits unchanged. An inline remember button and a forget
 action are available. The preference itself is never included in a theme export; confirmed per-icon credits are.
-The admin-only `GET` / CSRF-protected `POST /admin/theme-editor/contributor` API reads/updates the optional preference.
+The admin-only `GET` / CSRF-protected `POST /internal/theme-editor/contributor` API reads/updates the optional preference.

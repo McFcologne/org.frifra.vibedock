@@ -6,10 +6,10 @@
 <main>
 <div class="page-heading"><div><h2>Request firmware for a new board</h2><p>A link to the product page, what the board reports over USB and a photo are enough: the display and the pins are looked up
   from there. You get a package with a report (<code>request.json</code>) and the photo as a download; nothing is sent from here.</p></div>
-  <a class="button secondary" th:href="@{/admin/firmware}">← Firmware</a></div>
-<form data-firmware-request th:attr="data-esptool=${webFlasher} ? @{/admin/firmware/esptool.js} : ''">
+  <a class="button secondary" th:href="@{/firmware.html}">← Firmware</a></div>
+<form data-firmware-request th:attr="data-esptool=${webFlasher} ? @{/internal/firmware/esptool.js} : ''">
 <section class="card">
-  <div class="card-head"><h3 class="grow">The board</h3></div>
+  <div class="card-head"><span class="icon"><svg th:replace="~{fragments :: icon('chip')}"></svg></span><h3 class="grow">The board</h3></div>
   <div class="request-grid">
     <label class="field">Name *<input type="text" name="board.label" placeholder="e.g. Waveshare ESP32-S3 Touch 2.1" autocomplete="off" required></label>
     <label class="field wide">Product page *<input type="url" name="maker.productUrl" placeholder="https://" autocomplete="off" required></label>
@@ -18,7 +18,7 @@
   </div>
 </section>
 <section class="card">
-  <div class="card-head"><h3 class="grow">What the board reports over USB</h3>
+  <div class="card-head"><span class="icon"><svg th:replace="~{fragments :: icon('usb')}"></svg></span><h3 class="grow">What the board reports over USB</h3>
     <button type="button" class="secondary" data-request-read th:if="${webFlasher}" hidden>Read from the board</button></div>
   <p class="meta">Connect the board with a USB cable and press <em>Read from the board</em> (Chrome or Edge on this computer or over https). The board is only read and restarted, nothing is written.
     Without that, copy the lines from <code>esptool chip_id</code> and <code>flash_id</code> into the box.</p>

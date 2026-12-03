@@ -1,0 +1,9 @@
+# Cover and running texts of the HTML manual (docs/manual/style-html); the title and subtitle come from MANUAL.md.
+brand-a: Vibe
+brand-b: Dock
+kicker: USER MANUAL
+lead: How much of your AI coding plan is left? VibeDock shows it on small desk displays, on e-paper, or in any browser.
+chips:
+  - LCD
+  - E-Paper
+  - Web display

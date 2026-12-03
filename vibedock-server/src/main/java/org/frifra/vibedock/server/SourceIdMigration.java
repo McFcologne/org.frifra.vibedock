@@ -16,6 +16,8 @@ class SourceIdMigration {
     private final SettingsStore settings;private final ClientRegistry registry;
     SourceIdMigration(SettingsStore settings,ClientRegistry registry){this.settings=settings;this.registry=registry;}
     @PostConstruct void migrate() throws IOException {
+        if(settings.recoverDroppedAccounts(registry.referencedSources()))
+            log.warn("Recovered data sources from a local settings backup because the live source list no longer matched saved designs");
         var before=settings.get().accounts().stream().map(SettingsStore.Account::id).toList();
         // Renames of an interrupted earlier start come first; the designs are updated before the record is removed.
         var renamed=new java.util.LinkedHashMap<>(settings.pendingRenames());renamed.putAll(settings.assignRandomIds());

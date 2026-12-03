@@ -713,7 +713,13 @@ public class StatusImage {
         int x=right-BATTERY_WIDTH,y=cy-4;
         g.setColor(new Color(colour));g.drawRect(x,y,13,7);g.fillRect(x+14,y+2,2,4);
         if(battery.level()==null){for(int dx=3;dx<=9;dx+=3)g.fillRect(x+dx,y+3,2,2);return;}
-        if(battery.level()==0)return;
+        // Empty is not "almost empty": under 3 V no pull gets through any more, so the battery is crossed out.
+        if(battery.level()==0){
+            g.setColor(new Color(warning));
+            g.drawLine(x+3,y+2,x+10,y+5);g.drawLine(x+3,y+3,x+10,y+6);
+            g.drawLine(x+10,y+2,x+3,y+5);g.drawLine(x+10,y+3,x+3,y+6);
+            return;
+        }
         g.setColor(new Color(battery.level()<20?warning:colour));
         g.fillRect(x+2,y+2,Math.max(1,(int)Math.round(10*battery.level()/100.0)),4);
     }

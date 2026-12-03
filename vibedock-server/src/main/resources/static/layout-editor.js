@@ -19,7 +19,7 @@
   const inputFor = design => ({mood: design.mood || '', scheme: design.scheme,
     weatherLocation: design.weather ? design.weather.name : '', layout: copy(design.layout), inherit: false,
     photos: design.photos ? copy(design.photos) : null, icon: design.icon ? copy(design.icon) : null});
-  let library = [];  // the photo library (/admin/photos), oldest first
+  let library = [];  // the photo library (/internal/photos), oldest first
   const error = message => { $('#design-error').textContent = message; $('#design-error').hidden = !message; };
   function controls() {
     $('#design-controls').disabled = inherit || !catalog;
@@ -48,9 +48,9 @@
       const savedTarget = target, savedInherit = inherit, version = edits; busy = true;
       $('#design-message').textContent = 'Saving…';
       try {
-        await post('/admin/designs/' + encodeURIComponent(savedTarget), {...draft, inherit: savedInherit});
+        await post('/internal/designs/' + encodeURIComponent(savedTarget), {...draft, inherit: savedInherit});
         if (version === edits) dirty = false;
-        const response = await fetch('/admin/designs', {credentials: 'same-origin'});
+        const response = await fetch('/internal/designs', {credentials: 'same-origin'});
         if (!response.ok) throw new Error('Saved, but designs could not be reloaded. Reload this page.');
         catalog = await response.json(); labels();
         $('#design-message').textContent = savedTarget === 'default' ? 'Default design saved. Devices that follow it use it with their next image pull.'
@@ -293,7 +293,7 @@
     const cards=catalog.schemes.map(s=>{
       const card=element('article','theme-card');card.dataset.theme=s.id;card.classList.toggle('theme-disabled',!s.enabled);
       const heading=element('h4','',s.label), image=document.createElement('img');heading.title=s.label;
-      image.src='/admin/themes/'+encodeURIComponent(s.id)+'/preview.png';image.alt=s.label+' theme with sample usage';image.width=240;image.height=240;image.loading='lazy';
+      image.src='/internal/themes/'+encodeURIComponent(s.id)+'/preview.png';image.alt=s.label+' theme with sample usage';image.width=240;image.height=240;image.loading='lazy';
       if(s.missing){image.removeAttribute('src');image.hidden=true;}
       const choose=element('button','secondary','Use theme');choose.type='button';choose.dataset.themeChoose=s.id;
       choose.addEventListener('click',()=>{draft.scheme=s.id;$('#design-scheme').value=s.id;renderIconControls();changed();controls();});
@@ -302,7 +302,7 @@
       toggle.addEventListener('change',async()=>{
         root.querySelectorAll('.theme-card input').forEach(input=>input.disabled=true);
         try{
-          const response=await fetch('/admin/themes/'+encodeURIComponent(s.id),{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json',[csrfHeader]:csrf},body:JSON.stringify({enabled:toggle.checked})});
+          const response=await fetch('/internal/themes/'+encodeURIComponent(s.id),{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json',[csrfHeader]:csrf},body:JSON.stringify({enabled:toggle.checked})});
           if(!response.ok){const body=await response.json().catch(()=>({}));throw new Error(body.error||body.message||'Could not update theme availability. Keep at least one theme enabled.');}
           catalog.schemes=await response.json();themeOptions();
           // Update in place so keyboard focus stays on the switch just used.
@@ -319,12 +319,12 @@
       more.addEventListener('click',()=>root.querySelectorAll('.theme-card-menu[open]').forEach(other=>{if(other!==menu)other.open=false;}));
       const tools=element('div','theme-card-tools');
       if(!s.missing){
-        const edit=element('a','button secondary',s.builtin?'Customize':'Edit theme');edit.href='/admin/themes/'+encodeURIComponent(s.id)+'/edit';edit.target='_blank';edit.rel='noopener';edit.title=(s.builtin?'Customize ':'Edit ')+s.label;edit.className='theme-card-edit';
+        const edit=element('a','button secondary',s.builtin?'Customize':'Edit theme');edit.href='/theme-editor.html?theme='+encodeURIComponent(s.id);edit.target='_blank';edit.rel='noopener';edit.title=(s.builtin?'Customize ':'Edit ')+s.label;edit.className='theme-card-edit';
         const editText=element('span','theme-action-label',edit.textContent);edit.replaceChildren(editText);
         const pen=document.createElementNS('http://www.w3.org/2000/svg','svg');pen.setAttribute('viewBox','0 0 24 24');pen.setAttribute('aria-hidden','true');
         const path=document.createElementNS('http://www.w3.org/2000/svg','path');path.setAttribute('d','M15 5l4 4M4 20l4-1L20 7a2.8 2.8 0 0 0-4-4L4 15z');pen.append(path);edit.append(pen);footer.append(edit);
         if(!s.builtin){const copy=element('a','button secondary','Create copy');copy.href=edit.href+'?copy=true';copy.target='_blank';copy.rel='noopener';tools.append(copy);}
-        const download=element('a','button secondary','Export');download.href='/admin/themes/'+encodeURIComponent(s.id)+'/export';
+        const download=element('a','button secondary','Export');download.href='/internal/themes/'+encodeURIComponent(s.id)+'/export';
         download.addEventListener('click',async event=>{
           event.preventDefault();await save();if(dirty)return;
           try{
@@ -339,7 +339,7 @@
           const remove=element('button','secondary',used?'In use':'Remove');remove.type='button';remove.disabled=used;remove.dataset.themeRemove=s.id;remove.title=used?'Change the design or fixed icon selection before removing this theme':'Remove '+s.label;
           remove.addEventListener('click',async()=>{
             try{await save();if(dirty)return;remove.disabled=true;
-              await themeRequest('/admin/themes/'+encodeURIComponent(s.id)+'/delete');await reloadThemes();$('#theme-message').textContent=s.label+' removed.';
+              await themeRequest('/internal/themes/'+encodeURIComponent(s.id)+'/delete');await reloadThemes();$('#theme-message').textContent=s.label+' removed.';
             }catch(e){error(e.message);controls();}
           });tools.append(remove);
         }
@@ -359,7 +359,7 @@
     return response.json();
   }
   async function reloadThemes(){
-    const response=await fetch('/admin/designs',{credentials:'same-origin'});if(!response.ok)throw new Error('Could not reload themes.');
+    const response=await fetch('/internal/designs',{credentials:'same-origin'});if(!response.ok)throw new Error('Could not reload themes.');
     catalog=await response.json();if(target!=='default'&&!catalog.devices.some(d=>d.identifier===target))target='default';
     $('#design-target').value=target;themeOptions();themeGallery();
     // Importing a package must not replace a draft edited while its request was in flight.
@@ -370,7 +370,7 @@
   window.addEventListener('focus',async()=>{
     if(!catalog)return;const current=++catalogRefresh;
     try{
-      const response=await fetch('/admin/designs',{credentials:'same-origin'});if(!response.ok)throw new Error('Could not reload themes.');
+      const response=await fetch('/internal/designs',{credentials:'same-origin'});if(!response.ok)throw new Error('Could not reload themes.');
       const next=await response.json();if(current!==catalogRefresh)return;
       catalog.schemes=next.schemes;catalog.icons=next.icons;
       themeOptions();themeGallery();renderIconControls();controls();schedulePreview();
@@ -381,7 +381,7 @@
     themeTransferBusy=true;event.target.disabled=true;$('#theme-import-review').hidden=true;error('');
     try{
       if(file.size>8*1024*1024)throw new Error('Choose a theme archive of at most 8 MiB.');
-      themeUpload=await file.arrayBuffer();const info=await themeRequest('/admin/themes/inspect',themeUpload);
+      themeUpload=await file.arrayBuffer();const info=await themeRequest('/internal/themes/inspect',themeUpload);
       $('#theme-import-name').textContent=info.name;
       $('#theme-import-details').textContent=info.id+' · v'+info.version+' · '+info.author+' · '+info.license+
         (info.builtin?' · Built-in: install a copy.':info.exists?' · Installed v'+info.currentVersion+(info.canUpdate?'; update or install a copy.':'; increase its version to update, or install a copy.'):' · Ready to install.');
@@ -396,7 +396,7 @@
     const buttons=$('#theme-import-review').querySelectorAll('button');buttons.forEach(b=>b.disabled=true);$('#theme-import-file').disabled=true;
     try{
       const parameters=new URLSearchParams({mode});if(mode==='copy'){parameters.set('copyId',$('#theme-copy-id').value.trim());parameters.set('copyName',$('#theme-copy-name').value.trim());}
-      const result=await themeRequest('/admin/themes/import?'+parameters,themeUpload);
+      const result=await themeRequest('/internal/themes/import?'+parameters,themeUpload);
       await reloadThemes();themeUpload=null;$('#theme-import-review').hidden=true;$('#theme-message').textContent=result.name+' v'+result.version+' installed. Available now.';
     }catch(e){error(e.message);}
     finally{themeTransferBusy=false;buttons.forEach(b=>b.disabled=false);$('#theme-import-file').disabled=false;}
@@ -427,7 +427,7 @@
       const at = p.images.indexOf(photo.id), tile = element('div', 'photo-tile' + (at >= 0 ? ' selected' : ''));
       const pick = element('button'); pick.type = 'button'; pick.className = 'photo-pick'; pick.setAttribute('aria-pressed', String(at >= 0));
       pick.setAttribute('aria-label', at >= 0 ? 'Photo ' + (at + 1) + ', click to leave it out' : 'Photo, click to show it');
-      const image = element('img'); image.src = '/admin/photos/' + photo.id + '.jpg'; image.alt = ''; image.loading = 'lazy'; pick.append(image);
+      const image = element('img'); image.src = '/internal/photos/' + photo.id + '.jpg'; image.alt = ''; image.loading = 'lazy'; pick.append(image);
       if (at >= 0) pick.append(element('span', 'photo-order', String(at + 1)));
       pick.addEventListener('click', () => {
         if (inherit) return;
@@ -440,7 +440,7 @@
       remove.addEventListener('click', async () => {
         if (armed !== photo.id) { armed = photo.id; renderPhotos(); setTimeout(() => { if (armed === photo.id) { armed = null; renderPhotos(); } }, 3000); return; }
         armed = null;
-        try { await post('/admin/photos/' + photo.id + '/delete', {}); } catch (failure) { error(failure.message); return; }
+        try { await post('/internal/photos/' + photo.id + '/delete', {}); } catch (failure) { error(failure.message); return; }
         library = library.filter(x => x.id !== photo.id);
         const i = draft.photos.images.indexOf(photo.id); if (i >= 0) { draft.photos.images.splice(i, 1); changed(); }
         renderPhotos();
@@ -474,7 +474,7 @@
     for (const file of files) {
       $('#design-photo-state').textContent = 'Uploading ' + (done + 1) + ' of ' + files.length + ' …';
       try {
-        const response = await fetch('/admin/photos', {method: 'POST', credentials: 'same-origin', body: file,
+        const response = await fetch('/internal/photos', {method: 'POST', credentials: 'same-origin', body: file,
           headers: {'Content-Type': file.type || 'application/octet-stream', Accept: 'application/json', [csrfHeader]: csrf}});
         const answer = await response.json().catch(() => ({}));
         if (!response.ok) throw new Error(file.name + ': ' + (answer.error || 'HTTP ' + response.status));
@@ -501,7 +501,7 @@
       const controller = new AbortController(); request = controller;
       try {
         const battery = $('#preview-battery').checked ? '&battery=' + encodeURIComponent($('#preview-battery-level').value) : '';
-        const response = await post('/admin/design-preview.png?target=' + encodeURIComponent(target) + battery, {...draft, inherit}, controller.signal);
+        const response = await post('/internal/design-preview.png?target=' + encodeURIComponent(target) + battery, {...draft, inherit}, controller.signal);
         const blob = await response.blob(); if (version !== previewVersion) return;
         const nextUrl = URL.createObjectURL(blob); const oldUrl = previewUrl;
         $('#design-preview-image').src = nextUrl; previewUrl = nextUrl; if (oldUrl) URL.revokeObjectURL(oldUrl);
@@ -563,13 +563,13 @@
   // running: leaving the page can cancel its request, and the edit stays unsaved until that request has answered.
   window.addEventListener('pagehide', () => {
     if (!dirty || !catalog) return;
-    fetch('/admin/designs/' + encodeURIComponent(target), {method: 'POST', credentials: 'same-origin', keepalive: true,
+    fetch('/internal/designs/' + encodeURIComponent(target), {method: 'POST', credentials: 'same-origin', keepalive: true,
       headers: {'Content-Type': 'application/json', [csrfHeader]: csrf}, body: JSON.stringify({...draft, inherit})});
   });
-  fetch('/admin/designs', {credentials: 'same-origin'}).then(async response => {
+  fetch('/internal/designs', {credentials: 'same-origin'}).then(async response => {
     if (!response.ok) throw new Error('Designs could not be loaded. Reload and sign in again.');
     catalog = await response.json();
-    try { const photos = await fetch('/admin/photos', {credentials: 'same-origin'}); if (photos.ok) library = await photos.json(); } catch { /* no library */ }
+    try { const photos = await fetch('/internal/photos', {credentials: 'same-origin'}); if (photos.ok) library = await photos.json(); } catch { /* no library */ }
     $('#design-display').replaceChildren(...catalog.displays.map(d => { const o = document.createElement('option'); o.value = d.id; o.textContent = d.label; return o; }));
     catalog.devices.forEach(d => { const option = element('option', '', d.name + (d.overridden ? ' · own design' : ' · default')); option.value = d.identifier; $('#design-target').append(option); });
     themeOptions();themeGallery();

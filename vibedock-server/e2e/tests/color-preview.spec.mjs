@@ -1,6 +1,6 @@
 import {test,expect,editor} from './fixtures.mjs';
 test('live color comparison exposes compact palette counts, all resolutions and lossless web output',async({page,app})=>{
-  await editor(page,app);await page.goto(app.baseURL+'/admin/color-preview?source=reference0');
+  await editor(page,app);await page.goto(app.baseURL+'/color-preview.html?source=reference0');
   const cards=page.locator('#color-preview-grid article'),status=page.locator('#color-preview-status');
   await expect(page.locator('#color-size')).toHaveCount(0);await expect(cards).toHaveCount(45);await expect(status).toContainText('45 themes');
   const lcd=page.locator('[data-theme="handheld"]');await expect(lcd.locator('.color-palette')).toHaveText('4 ↓');await expect(lcd).toContainText('2 bit');await expect(lcd).toContainText('14,410');
@@ -12,8 +12,8 @@ test('live color comparison exposes compact palette counts, all resolutions and 
   await expect(page.getByRole('button',{name:'32 colors',exact:true})).toBeDisabled();await expect(lcd).toContainText('0.00% pixels changed');
   await page.locator('#color-display').selectOption('vibedock-m1');await expect(status).toContainText('240×240');
   await page.setViewportSize({width:1440,height:1100});
-  const main=page.locator('main');await expect(main).toHaveCSS('max-width','1040px');
-  expect((await main.boundingBox()).width).toBeLessThanOrEqual(1040);
+  const main=page.locator('main');await expect(main).toHaveCSS('max-width','1280px');
+  expect((await main.boundingBox()).width).toBeLessThanOrEqual(1280);
   await page.setViewportSize({width:2100,height:1100});await expect(main).toHaveCSS('max-width','1700px');
   await expect(page.locator('.appbar-inner')).toHaveCSS('max-width','1700px');
   await expect(page.locator('.admin-nav')).toHaveCSS('max-width','1700px');

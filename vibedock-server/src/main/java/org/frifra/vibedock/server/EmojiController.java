@@ -16,11 +16,11 @@ class EmojiController {
             "🙂","😄","🤓","🥳","😴","🤯","👻","💀");
     private final Twemoji twemoji;
     EmojiController(Twemoji twemoji){this.twemoji=twemoji;}
-    @GetMapping(value="/admin/emoji.json",produces="application/json") @ResponseBody Map<String,Object> catalog(){
+    @GetMapping(value="/internal/emoji.json",produces="application/json") @ResponseBody Map<String,Object> catalog(){
         var quick=QUICK_PICKS.stream().map(twemoji::entry).flatMap(Optional::stream).toList();
         return Map.of("quick",quick,"all",twemoji.catalog());
     }
-    @GetMapping(value="/admin/twemoji/{file}.png",produces="image/png") ResponseEntity<byte[]> image(@PathVariable String file){
+    @GetMapping(value="/internal/twemoji/{file}.png",produces="image/png") ResponseEntity<byte[]> image(@PathVariable String file){
         return twemoji.png(file).map(png->ResponseEntity.ok().cacheControl(CacheControl.maxAge(Duration.ofDays(7)).cachePrivate()).body(png))
                 .orElseGet(()->ResponseEntity.notFound().build());
     }

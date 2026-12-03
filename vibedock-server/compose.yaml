@@ -12,6 +12,9 @@ services:
       additional_contexts:
         git: ../.git
         twemoji: ../third-party/twemoji
+        # The HTML design of the manual and its fonts (for the manual PDF), straight from the working tree.
+        htmlstyle: ../docs/manual/style-html
+        fonts: ../third-party/fonts
       # VIBEDOCK_MANUAL=skip builds without the manual PDF (quicker, for local tests).
       args:
         MANUAL: ${VIBEDOCK_MANUAL:-full}

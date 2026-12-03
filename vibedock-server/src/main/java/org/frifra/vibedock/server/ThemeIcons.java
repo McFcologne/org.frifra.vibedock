@@ -19,7 +19,7 @@ final class ThemeIcons {
             return m.icons().stream().map(icon->new Entry(m.id(),m.name(),icon.id(),icon.label(),icon.id().equals(m.defaultIcon()),url(m.id(),icon.id())));
         }).toList();
     }
-    private static String url(String theme,String icon){return "/admin/themes/"+theme+"/icons/"+icon+".png";}
+    private static String url(String theme,String icon){return "/internal/themes/"+theme+"/icons/"+icon+".png";}
     static boolean available(Design.Icon icon,Scheme scheme){return image(icon,scheme,Twemoji.SIZE).isPresent();}
     static Optional<BufferedImage> image(Design.Icon selection,Scheme scheme,int size){
         return image(selection,scheme,size,id->BuiltinThemes.ids().contains(id)?Optional.of(BuiltinThemes.get(id).contents()):Optional.empty());

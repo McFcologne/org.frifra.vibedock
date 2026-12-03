@@ -30,10 +30,10 @@ if (inventory && fs.existsSync(inventory)) {
 if (!java && !image) process.exit(0);
 const md = s => s.replace(/([\\`*_{}\[\]<>#|])/g, '\\$1');
 // Small type (8 pt) and loose line breaking: long package names must not run out of the page.
-const out = ['', '## Third-party components of this build', '', '```{=latex}', '\\begingroup\\footnotesize\\sloppy', '```', '',
+const out = ['', '## Third-party components of this build', '', '::: {.licenses}', '',
   `Generated during the build: ${java} Java libraries${image ? ` and ${image} components installed in the Docker image (Node.js tools, system packages, Java runtime, Twemoji)` : ''}, grouped by the license they declare. The license texts are under **Licenses & notices** in the administration.`, ''];
 for (const [license, components] of [...groups].sort((a, b) => b[1].size - a[1].size || a[0].localeCompare(b[0]))) {
   out.push(`**${md(license)}** (${components.size}): ${[...components].sort((a, b) => a.localeCompare(b)).map(md).join(', ')}`, '');
 }
-out.push('```{=latex}', '\\endgroup', '```', '');
+out.push(':::', '');
 process.stdout.write(out.join('\n'));

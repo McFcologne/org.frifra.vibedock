@@ -2,7 +2,7 @@
 
 Initial assessment: 13 October 2026, following the expanded server request. Implementation notes dated 14 October 2026 appear below. The handoff describes an ESP8266EX, 4 MB flash, a 240×240 ST7789 display, and firmware 1.0.47.
 
-This report preserves the evidence and historical findings from the investigation. Current source folders are `vibedock-server/` and `vibedock-client/` in this repository. The administration port is now **10001**; older port and output-folder references below describe earlier implementation stages. Use the [server guide](vibedock-server/README.md) and [client guide](vibedock-client/README.md) for current operation.
+This report preserves the evidence and historical findings from the investigation. Current source folders are `vibedock-server/` and `vibedock-client/` in this repository. The administration port is now **10001**; older port and output-folder references below describe earlier implementation stages. Use the [server guide](../../vibedock-server/README.md) and [client guide](../../vibedock-client/README.md) for current operation.
 
 ## Findings and project scope
 
@@ -165,7 +165,7 @@ The Spring Boot project is prepared. Persistent corporate SSO operation and phys
 
 ## Update: browser SSO and storage, 14 October 2026
 
-The Docker project includes the official Codex 0.162.1 and Claude Code 2.1.296 clients and a login script. Codex device-code login requires workspace permission; Claude uses `auth login --claudeai --sso`. Sign-in completes in the Mac browser. The service reads only its own client caches in Docker storage. Settings and credentials remain in a Docker-managed volume by default; an external host directory is optional. Current instructions are in [vibedock-server/README.md](vibedock-server/README.md).
+The Docker project includes the official Codex 0.162.1 and Claude Code 2.1.296 clients and a login script. Codex device-code login requires workspace permission; Claude uses `auth login --claudeai --sso`. Sign-in completes in the Mac browser. The service reads only its own client caches in Docker storage. Settings and credentials remain in a Docker-managed volume by default; an external host directory is optional. Current instructions are in [vibedock-server/README.md](../../vibedock-server/README.md).
 
 Persistence, token changes, and logout were tested with synthetic caches: 16 Java tests and three new HTTP checks passed at that stage. The installed pinned clients' CLI help confirmed their login options. Docker execution, real corporate SSO, and provider quota access were not tested. Automatic renewal by the custom service remained unimplemented; storage alone did not establish unattended operation. Original source and backup remained unchanged, with no hardware access.
 

@@ -1,4 +1,4 @@
-// Own firmware build on the firmware page: sends the chosen .bin files one by one to /admin/firmware/upload, which
+// Own firmware build on the firmware page: sends the chosen .bin files one by one to /internal/firmware/upload, which
 // reads version and board from each file, and reloads the page when the build is complete.
 (() => {
   const card = document.querySelector('[data-own-firmware]');
@@ -13,7 +13,7 @@
     try {
       for (const file of files.files) {
         say(`Uploading ${file.name} …`);
-        const response = await fetch('/admin/firmware/upload?board=' + encodeURIComponent(card.dataset.board), {
+        const response = await fetch('/internal/firmware/upload?board=' + encodeURIComponent(card.dataset.board), {
           method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/octet-stream', ...csrf }, body: file });
         const answer = await response.json().catch(() => ({ error: 'HTTP ' + response.status }));
         if (!response.ok) throw new Error(`${file.name}: ${answer.error || 'HTTP ' + response.status}`);

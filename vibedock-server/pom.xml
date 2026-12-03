@@ -16,7 +16,15 @@
     <dependency><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-webmvc-test</artifactId><scope>test</scope></dependency>
     <dependency><groupId>com.networknt</groupId><artifactId>json-schema-validator</artifactId><version>3.0.8</version><scope>test</scope></dependency>
   </dependencies>
-  <build><finalName>vibedock-server</finalName><plugins><plugin><groupId>org.springframework.boot</groupId><artifactId>spring-boot-maven-plugin</artifactId><executions><execution><goals><goal>build-info</goal></goals>
+  <build><finalName>vibedock-server</finalName><plugins>
+    <!-- The documents the README page shows (and the pictures they use) go into the jar, so that the page also works outside the
+         Docker image; the image's own copy from Git takes precedence. Files that are not there (Docker build context) are skipped. -->
+    <plugin><groupId>org.apache.maven.plugins</groupId><artifactId>maven-resources-plugin</artifactId>
+      <executions><execution><id>copy-readme</id><phase>process-resources</phase><goals><goal>copy-resources</goal></goals>
+        <configuration><outputDirectory>${project.build.outputDirectory}/readme</outputDirectory>
+          <resources><resource><directory>${project.basedir}/..</directory><includes><include>README.md</include><include>AGENTS.md</include><include>CHANGELOG.md</include><include>docs/development/*.md</include><include>SECURITY.md</include><include>LICENSE</include><include>NOTICE</include><include>vibedock-server/README.md</include><include>docs/reference/*.md</include><include>vibedock-server/DEPENDENCIES.md</include><include>vibedock-client/README.md</include><include>vibedock-client/FLASHING.md</include><include>vibedock-client/TLS.md</include><include>vibedock-client/DEPENDENCIES.md</include><include>docs/logo.svg</include><include>docs/*.md</include><include>docs/design/**/*.md</include><include>docs/design/**/*.png</include><include>docs/manual/MANUAL.md</include><include>docs/manual/*.png</include><include>docs/manual/images/*.png</include></includes></resource></resources>
+        </configuration></execution></executions></plugin>
+    <plugin><groupId>org.springframework.boot</groupId><artifactId>spring-boot-maven-plugin</artifactId><executions><execution><goals><goal>build-info</goal></goals>
       <configuration><additionalProperties><git.describe>${git.commit.id.describe}</git.describe></additionalProperties></configuration></execution></executions></plugin>
     <!-- Builds from a Git checkout (IDE, mvn) also know their tag; the Docker build gets it as VIBEDOCK_VERSION instead.
          The execution comes from spring-boot-starter-parent; JGit's match knows no [...] classes, hence "*". -->

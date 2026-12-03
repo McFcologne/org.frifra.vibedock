@@ -4,7 +4,7 @@
 (() => {
   const page = document.querySelector('[data-log-device]'); if (!page) return;
   try {
-    new EventSource('/admin/events').addEventListener('logs', event => { if (event.data === page.dataset.logDevice) location.reload(); });
+    new EventSource('/internal/events').addEventListener('logs', event => { if (event.data === page.dataset.logDevice) location.reload(); });
   } catch { /* reload by hand */ }
 
   // Per log: the switch shows the server's lines between the display's own, and the download includes them while on.

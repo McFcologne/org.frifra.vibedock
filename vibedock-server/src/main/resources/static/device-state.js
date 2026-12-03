@@ -65,6 +65,6 @@
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') refresh(); });
   window.addEventListener('pageshow', event => { if (event.persisted) refresh(); });
   // Changes the server pushes (a swipe on a touch display): refresh at once. The browser reconnects by itself.
-  try { new EventSource('/admin/events').addEventListener('devices', () => refresh()); } catch { /* timer only */ }
+  try { new EventSource('/internal/events').addEventListener('devices', () => refresh()); } catch { /* timer only */ }
   schedule();
 })();

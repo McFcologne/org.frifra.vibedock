@@ -13,10 +13,15 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.LoginUrlAuthenticationEntryPoint;
 import org.springframework.security.web.util.matcher.MediaTypeRequestMatcher;
+import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
+import org.springframework.security.web.csrf.CsrfFilter;
+import org.springframework.security.web.csrf.CsrfToken;
+import org.springframework.security.web.csrf.CsrfTokenRequestAttributeHandler;
 import org.springframework.security.web.util.matcher.OrRequestMatcher;
 import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
+import org.springframework.web.filter.OncePerRequestFilter;
 import java.util.Set;
 import java.io.IOException;
 
@@ -70,10 +75,10 @@ class WebSecurity {
                 }))
                 .authorizeHttpRequests(a -> a.requestMatchers("/api/v1/usage","/api/v1/clients/*/image","/api/v1/clients/*/preview.png","/api/v1/clients/*/firmware","/api/v1/clients/*/log","/web/*","/web/*/image.png","/web/*/icon.png","/web/*/state","/web/*/swipe").permitAll()
                 // Login page assets; the port guard still limits them to the administration port.
-                .requestMatchers("/login","/error","/app.css","/theme.js","/logo.svg","/favicon.ico","/apple-touch-icon.png").permitAll()
+                .requestMatchers("/login","/error","/app.css","/fonts/*","/theme.js","/i18n.js","/login-recovery.js","/logo.svg","/favicon.ico","/apple-touch-icon.png").permitAll()
                 .anyRequest().hasRole("ADMIN"))
                 .sessionManagement(s -> s.maximumSessions(-1).sessionRegistry(sessions).expiredUrl("/login?expired"))
-                .formLogin(f -> f.loginPage("/login").defaultSuccessUrl("/admin",true).permitAll())
+                .formLogin(f -> f.loginPage("/login").defaultSuccessUrl("/index.html",true).permitAll())
                 .rememberMe(r -> r.key(AdminRememberMe.KEY).rememberMeServices(remember))
                 .addFilterAfter(remember.renewalFilter(),org.springframework.security.web.authentication.rememberme.RememberMeAuthenticationFilter.class)
                 // Sign out by GET as well and without the CSRF token: opening /logout or a form from before a server
@@ -81,17 +86,20 @@ class WebSecurity {
                 .logout(l -> l.logoutRequestMatcher(new OrRequestMatcher(PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.GET,"/logout"),
                         PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.POST,"/logout"))).logoutSuccessUrl("/login?logout").permitAll())
                 // The display's log upload is authenticated by its key, like its image pull, and has no browser session.
-                .csrf(c -> c.ignoringRequestMatchers(PathPatternRequestMatcher.withDefaults().matcher("/logout"),
+                .csrf(c -> c.csrfTokenRepository(CookieCsrfTokenRepository.withHttpOnlyFalse())
+                        .csrfTokenRequestHandler(new CsrfTokenRequestAttributeHandler())
+                        .ignoringRequestMatchers(PathPatternRequestMatcher.withDefaults().matcher("/logout"),
                         PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.POST,"/api/v1/clients/*/log"),
                         // Web display pages: the secret in the path is the access, there is no session.
                         PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.POST,"/web/*/swipe")))
+                .addFilterAfter(new CsrfCookieFilter(),CsrfFilter.class)
                 .httpBasic(Customizer.withDefaults()).build();
     }
     /** Why a request failed CSRF, without values: cookie names and yes/no facts only, no tokens, ids or query strings. */
     static String csrfRejection(HttpServletRequest request,org.springframework.security.web.csrf.CsrfException denied){
         var names=new java.util.TreeSet<String>();
         if(request.getCookies()!=null)for(Cookie cookie:request.getCookies())names.add(cookie.getName());
-        boolean token=request.getHeader("X-CSRF-TOKEN")!=null||request.getParameter("_csrf")!=null;
+        boolean token=request.getHeader("X-XSRF-TOKEN")!=null||request.getParameter("_csrf")!=null; // header name since the move to CookieCsrfTokenRepository
         return "CSRF rejected "+request.getMethod()+" "+request.getRequestURI()+": "+denied.getClass().getSimpleName()
                 +", cookies "+names+", session known "+request.isRequestedSessionIdValid()+", token sent "+token
                 +", Sec-Fetch-Site "+request.getHeader("Sec-Fetch-Site")+", Origin "+(request.getHeader("Origin")!=null?"set":"none")
@@ -136,5 +144,14 @@ class WebSecurity {
         };
         FilterRegistrationBean<Filter> registration=new FilterRegistrationBean<>(guard);
         registration.setOrder(-200); return registration;
+    }
+    /** Makes sure the XSRF-TOKEN cookie is sent with every response so the pages can echo it. */
+    private static final class CsrfCookieFilter extends OncePerRequestFilter {
+        @Override protected void doFilterInternal(HttpServletRequest request,HttpServletResponse response,FilterChain chain)
+                throws ServletException,IOException {
+            CsrfToken token=(CsrfToken)request.getAttribute(CsrfToken.class.getName());
+            if(token!=null)token.getToken();
+            chain.doFilter(request,response);
+        }
     }
 }

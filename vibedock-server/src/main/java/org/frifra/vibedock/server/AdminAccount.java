@@ -55,6 +55,11 @@ class AdminAccount implements UserDetailsService {
     synchronized void change(String current,String next,String repeat) throws IOException {
         check(current);
         if(next==null||!next.equals(repeat))throw new IllegalArgumentException("The new passwords do not match.");
+        change(next);
+    }
+    /** The signed-in administrator sets a new password without repeating the old one. */
+    synchronized void change(String next) throws IOException {
+        if(next==null)throw new IllegalArgumentException("Enter a new password.");
         int bytes=next.getBytes(StandardCharsets.UTF_8).length;
         if(next.length()<8||bytes>72)throw new IllegalArgumentException("The new password needs at least 8 characters (at most 72 bytes).");
         String hash=BCRYPT.encode(next);if(loginTokens!=null)loginTokens.revokeAll();store.saveAdminPasswordHash(hash);own=hash;revokeSessions();
@@ -62,6 +67,9 @@ class AdminAccount implements UserDetailsService {
     /** Back to ADMIN_PASSWORD; only possible while it is set. */
     synchronized void reset(String current) throws IOException {
         check(current);
+        reset();
+    }
+    synchronized void reset() throws IOException {
         if(configured==null)throw new IllegalArgumentException("ADMIN_PASSWORD is not set, so the password cannot be reset to it.");
         if(loginTokens!=null)loginTokens.revokeAll();store.saveAdminPasswordHash(null);own=null;revokeSessions();
     }

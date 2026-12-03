@@ -2,12 +2,12 @@ import {test,expect,editor} from './fixtures.mjs';
 import {readFile} from 'node:fs/promises';
 
 async function open(page,app,id='midnight'){
-  await page.goto(app.baseURL+'/admin/themes/'+id+'/edit');
+  await page.goto(app.baseURL+'/theme-editor.html?theme='+encodeURIComponent(id));
   await expect(page.locator('#te-controls')).toBeEnabled();
   await page.locator('#te-details').evaluate(el=>el.open=true);
   await expect(page.locator('#te-status')).toHaveText('Current draft · device renderer');
 }
-async function installed(page,id){return page.evaluate(async id=>(await(await fetch('/admin/designs')).json()).schemes.find(s=>s.id===id),id);}
+async function installed(page,id){return page.evaluate(async id=>(await(await fetch('/internal/designs')).json()).schemes.find(s=>s.id===id),id);}
 
 test('customize opens a separate editor and an exported draft installs only after saving',async({page,app})=>{
   await editor(page,app);
@@ -54,9 +54,9 @@ test('a parallel edit cannot overwrite an already updated theme',async({page,app
   await open(page,app);await page.locator('#te-id').fill('browser.concurrent');await page.locator('#te-save').click();
   await expect(page.locator('#te-saved')).toContainText('v1.0.0 saved');
   const result=await page.evaluate(async()=>{
-    const state=await(await fetch('/admin/themes/browser.concurrent/editor')).json();
+    const state=await(await fetch('/internal/themes/browser.concurrent/editor')).json();
     state.draft.drawing.palette.background='#334455';
-    return (await fetch('/admin/theme-editor/save',{method:'POST',headers:{'Content-Type':'application/json',
+    return (await fetch('/internal/theme-editor/save',{method:'POST',headers:{'Content-Type':'application/json',
       [document.querySelector('meta[name="csrf-header"]').content]:document.querySelector('meta[name="csrf-token"]').content},body:JSON.stringify(state.draft)})).status;
   });expect(result).toBe(200);
   await page.locator('#te-color-background').fill('#aabbcc');await page.locator('#te-version').fill('2.0.0');await page.locator('#te-save').click();
@@ -78,13 +78,13 @@ test('returning from a saved theme refreshes the gallery without replacing a pen
   await editor(page,app);
   const other=await page.context().newPage();await open(other,app);await other.locator('#te-id').fill('browser.focus');
   let release,arrived;const gate=new Promise(resolve=>release=resolve),saving=new Promise(resolve=>arrived=resolve);
-  await page.route('**/admin/designs/default',async route=>{arrived();await gate;await route.continue();});
+  await page.route('**/internal/designs/default',async route=>{arrived();await gate;await route.continue();});
   try{
     await page.locator('#design-scheme').selectOption('ocean');await saving;
     await other.locator('#te-save').click();await expect(other.locator('#te-saved')).toContainText('v1.0.0 saved');
     await page.bringToFront();await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
     await expect(page.locator('[data-theme="browser.focus"]')).toBeVisible();await expect(page.locator('#design-scheme')).toHaveValue('ocean');
-    release();await expect.poll(async()=>page.evaluate(async()=>(await(await fetch('/admin/designs')).json()).defaults.scheme)).toBe('ocean');
+    release();await expect.poll(async()=>page.evaluate(async()=>(await(await fetch('/internal/designs')).json()).defaults.scheme)).toBe('ocean');
   }finally{release();await other.close();}
 });
 
@@ -168,9 +168,9 @@ test('SVG uniform color stays vector, resets source colors and survives save and
   await page.reload();await expect(page.locator('#te-controls')).toBeEnabled();
   await expect(color).toHaveValue('#1267ab');await expect(color).toBeDisabled();
   const stored=await page.evaluate(async()=>{
-    const state=await(await fetch('/admin/themes/browser.svg.color/editor')).json();
+    const state=await(await fetch('/internal/themes/browser.svg.color/editor')).json();
     const icon=state.draft.icons.find(i=>i.label==='outline.svg');
-    const data=await(await fetch('/admin/themes/browser.svg.color/editor-icons/'+icon.id)).json();
+    const data=await(await fetch('/internal/themes/browser.svg.color/editor-icons/'+icon.id)).json();
     return {file:icon.file,svg:atob(data.data),author:icon.author};
   });
   expect(stored.file.endsWith('.svg')).toBe(true);expect(stored.svg).toContain('#1267ab');expect(stored.author).toBe('Example artist');
@@ -185,7 +185,7 @@ test('window colors are editable and reset can recover invalid drafts and saved 
   await page.locator('#te-window-surface').fill('#ff00ff');await page.locator('#te-window-surface').dispatchEvent('input');
   await expect(page.locator('#te-status')).toHaveText('Current draft · device renderer');
   await page.locator('#te-save').click();await expect(page.locator('#te-saved')).toContainText('v1.0.0 saved');
-  const drawing=()=>page.evaluate(async()=>(await(await fetch('/admin/themes/browser.window.reset/editor')).json()).draft.drawing);
+  const drawing=()=>page.evaluate(async()=>(await(await fetch('/internal/themes/browser.window.reset/editor')).json()).draft.drawing);
   expect((await drawing()).window.surface).toBe('#ff00ff');
   await page.locator('#te-name').fill('');await page.locator('#te-window-surface').fill('#00ff00');await page.locator('#te-window-surface').dispatchEvent('input');
   await page.locator('#te-reset').click();await expect(page.locator('#te-name')).toHaveValue('My window');

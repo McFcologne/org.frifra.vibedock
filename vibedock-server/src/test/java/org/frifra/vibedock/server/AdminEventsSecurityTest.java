@@ -32,11 +32,11 @@ class AdminEventsSecurityTest {
     }
     private MockHttpSession signIn() throws Exception {
         return (MockHttpSession)mvc.perform(atAdmin(post("/login").with(csrf()).param("username","admin").param("password","synthetic-events-only")))
-                .andExpect(redirectedUrl("/admin")).andReturn().getRequest().getSession(false);
+                .andExpect(redirectedUrl("/index.html")).andReturn().getRequest().getSession(false);
     }
     @SuppressWarnings("unchecked") private SseEmitter emitter(){return ((List<SseEmitter>)ReflectionTestUtils.getField(events,"pages")).getLast();}
     private MvcResult open(MockHttpSession session) throws Exception {
-        var result=mvc.perform(atAdmin(get("/admin/events").session(session).accept("text/event-stream")))
+        var result=mvc.perform(atAdmin(get("/internal/events").session(session).accept("text/event-stream")))
                 .andExpect(request().asyncStarted()).andReturn();
         events.keepAlive();assertTrue(result.getResponse().isCommitted());return result;
     }
@@ -55,15 +55,15 @@ class AdminEventsSecurityTest {
         var session=signIn();var result=open(session);var page=emitter();
         sessions.getAllPrincipals().forEach(p->sessions.getAllSessions(p,false).forEach(org.springframework.security.core.session.SessionInformation::expireNow));
         page.complete();mvc.perform(asyncDispatch(result)).andExpect(status().isOk()).andExpect(header().doesNotExist("Location"));
-        mvc.perform(atAdmin(get("/admin/events").session(session))).andExpect(redirectedUrl("/login?expired"));
+        mvc.perform(atAdmin(get("/internal/events").session(session))).andExpect(redirectedUrl("/login?expired"));
     }
     @Test void newAndUnmarkedAsyncRequestsStillRequireAuthentication() throws Exception {
-        mvc.perform(atAdmin(get("/admin/events").accept("text/event-stream"))).andExpect(redirectedUrl("/login"));
-        mvc.perform(atAdmin(get("/admin/events").accept("application/json").with(r->{r.setDispatcherType(DispatcherType.ASYNC);return r;})))
+        mvc.perform(atAdmin(get("/internal/events").accept("text/event-stream"))).andExpect(redirectedUrl("/login"));
+        mvc.perform(atAdmin(get("/internal/events").accept("application/json").with(r->{r.setDispatcherType(DispatcherType.ASYNC);return r;})))
                 .andExpect(status().isUnauthorized());
-        mvc.perform(atAdmin(get("/admin/events").accept("application/json").requestAttr(AdminEvents.ACCEPTED,true)))
+        mvc.perform(atAdmin(get("/internal/events").accept("application/json").requestAttr(AdminEvents.ACCEPTED,true)))
                 .andExpect(status().isUnauthorized());
-        mvc.perform(atAdmin(get("/admin/server").accept("application/json").requestAttr(AdminEvents.ACCEPTED,true)
+        mvc.perform(atAdmin(get("/settings.html").accept("application/json").requestAttr(AdminEvents.ACCEPTED,true)
                 .with(r->{r.setDispatcherType(DispatcherType.ASYNC);return r;}))).andExpect(status().isUnauthorized());
         assertEquals(0,events.open());
     }

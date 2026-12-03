@@ -10,17 +10,36 @@ This guide is for developers and coding agents working on this monorepo. It desc
 | --- | --- |
 | `vibedock-server/` | Java 21 / Maven / Spring Boot server, Docker image, administration and provider integration |
 | `vibedock-client/` | Display firmware (VibeTV M1/ESP8266 and ESP32 boards, one PlatformIO environment per board), build scripts and shared IntelliJ build configuration |
-| `vibedock-server/CLIENT-PROTOCOL.md` | Pairing (server invites), image pull, image format and device authentication |
-| `vibedock-server/VALIDATION.md` | Existing validation evidence and outstanding checks |
-| `VibeDock-Feasibility-Codex-Claude.md` | Provider feasibility findings and sources |
+| `docs/reference/CLIENT-PROTOCOL.md` | Pairing (server invites), image pull, image format and device authentication |
+| `docs/reference/VALIDATION.md` | Existing validation evidence and outstanding checks |
+| `docs/reference/PROVIDERS.md` | Providers, limits and renewal behaviour |
+| `docs/reference/USAGE-API.md` | Usage API (`/api/v1/usage`), allowlists and schema |
+| `docs/design/` | Design notes; `VibeDock-Feasibility-Codex-Claude.md` holds the provider feasibility findings and sources |
 | `vibedock-client/FLASHING.md` | Manual full backup, flash verification and complete restore procedure |
-| `RELEASING.md` | Releases, Docker registries (ghcr.io, Docker Hub), secrets and the repository settings the workflows rely on |
+| `docs/development/` | `RELEASING.md` (releases, Docker registries, secrets, repository settings), `BUILD-AND-TEST.md` (build, tests, regression checks) |
 | `third-party/twemoji/` | Twemoji 17.0.3 SVGs for the server's emoji (CC BY 4.0, unmodified; origin, checksum and update steps in its README) |
 | `vibedock-client/TLS.md` | https on the displays: TLS 1.3 with Mbed TLS on the M1, memory and stack layout, pitfalls, diagnostics, host test |
 
 Keep project documentation in English. Never commit credentials, `.env`, login caches, runtime data, device backups or generated firmware. Do not print credentials in logs or terminal output. Preserve existing user changes.
 
 Build and test configurations must compile or test only. Do not flash firmware, restore a backup, upload a filesystem, or write to a physical display without explicit authorization for that action. Leave existing original firmware backups untouched. Original-firmware redistribution rights have not been established; do not commit or distribute manufacturer firmware or device backups. Every user must create and verify their own full device backup before flashing, and restore only a matching backup from that same device. Client approval activates image delivery; it is separate from firmware installation.
+
+The layout of the PDF manual (`docs/manual/style-html`: `manual.css`, `template.html`, `manual.lua`, and the fonts in
+`third-party/fonts`) is shared with PlcDock (`org.frifra.plcdock/docs/manual/style-html/`): page geometry, fonts, header
+and footer, headings, figure frames and the table of contents are the same in both. Only `theme.css` (colours),
+`manual.yaml` and `cover-art.html` differ. A change to the shared files belongs in the other repository as well. New
+fonts must be open source and are listed in `third-party/fonts/README.md`; the license inventory picks them up.
+
+The look of the administration (`vibedock-server/src/main/resources/static/app.css`, fonts in `static/fonts`) follows the
+same design language as PlcDock (`org.frifra.plcdock/src/main/resources/static/css/`): fonts, dark header band with the
+accent-to-highlight line, cards, status lamps, buttons, tabs. Only the accent colours and the product icon differ
+(VibeDock: violet and lime, PlcDock: blue and amber). Cross-check in both directions: after every change to the design of
+the administration, the manual's layout or the shared fonts in one project, check whether the same change is relevant for
+the other project, and make it there as well or say why not. The design language is described in `docs/DESIGN.md` (identical in both repositories).
+
+Structure of the repository and the README banner (`docs/banner.svg`, drawn by `docs/make-banner.py`): see "Repository structure and README" in `docs/DESIGN.md`, identical in both repositories. Documents go where that section says (releasing in `docs/development/`, design notes and the feasibility study in `docs/design/`); the README stays an entry page and the details belong in the manual. After a change of colors, motif, name or tagline run `python3 docs/make-banner.py` and commit the SVG; do the same in PlcDock.
+
+Documentation always matches the code. With every change of the implementation, reconcile the Javadoc and code comments, the user manual (`docs/manual/MANUAL.md`), the protocol and validation documents, the README files and every other reference to the changed behaviour, and rebuild the manual. A comment or document that no longer matches the code is a defect.
 
 Provider quota endpoints are internal interfaces, not guaranteed public APIs. Real corporate SSO access and automatic token renewal remain unproven. Do not invent authentication flows or bypass Entra policies. Devices receive images and their own device credentials, never provider tokens.
 
@@ -104,7 +123,7 @@ For Java debugging, create an **Application** configuration (or a Spring Boot co
 
 `ADMIN_USER`, `ADMIN_PASSWORD` and the other settings come from `.env` (see below); environment variables of the configuration take precedence. Do not save a password into a shared XML file. `POLLING_ENABLED=false` disables scheduled work for local development. Manual refresh and other UI write actions remain active. Use an empty local data directory and do not enable real devices for an isolated debugging session.
 
-The local application uses `./data` by default, administration at `http://127.0.0.1:10001/admin`, and the public listener on port 10002. Stop a Docker instance using the same ports before starting it. Local Java operation does not inherit Docker's `/data` or its installed login clients. Browser login requires the compatible `codex` and `claude` executables to be available to the Java process; use Docker for the packaged provider sign-in setup.
+The local application uses `./data` by default, administration at `http://127.0.0.1:10001/index.html`, and the public listener on port 10002. Stop a Docker instance using the same ports before starting it. Local Java operation does not inherit Docker's `/data` or its installed login clients. Browser login requires the compatible `codex` and `claude` executables to be available to the Java process; use Docker for the packaged provider sign-in setup.
 
 ## Start the server with Docker Compose
 
@@ -151,7 +170,7 @@ Default deployment:
 
 | Setting | Value |
 | --- | --- |
-| Administration | `http://127.0.0.1:10001/admin` on the Docker host |
+| Administration | `http://127.0.0.1:10001/index.html` on the Docker host |
 | Admin port mapping | `${ADMIN_PUBLISH_ADDRESS:-0.0.0.0}:10001:10001` (network-wide by default) |
 | Public API / device registration | Host port 10002 → container port 10002 |
 | Device's configured server address | `http://<Docker-host-LAN-IP>:10002` |
