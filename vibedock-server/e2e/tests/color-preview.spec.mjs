@@ -12,8 +12,8 @@ test('live color comparison exposes compact palette counts, all resolutions and 
   await expect(page.getByRole('button',{name:'32 colors',exact:true})).toBeDisabled();await expect(lcd).toContainText('0.00% pixels changed');
   await page.locator('#color-display').selectOption('vibedock-m1');await expect(status).toContainText('240×240');
   await page.setViewportSize({width:1440,height:1100});
-  const main=page.locator('main');await expect(main).toHaveCSS('max-width','1040px');
-  expect((await main.boundingBox()).width).toBeLessThanOrEqual(1040);
+  const main=page.locator('main');await expect(main).toHaveCSS('max-width','1280px');
+  expect((await main.boundingBox()).width).toBeLessThanOrEqual(1280);
   await page.setViewportSize({width:2100,height:1100});await expect(main).toHaveCSS('max-width','1700px');
   await expect(page.locator('.appbar-inner')).toHaveCSS('max-width','1700px');
   await expect(page.locator('.admin-nav')).toHaveCSS('max-width','1700px');

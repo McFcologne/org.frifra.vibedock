@@ -231,7 +231,7 @@ test('a photo still uploading when the editor switches to another display only j
 
 test('footer links to the generated license page and uses the packaged version',async ({page}) => {
   const footer=page.getByRole('contentinfo');await expect(footer).toContainText('VibeDock');await expect(footer).not.toContainText('development');
-  await expect(footer.getByRole('link',{name:'README',exact:true})).toHaveAttribute('href',/github\.com\/McFcologne\/org\.frifra\.vibedock#readme/);
+  await expect(footer.getByRole('link',{name:'README',exact:true})).toHaveAttribute('href','/readme.html');
   await footer.getByRole('link',{name:'Licenses & notices',exact:true}).click();
   await expect(page.getByRole('heading',{name:'Licenses & notices',exact:true})).toBeVisible();
   await expect(page.locator('.license-report')).toContainText('spring-boot');
@@ -677,7 +677,7 @@ test('a display log shows the server lines about it on demand, and key figures a
   await appendFile(path.join(app.dir,'logs','vibedock.log'),
     '2026-10-25T01:36:04.156Z  INFO 1 --- [exec-1] o.f.vibedock.server.DeviceApiController  : Image transfer vibedock-e2e-desk: delta, payload=198 bytes\n'+
     '2026-10-25T01:36:05.000Z  INFO 1 --- [exec-2] o.f.vibedock.server.DeviceApiController  : Image transfer vibedock-e2e-shelf: another display\n');
-  await page.goto(app.baseURL+'/internal/clients/vibedock-e2e-desk/logs');
+  await page.goto(app.baseURL+'/device-logs.html?device=vibedock-e2e-desk');
   const figures = page.locator('.log-figures tbody tr');
   await expect(figures).toHaveCount(2);
   await expect(figures.first().locator('td').nth(2)).toHaveText('23,500 (-500)');
