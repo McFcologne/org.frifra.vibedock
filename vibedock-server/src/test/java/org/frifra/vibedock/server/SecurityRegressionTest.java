@@ -102,13 +102,13 @@ class SecurityRegressionTest {
    assertEquals("123456",captured.get().path("code").asText());
    assertTrue(registry.authenticate(invitation.view().identifier(),captured.get().path("key").asText()));
    captured.set(null);
-   mvc.perform(post("/admin/clients/invite").with(httpBasic("admin","audit-original-password")).with(csrf())
+   mvc.perform(post("/internal/clients/invite").with(httpBasic("admin","audit-original-password")).with(csrf())
     .param("ip","127.0.0.1").param("code","123456").param("port",String.valueOf(observer.getAddress().getPort()))
-    .with(r->{r.setLocalPort(adminPort);return r;})).andExpect(redirectedUrl("/admin/devices"))
+    .with(r->{r.setLocalPort(adminPort);return r;})).andExpect(redirectedUrl("/devices.html"))
     .andExpect(flash().attributeExists("clientMessage")).andExpect(flash().attributeCount(1));
    assertNotNull(captured.get());
    assertTrue(registry.authenticate(invitation.view().identifier(),captured.get().path("key").asText()));
-   mvc.perform(get("/admin/devices").with(httpBasic("admin","audit-original-password")).with(r->{r.setLocalPort(adminPort);return r;}))
+   mvc.perform(get("/devices.html").with(httpBasic("admin","audit-original-password")).with(r->{r.setLocalPort(adminPort);return r;}))
     .andExpect(content().string(org.hamcrest.Matchers.containsString("HTTP pairing is unencrypted.")))
     .andExpect(content().string(org.hamcrest.Matchers.containsString("id=\"invite-code\"")));
    registry.remove(invitation.view().identifier());
@@ -117,39 +117,43 @@ class SecurityRegressionTest {
 
  private MockHttpSession signIn(String password) throws Exception {
   var result=mvc.perform(post("/login").param("username","admin").param("password",password).with(csrf())
-   .with(r->{r.setLocalPort(adminPort);return r;})).andExpect(redirectedUrl("/admin")).andReturn();
+   .with(r->{r.setLocalPort(adminPort);return r;})).andExpect(redirectedUrl("/index.html")).andReturn();
   var session=(MockHttpSession)result.getRequest().getSession(false);assertNotNull(session);return session;
  }
  private void rejected(MockHttpSession session) throws Exception {
-  mvc.perform(get("/admin/designs").session(session).with(r->{r.setLocalPort(adminPort);return r;})).andExpect(redirectedUrl("/login?expired"));
+  mvc.perform(get("/internal/designs").session(session).with(r->{r.setLocalPort(adminPort);return r;})).andExpect(redirectedUrl("/login?expired"));
   assertTrue(session.isInvalid());
  }
  @Test void passwordChangesAndResetsRevokeEveryExistingSession() throws Exception {
   var first=signIn("audit-original-password");var second=signIn("audit-original-password");
   try{
-   mvc.perform(post("/admin/password").session(first).with(csrf()).param("current","wrong")
+   mvc.perform(post("/internal/password").session(first).with(csrf()).param("current","wrong")
     .param("password","audit-new-password").param("repeat","audit-new-password").with(r->{r.setLocalPort(adminPort);return r;}))
     .andExpect(flash().attributeExists("passwordError"));
-   mvc.perform(get("/admin/designs").session(second).with(r->{r.setLocalPort(adminPort);return r;})).andExpect(status().isOk());
-   mvc.perform(post("/admin/password").session(first).with(csrf()).param("current","audit-original-password")
+   mvc.perform(get("/internal/designs").session(second).with(r->{r.setLocalPort(adminPort);return r;})).andExpect(status().isOk());
+   mvc.perform(post("/internal/password").session(first).with(csrf()).param("current","audit-original-password")
     .param("password","audit-new-password").param("repeat","audit-new-password").with(r->{r.setLocalPort(adminPort);return r;}))
     .andExpect(redirectedUrl("/login?expired"));
    rejected(first);rejected(second);
-   mvc.perform(get("/admin/designs").with(httpBasic("admin","audit-original-password")).with(r->{r.setLocalPort(adminPort);return r;})).andExpect(status().isUnauthorized());
+   mvc.perform(get("/internal/designs").with(httpBasic("admin","audit-original-password")).with(r->{r.setLocalPort(adminPort);return r;})).andExpect(status().isUnauthorized());
    var third=signIn("audit-new-password");var fourth=signIn("audit-new-password");
-   mvc.perform(post("/admin/password").session(third).with(csrf()).param("current","audit-new-password").param("reset","1")
+   mvc.perform(post("/internal/password").session(third).with(csrf()).param("current","audit-new-password").param("reset","1")
     .with(r->{r.setLocalPort(adminPort);return r;})).andExpect(redirectedUrl("/login?expired"));
    rejected(third);rejected(fourth);signIn("audit-original-password");
   }finally{if(admin.overridden())admin.reset("audit-new-password");}
  }
 
  @Test void administrationMutationsStillRequireAuthenticationAndCsrf() throws Exception {
-  for(String endpoint:List.of("/admin/settings","/admin/sources/add","/admin/firmware/setup","/admin/designs/default")){
+  for(String endpoint:List.of("/internal/settings","/internal/sources/add","/internal/firmware/setup","/internal/designs/default")){
    mvc.perform(post(endpoint).with(r->{r.setLocalPort(adminPort);return r;})).andExpect(status().isForbidden());
    mvc.perform(post(endpoint).with(httpBasic("admin","audit-original-password")).with(r->{r.setLocalPort(adminPort);return r;})).andExpect(status().isForbidden());
   }
-  mvc.perform(get("/admin/designs").with(r->{r.setLocalPort(adminPort);return r;})).andExpect(status().isUnauthorized());
-  mvc.perform(get("/admin/designs").with(httpBasic("admin","audit-original-password")).with(r->{r.setLocalPort(port);return r;})).andExpect(status().isNotFound());
+  mvc.perform(get("/internal/designs").with(r->{r.setLocalPort(adminPort);return r;})).andExpect(status().isUnauthorized());
+  mvc.perform(get("/internal/designs").with(httpBasic("admin","audit-original-password")).with(r->{r.setLocalPort(port);return r;})).andExpect(status().isNotFound());
+ }
+ @Test void retiredAdminRouteIsNotAnAdministrationAlias() throws Exception {
+  mvc.perform(get("/admin").with(httpBasic("admin","audit-original-password")).with(r->{r.setLocalPort(adminPort);return r;}))
+   .andExpect(status().isNotFound());
  }
  @Test void aSignInFormWithoutAValidSessionLeadsBackToTheSignInPage() throws Exception {
   mvc.perform(post("/login").param("username","admin").param("password","x").with(r->{r.setLocalPort(adminPort);return r;}))

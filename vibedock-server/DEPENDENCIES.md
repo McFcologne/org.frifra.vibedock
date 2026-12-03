@@ -18,7 +18,7 @@ validation for encrypted credential fields remains enabled.
 No settings schema version, AES-GCM envelope, key derivation, credential field prefix, password hash or device
 protocol version is changed by this dependency upgrade. Existing migration/restart tests cover prior registry
 formats, credentials, exports and layouts. The appearance feature separately adds an optional `dark` field to
-`themes.json` and an opt-in device protocol header (see [client protocol](CLIENT-PROTOCOL.md)).
+`themes.json` and an opt-in device protocol header (see [client protocol](../docs/reference/CLIENT-PROTOCOL.md)).
 
 Before production rollout, keep a complete private backup of the data directory and the previous server image.
 Stop the server before restoring that matching data backup for a rollback; do not allow two versions to write
@@ -28,7 +28,7 @@ one data directory. No production data or running server is changed by the build
 
 Java 21 Maven verification passes **236 tests with zero failures/errors/skips** (measured again for 0.3.0 with the
 transfer changes), including the existing file-format and migration tests and the new UI persistence/header/callback
-checks. Detailed validation is recorded in [VALIDATION.md](VALIDATION.md). Provider sign-in with real accounts and the complete
+checks. Detailed validation is recorded in [VALIDATION.md](../docs/reference/VALIDATION.md). Provider sign-in with real accounts and the complete
 Docker image/manual build still require an integration run; Maven verification alone does not establish these.
 
 References: [Spring Boot migration guide](https://github.com/spring-projects/spring-boot/wiki/Spring-Boot-4.0-Migration-Guide),

@@ -1,9 +1,9 @@
 // Shows the project documents (README, AGENTS, protocol, ... as the Docker image carries them) inside the
-// administration: /admin/readme?doc=<path in the repository>, README.md by default. Pictures come from the image; links
+// administration: /readme.html?doc=<path in the repository>, README.md by default. Pictures come from the image; links
 // to other documents open in this page, links to anything else of the repository open on GitHub.
 (() => {
   const BASE = 'https://github.com/McFcologne/org.frifra.vibedock/blob/main/';
-  const FILES = '/admin/readme/files/';
+  const FILES = '/internal/readme/files/';
   const PLAIN = ['LICENSE', 'NOTICE'];
   const content = document.getElementById('readme-content');
   const requested = (new URLSearchParams(location.search).get('doc') || 'README.md').replace(/^\/+/, '');
@@ -19,11 +19,12 @@
     .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); })
     .then(async md => {
       if (PLAIN.includes(doc)) {
-        content.innerHTML = '<p><a href="/admin/readme">&larr; README</a></p><pre></pre>';
+        content.innerHTML = '<p><a href="/readme.html">&larr; README</a></p><pre></pre>';
         content.querySelector('pre').textContent = md;
         return;
       }
-      content.innerHTML = marked.parse(md);
+      // the banner of the repository page is left out: the header of the administration has the brand
+      content.innerHTML = marked.parse(md.replace(/<p align="center">\s*<img src="docs\/banner.svg"[^>]*>\s*<\/p>/, ''));
       content.querySelectorAll('img[src]').forEach(img => {
         const src = img.getAttribute('src');
         if (!/^(https?:|\/|data:)/.test(src)) img.setAttribute('src', FILES + resolve(src, doc));
@@ -44,14 +45,14 @@
         const path = resolve(file, doc);
         if (!file) return;
         if (known.get(path)) {
-          a.setAttribute('href', '/admin/readme?doc=' + encodeURIComponent(path).replace(/%2F/g, '/') + (anchor ? '#' + anchor : ''));
+          a.setAttribute('href', '/readme.html?doc=' + encodeURIComponent(path).replace(/%2F/g, '/') + (anchor ? '#' + anchor : ''));
         } else {
           a.setAttribute('href', BASE + path + (anchor ? '#' + anchor : ''));
           a.setAttribute('target', '_blank');
           a.setAttribute('rel', 'noopener noreferrer');
         }
       });
-      if (doc !== 'README.md') content.insertAdjacentHTML('afterbegin', '<p><a href="/admin/readme">&larr; README</a></p>');
+      if (doc !== 'README.md') content.insertAdjacentHTML('afterbegin', '<p><a href="/readme.html">&larr; README</a></p>');
       if (location.hash) document.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView();
     })
     .catch(err => { content.innerHTML = '<p class="notice error">The document could not be loaded: ' + err.message + '</p>'; });

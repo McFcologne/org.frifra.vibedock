@@ -6,7 +6,7 @@ const writeLine = line => { output.hidden = false; output.textContent += line + 
 let busy = false;
 // New logs (AdminEvents "logs"): the table of saved logs is fetched again and swapped in; the USB output stays.
 try {
-  new EventSource('/admin/events').addEventListener('logs', async () => {
+  new EventSource('/internal/events').addEventListener('logs', async () => {
     const table = document.querySelector('[data-log-targets]'); if (!table) return;
     const page = new DOMParser().parseFromString(await (await fetch(location.pathname, { credentials: 'same-origin' })).text(), 'text/html');
     const fresh = page.querySelector('[data-log-targets]'); if (fresh) table.replaceWith(document.importNode(fresh, true));
@@ -78,14 +78,14 @@ for (const requestButton of requestButtons) requestButton.addEventListener('clic
   for (const list of document.querySelectorAll('[data-request-states]')) if (list !== requestStates) list.hidden = true;
   requestButtons.forEach(b => b.disabled = true); clearTimeout(watching);
   try {
-    const response = await fetch('/admin/support/request-logs', { method: 'POST', credentials: 'same-origin', headers: { Accept: 'application/json', ...csrf } });
+    const response = await fetch('/internal/support/request-logs', { method: 'POST', credentials: 'same-origin', headers: { Accept: 'application/json', ...csrf } });
     if (!response.ok) throw new Error('HTTP ' + response.status);
     showStates(requestStates, await response.json());
     refreshTable().catch(() => {});
     const started = Date.now();
     const watch = async () => {
       try {
-        const rows = await (await fetch('/admin/support/log-requests', { credentials: 'same-origin', headers: { Accept: 'application/json' } })).json();
+        const rows = await (await fetch('/internal/support/log-requests', { credentials: 'same-origin', headers: { Accept: 'application/json' } })).json();
         showStates(requestStates, rows); await refreshTable();
         if (rows.some(r => r.state === 'PENDING' && r.reach !== 'UNREACHABLE') && Date.now() - started < 60000) watching = setTimeout(watch, 3000);
       } catch { /* the list stays as it is */ }
@@ -101,7 +101,7 @@ create.addEventListener('submit', async event => {
   event.preventDefault(); const button = create.querySelector('button'); button.disabled = true; createError.hidden = true;
   try {
     const body = new URLSearchParams(new FormData(create)); if (!create.elements.hideHosts.checked) body.set('hideHosts', 'false');
-    const response = await fetch('/admin/support/file', { method: 'POST', body, credentials: 'same-origin', headers: { Accept: 'application/json', ...csrf } });
+    const response = await fetch('/internal/support/file', { method: 'POST', body, credentials: 'same-origin', headers: { Accept: 'application/json', ...csrf } });
     const answer = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(answer.error || 'HTTP ' + response.status);
     const bytes = Uint8Array.from(atob(answer.data), c => c.charCodeAt(0));
@@ -145,7 +145,7 @@ opener.addEventListener('submit', async event => {
   event.preventDefault(); openError.hidden = true; contents.hidden = true; rawActions.hidden = true; raw = null; const button = opener.querySelector('button'); button.disabled = true;
   try {
     const file = opener.elements.file.files[0]; if (!file) throw new Error('Choose a support file');
-    const response = await fetch('/admin/support/open', { method: 'POST', credentials: 'same-origin',
+    const response = await fetch('/internal/support/open', { method: 'POST', credentials: 'same-origin',
       headers: { 'Content-Type': 'application/json', Accept: 'application/json', ...csrf }, body: JSON.stringify({ content: await file.text(), key: opener.elements.key.value }) });
     const data = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(data.error || 'HTTP ' + response.status);
@@ -188,7 +188,7 @@ if (serverLog) {
     if (!serverLog.open || document.hidden || refresh.disabled) return;
     refresh.disabled = true;status.textContent = 'Loading server log …';
     try {
-      const response = await fetch('/admin/server-log', {credentials: 'same-origin', cache: 'no-store', headers: {Accept: 'text/plain'}});
+      const response = await fetch('/internal/server-log', {credentials: 'same-origin', cache: 'no-store', headers: {Accept: 'text/plain'}});
       if (!response.ok || !response.headers.get('Content-Type')?.startsWith('text/plain'))
         throw new Error('Could not load the server log. Check your sign-in and the log file permissions.');
       const text = await response.text();

@@ -134,6 +134,18 @@ public class SettingsStore {
     public synchronized void savePolling(UsagePolling next) throws IOException {
         writePrivate(pollingFile(),json.writeValueAsBytes(next));polling=next;
     }
+    private Path influxFile(){return directory.resolve("influx.json");}
+    private volatile UsageMonitor.Config influx;
+    /** The InfluxDB target of the usage report; off until it is saved once. */
+    public UsageMonitor.Config influx() {
+        var known=influx;if(known!=null)return known;
+        try{known=Files.exists(influxFile())?json.readValue(influxFile().toFile(),UsageMonitor.Config.class):UsageMonitor.Config.DISABLED;}
+        catch(RuntimeException e){known=UsageMonitor.Config.DISABLED;}
+        return influx=known;
+    }
+    public synchronized void saveInflux(UsageMonitor.Config next) throws IOException {
+        writePrivate(influxFile(),json.writeValueAsBytes(next));influx=next;
+    }
     private Path retentionFile(){return directory.resolve("retention.json");}
     private volatile Retention retention;
     /** The retention of metrics and device logs; the default (90 days) until it is saved once. */
@@ -169,6 +181,40 @@ public class SettingsStore {
         for(String type:List.of("codex","claude"))
             if(!renamed.containsKey(type))current.first(type).ifPresent(a->renamed.put(type,a.id()));
         return renamed;
+    }
+    /**
+     * Repairs one specific interrupted upgrade shape: an older settings backup still contains every source named by
+     * the saved designs, while the live settings file contains only newly-created, unreferenced sources.  This is
+     * deliberately conservative: a backup is used only when it covers every missing reference and none of the live
+     * sources is referenced.  The current file is preserved before any recovery.
+     */
+    synchronized boolean recoverDroppedAccounts(Set<String> referenced) throws IOException {
+        if(referenced.isEmpty())return false;
+        var live=current.accounts().stream().map(Account::id).collect(java.util.stream.Collectors.toSet());
+        if(referenced.stream().allMatch(live::contains)||referenced.stream().anyMatch(live::contains))return false;
+        if(current.accounts().stream().anyMatch(a->!a.manual().token().isBlank()))return false;
+        try(var backups=Files.list(directory)){
+            for(Path backup:backups.filter(path->path.getFileName().toString().matches("settings\\.json\\..+\\.bak")).sorted(Comparator.reverseOrder()).toList()){
+                tools.jackson.databind.JsonNode root;
+                try{root=json.readTree(secrets.read(backup));}catch(Exception ignored){continue;}
+                if(!root.has("accounts"))continue;
+                Settings candidate;
+                try{candidate=json.treeToValue(root,Settings.class);validate(candidate);}catch(Exception ignored){continue;}
+                var ids=candidate.accounts().stream().map(Account::id).collect(java.util.stream.Collectors.toSet());
+                if(!ids.containsAll(referenced))continue;
+                Path preserved=directory.resolve("settings.json.before-source-recovery.bak");
+                if(!Files.exists(preserved))Files.copy(file,preserved);
+                Map<String,String> folders=new LinkedHashMap<>();
+                for(var node:root.path("accounts")){
+                    String id=node.path("id").asText(""),folder=node.path("folder").asText("");
+                    if(!id.isEmpty()&&!folder.isEmpty()&&!folder.equals("accounts/"+id))folders.put(id,folder);
+                }
+                legacyFolders=Map.copyOf(folders);
+                save(current.withAccounts(candidate.accounts()));
+                return true;
+            }
+        }
+        return false;
     }
     /** The settings with every source's credential: the manual token, otherwise the source's browser sign-in. */
     public Settings effective() {

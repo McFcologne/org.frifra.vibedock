@@ -14,7 +14,32 @@ class ApplicationInfo {
     private final BuildProperties build;
     private final Path manual,readme;
     ApplicationInfo(ObjectProvider<BuildProperties> build,@Value("${vibedock.manual-file}") String manual,@Value("${vibedock.readme-dir}") String readme){
-        this.build=build.getIfAvailable();this.manual=Path.of(manual);this.readme=Path.of(readme);
+        this.build=build.getIfAvailable();this.manual=Path.of(manual);
+        var dir=Path.of(readme);this.readme=Files.isRegularFile(dir.resolve("README.md"))?dir:bundledReadme().orElse(dir);
+    }
+    /**
+     * The documents the build put into the jar (pom.xml, copy-readme), unpacked into a temporary folder; the Docker image
+     * has its own copy from Git and uses that one. Empty if the jar carries none.
+     */
+    private static Optional<Path> bundledReadme(){
+        try{
+            var resolver=new org.springframework.core.io.support.PathMatchingResourcePatternResolver();
+            if(!resolver.getResource("classpath:readme/README.md").exists())return Optional.empty();
+            var tmp=Files.createTempDirectory("vibedock-readme");tmp.toFile().deleteOnExit();
+            for(var r:resolver.getResources("classpath*:readme/**")){
+                var url=r.getURL().toString();
+                var at=url.lastIndexOf("!/readme/");var skip=9;
+                if(at<0){at=url.lastIndexOf("/classes/readme/");skip=16;}
+                if(at<0||url.endsWith("/"))continue;
+                var rel=url.substring(at+skip);
+                if(rel.isEmpty()||!r.isReadable())continue;
+                var target=tmp.resolve(rel).normalize();
+                if(!target.startsWith(tmp)||Files.isDirectory(target))continue;
+                Files.createDirectories(target.getParent());
+                try(var in=r.getInputStream()){Files.copy(in,target,StandardCopyOption.REPLACE_EXISTING);}
+            }
+            return Files.isRegularFile(tmp.resolve("README.md"))?Optional.of(tmp):Optional.empty();
+        }catch(java.io.IOException e){return Optional.empty();}
     }
     @ModelAttribute("appVersion") public String getVersion(){return build==null?"development":version(build.getVersion(),build.get("git.describe"));}
     /**
@@ -38,8 +63,8 @@ class ApplicationInfo {
         if("none".equals(auth))parts.add("no sign-in");if(demo)parts.add("made-up usage");
         return parts.isEmpty()?null:"Test mode: "+String.join(", ",parts);
     }
-    /** The README and its pictures as the Docker image carries them; a local run has none and links GitHub. */
+    /** The README and its pictures: from the Docker image, else from the jar; only a build without the documents links GitHub. */
     Optional<Path> readmeDir(){return Files.isRegularFile(readme.resolve("README.md"))?Optional.of(readme):Optional.empty();}
-    @ModelAttribute("readmeUrl") public String getReadmeUrl(){return readmeDir().isPresent()?"/admin/readme":"https://github.com/McFcologne/org.frifra.vibedock#readme";}
+    @ModelAttribute("readmeUrl") public String getReadmeUrl(){return readmeDir().isPresent()?"/readme.html":"https://github.com/McFcologne/org.frifra.vibedock#readme";}
     @ModelAttribute("readmeLocal") public boolean getReadmeLocal(){return readmeDir().isPresent();}
 }

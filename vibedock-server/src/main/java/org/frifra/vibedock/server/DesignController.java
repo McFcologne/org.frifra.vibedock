@@ -24,8 +24,8 @@ class DesignController {
         this.registry=registry;this.designs=designs;this.usage=usage;this.poke=poke;
     }
 
-    @GetMapping("/admin/design") String editor(){return "design";}
-    @GetMapping("/admin/designs") @ResponseBody Catalog catalog(){
+    @GetMapping("/display.html") String editor(){return "design";}
+    @GetMapping("/internal/designs") @ResponseBody Catalog catalog(){
         return new Catalog(registry.defaultDesign(),registry.views().stream()
                 .map(v->new Target(v.identifier(),v.name(),v.ip(),v.overridden(),v.design(),v.serverFooter(),v.display().id(),v.board().previewCase(),v.web()!=null)).toList(),
                 usage.snapshot().providers().keySet().stream().map(id->new SourceOption(id,usage.snapshot().label(id))).toList(),
@@ -41,33 +41,33 @@ class DesignController {
         return List.copyOf(options.values());
     }
     record Availability(boolean enabled) {}
-    @PostMapping("/admin/themes/{id}") @ResponseBody List<SchemeOption> availability(@PathVariable String id,@RequestBody Availability input) throws IOException {
+    @PostMapping("/internal/themes/{id}") @ResponseBody List<SchemeOption> availability(@PathVariable String id,@RequestBody Availability input) throws IOException {
         themes.setEnabled(designs.themeSnapshot().catalog().find(id).orElseThrow(()->new IllegalArgumentException("Theme not found")),input.enabled());return schemeOptions();
     }
-    @GetMapping(value="/admin/themes/{id}/preview.png",produces="image/png") @ResponseBody org.springframework.http.ResponseEntity<byte[]> themePreview(@PathVariable String id) throws IOException {
+    @GetMapping(value="/internal/themes/{id}/preview.png",produces="image/png") @ResponseBody org.springframework.http.ResponseEntity<byte[]> themePreview(@PathVariable String id) throws IOException {
         return org.springframework.http.ResponseEntity.ok().cacheControl(org.springframework.http.CacheControl.noStore())
                 .body(designs.themePreview(designs.themeSnapshot().catalog().find(id).orElseThrow(()->new IllegalArgumentException("Theme not found"))));
     }
-    @GetMapping(value="/admin/themes/{theme}/icons/{icon}.png",produces="image/png")
+    @GetMapping(value="/internal/themes/{theme}/icons/{icon}.png",produces="image/png")
     org.springframework.http.ResponseEntity<byte[]> icon(@PathVariable String theme,@PathVariable String icon){
         var image=designs.themeSnapshot().contents(theme).flatMap(contents->ThemeIcons.image(contents,icon,Twemoji.PICKER_SIZE));
         return ThemeIcons.png(image).map(bytes->org.springframework.http.ResponseEntity.ok()
                 .cacheControl(org.springframework.http.CacheControl.noCache().cachePrivate()).eTag(ThemePackage.sha256(bytes)).body(bytes))
                 .orElseGet(()->org.springframework.http.ResponseEntity.notFound().build());
     }
-    @PostMapping("/admin/designs/default") @ResponseBody Design saveDefault(@RequestBody DesignService.Input input) throws IOException {
+    @PostMapping("/internal/designs/default") @ResponseBody Design saveDefault(@RequestBody DesignService.Input input) throws IOException {
         if(input.inherit())throw new IllegalArgumentException("The default design cannot inherit");
         registry.configureDesign(designs.resolve(input,registry.defaultDesign()));poke.pullNow(registry.followingDefault());
         return registry.defaultDesign();
     }
-    @PostMapping("/admin/designs/{identifier}") @ResponseBody Design saveDevice(@PathVariable String identifier,@RequestBody DesignService.Input input) throws IOException {
+    @PostMapping("/internal/designs/{identifier}") @ResponseBody Design saveDevice(@PathVariable String identifier,@RequestBody DesignService.Input input) throws IOException {
         var previous=registry.designFor(identifier);var next=input.inherit()?null:designs.resolve(input,previous);
         if(input.display()!=null)registry.setDisplay(identifier,input.display());
         registry.setDesign(identifier,next);
         poke.pullNow(List.of(registry.address(identifier)));return registry.designFor(identifier);
     }
     /** Same renderer, snapshot and effective settings as the device pull; nothing is saved. */
-    @PostMapping(value="/admin/design-preview.png",produces="image/png") @ResponseBody byte[] preview(
+    @PostMapping(value="/internal/design-preview.png",produces="image/png") @ResponseBody byte[] preview(
             @RequestParam(defaultValue="default") String target,@RequestParam(required=false) String battery,@RequestBody DesignService.Input input) throws IOException {
         var simulated=simulatedBattery(battery);
         boolean defaults=target.equals("default");var previous=defaults?registry.defaultDesign():registry.designFor(target);

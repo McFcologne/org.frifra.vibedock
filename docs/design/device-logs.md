@@ -16,8 +16,8 @@ attach to a public ticket.
 - Logs of a display that is not paired are kept under its identifier as well.
 - Removing a display removes its logs.
 - *Devices › Logs (n)* lists them, newest first, to view, download as text or delete.
-- Endpoints (administration port, signed in, CSRF): `POST /admin/clients/{id}/logs`, `GET /admin/clients/{id}/logs`,
-  `GET /admin/clients/{id}/logs/{name}.txt`, `POST /admin/clients/{id}/logs/{name}/delete`.
+- Endpoints (administration port, signed in, CSRF): `POST /internal/clients/{id}/logs`, `GET /internal/clients/{id}/logs`,
+  `GET /internal/clients/{id}/logs/{name}.txt`, `POST /internal/clients/{id}/logs/{name}/delete`.
 
 ## Step 2 – the display sends its log itself (implemented)
 
@@ -33,8 +33,8 @@ Needs firmware newer than 0.1.1; displays with older firmware keep the USB way. 
 
 ## Step 3 – encrypted support file (implemented)
 
-- *Devices › Troubleshooting* creates one file (`SupportFile`, endpoints `POST /admin/support/file` and
-  `POST /admin/support/open`) with the logs of the last 1–14 days:
+- *Devices › Troubleshooting* creates one file (`SupportFile`, endpoints `POST /internal/support/file` and
+  `POST /internal/support/open`) with the logs of the last 1–14 days:
   - summary: version, Java and platform, Docker, time zone, uptime, poll interval, number of IP rules, data
     sources and displays, test mode
   - data sources: type, name, paused, status and time of the last reading – no tokens, no account ids
@@ -88,10 +88,10 @@ Needs firmware newer than 0.1.1; displays with older firmware keep the USB way. 
 - The server (`DeviceMetrics`) keeps one sample per display every 5 minutes and with every new start, for the retention period (Settings, default 90 days), in
   `data/device-logs/<identifier>/metrics-YYYY-MM-DD.jsonl` (one file per UTC day; the earlier single `metrics.jsonl` is split on first use), one JSON line each. A sample carries the lowest free memory of all pulls
   since the sample before, so a dip between two samples is not lost. Unreadable lines are skipped; day files older than the
-  retention period are deleted. `/admin/clients/{id}/metrics?hours=…&back=n` pages back by whole windows.
-- *Devices › Logs › Metrics* (`/admin/clients/{id}/metrics?hours=6|24|72|168|720`, at most 30 days per window) draws memory, Wi-Fi and battery
+  retention period are deleted. `/internal/clients/{id}/metrics?hours=…&back=n` pages back by whole windows.
+- *Devices › Logs › Metrics* (`/internal/clients/{id}/metrics?hours=6|24|72|168|720`, at most 30 days per window) draws memory, Wi-Fi and battery
   curves as inline SVG (`MetricsChart`, a dashed line per restart) and a table of the newest samples.
-  `GET /admin/metrics.xlsx` (`MetricsXlsx`, hand-written workbook, one sheet per display, real dates and numbers) and `GET /admin/metrics.csv` (`MetricsCsv`) export them (same parameters; the page offers both in an *Export* menu); the CSV has: comma, dot decimals, the unit in the column name, UTC and local
+  `GET /internal/metrics.xlsx` (`MetricsXlsx`, hand-written workbook, one sheet per display, real dates and numbers) and `GET /internal/metrics.csv` (`MetricsCsv`) export them (same parameters; the page offers both in an *Export* menu); the CSV has: comma, dot decimals, the unit in the column name, UTC and local
   time, firmware and reason of the start; filters `device`, `from`, `to`, `raw`. Text cells that could start a
   spreadsheet formula (`=`, `+`, `-`, `@`, tab, carriage return, also after leading white space) get a leading `'`.
 - The key figures of a log (`DeviceLogTimeline.figures`) count the samples of the log's period as well, and the support

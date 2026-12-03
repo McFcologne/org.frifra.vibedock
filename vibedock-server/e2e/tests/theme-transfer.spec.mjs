@@ -20,10 +20,10 @@ test('compressed theme exports can be copied, used and removed without restartin
   await page.locator('#theme-copy').click();const card=page.locator('[data-theme="browser.space"]');
   await expect(card).toBeVisible();await expect(card.getByRole('heading')).toHaveText('Browser Space');
   await card.locator('[data-theme-choose]').click();await expect(card.locator('[data-theme-remove]')).toBeDisabled();
-  await expect.poll(async()=>page.evaluate(async()=>(await(await fetch('/admin/designs')).json()).defaults.scheme)).toBe('browser.space');
+  await expect.poll(async()=>page.evaluate(async()=>(await(await fetch('/internal/designs')).json()).defaults.scheme)).toBe('browser.space');
   await page.reload();await expect(page.locator('#design-scheme')).toHaveValue('browser.space');
   await page.locator('#design-icon-mode').selectOption('theme-default');
-  await expect(page.locator('#design-theme-icon')).toHaveAttribute('src','/admin/themes/browser.space/icons/theme.png');
+  await expect(page.locator('#design-theme-icon')).toHaveAttribute('src','/internal/themes/browser.space/icons/theme.png');
   await page.locator('#design-scheme').selectOption('midnight');
   await expect(page.locator('[data-theme="browser.space"] [data-theme-remove]')).toBeEnabled();
   await page.locator('[data-theme="browser.space"] summary').click();
@@ -48,14 +48,14 @@ test('an import finishing during a pending design save does not replace that dra
   let releaseImport,releaseSave,importArrived,saveArrived;
   const importGate=new Promise(resolve=>releaseImport=resolve),saveGate=new Promise(resolve=>releaseSave=resolve);
   const importing=new Promise(resolve=>importArrived=resolve),saving=new Promise(resolve=>saveArrived=resolve);
-  await page.route(/\/admin\/themes\/import\?/,async route=>{importArrived();await importGate;await route.continue();});
-  await page.route('**/admin/designs/default',async route=>{saveArrived();await saveGate;await route.continue();});
+  await page.route(/\/internal\/themes\/import\?/,async route=>{importArrived();await importGate;await route.continue();});
+  await page.route('**/internal/designs/default',async route=>{saveArrived();await saveGate;await route.continue();});
   try{
     await page.locator('#theme-copy').click();await importing;
     await page.locator('#design-scheme').selectOption('ocean');await saving;
     releaseImport();await expect(page.locator('[data-theme="browser.pending"]')).toBeVisible();
     await expect(page.locator('#design-scheme')).toHaveValue('ocean');
-    releaseSave();await expect.poll(async()=>page.evaluate(async()=>(await(await fetch('/admin/designs')).json()).defaults.scheme)).toBe('ocean');
+    releaseSave();await expect.poll(async()=>page.evaluate(async()=>(await(await fetch('/internal/designs')).json()).defaults.scheme)).toBe('ocean');
   }finally{releaseImport();releaseSave();}
 });
 

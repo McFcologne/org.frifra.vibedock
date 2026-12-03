@@ -59,13 +59,13 @@ export const test = base.extend({
     await page.getByLabel('Username',{exact:true}).fill('admin');
     await page.getByLabel('Password',{exact:true}).fill(app.password);
     await page.getByRole('button',{name:'Sign in',exact:true}).click();
-    await expect(page).toHaveURL(app.baseURL+'/admin');
+    await expect(page).toHaveURL(app.baseURL+'/index.html');
     await use(page);
   }
 });
 export {expect};
 export async function editor(page,app) {
-  await page.goto(app.baseURL+'/admin/design');
+  await page.goto(app.baseURL+'/display.html');
   await expect(page.locator('#design-scheme')).toBeEnabled();
   await expect(page.locator('#preview-status')).toContainText('device renderer');
 }

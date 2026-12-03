@@ -190,7 +190,7 @@ After the write succeeds, verify the installed image with the same header parame
   0x000000 "$VIBEDOCK_FIRMWARE"
 ```
 
-Power-cycle the device after successful verification. Confirm the screen and permanently visible IP footer. If settings are missing, use the device's setup Wi-Fi and browser portal at `http://192.168.4.1` to enter the Wi-Fi credentials. The device then shows its IP and a pairing code; invite it in the server administration under **Devices** (`http://<host>:10001/admin`).
+Power-cycle the device after successful verification. Confirm the screen and permanently visible IP footer. If settings are missing, use the device's setup Wi-Fi and browser portal at `http://192.168.4.1` to enter the Wi-Fi credentials. The device then shows its IP and a pairing code; invite it in the server administration under **Devices** (`http://<host>:10001/index.html`).
 
 Do not use `erase_flash`, `--erase-all`, an `uploadfs` target, or a factory OTA route for this procedure. They are not required by these steps. Do not run a flash as an automatic IntelliJ pre-build task.
 

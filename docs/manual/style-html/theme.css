@@ -1,0 +1,22 @@
+/* VibeDock look of the HTML manual (docs/manual/style-html). One file per product: the colours, the fonts and the
+   dot raster of the cover. The layout itself is in manual.css and is the same for every product. */
+@font-face{font-family:"Space Grotesk";src:url(/fonts/SpaceGrotesk.woff2) format("woff2");font-weight:300 700;font-style:normal}
+@font-face{font-family:"Inter";src:url(/fonts/Inter.woff2) format("woff2");font-weight:100 900;font-style:normal}
+@font-face{font-family:"JetBrains Mono";src:url(/fonts/JetBrainsMono.woff2) format("woff2");font-weight:100 800;font-style:normal}
+:root{
+  --font-display:"Space Grotesk","DejaVu Sans",sans-serif;
+  --font-body:"Inter","DejaVu Sans",sans-serif;
+  --font-mono:"JetBrains Mono","DejaVu Sans Mono",monospace;
+  --ink:#0A0B14;        /* text, cover, code blocks */
+  --deep:#15174A;       /* chapter openers */
+  --muted:#5D5F73;
+  --line:#D9DAE3;
+  --soft:#F1F0FA;       /* inline code, notes */
+  --accent:#5B4BFF;     /* decoration, numbers on dark */
+  --accent-text:#4435D6;/* links and numbers on white (contrast 6+) */
+  --accent-light:#A59CFF;
+  --highlight:#C8FF4A;  /* the second colour: bars, markers */
+  --on-dark:#E6E6F5;
+  --on-dark-muted:#A9ABC8;
+  --dots:#8F8CFF;
+}

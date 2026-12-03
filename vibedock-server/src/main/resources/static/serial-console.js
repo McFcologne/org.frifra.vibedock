@@ -85,7 +85,7 @@ export async function showAndSaveLog(info, lines, writeLine) {
   for (const line of lines) writeLine('  ' + line);
   if (!lines.length) writeLine('  (empty)');
   if (!info?.identifier) return null;
-  const page = '/admin/clients/' + encodeURIComponent(info.identifier) + '/logs';
+  const page = '/internal/clients/' + encodeURIComponent(info.identifier) + '/logs';
   try {
     const response = await fetch(page, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', ...csrf },
       body: JSON.stringify({ firmware: info.version ?? null, board: info.board ?? null, lines }) });

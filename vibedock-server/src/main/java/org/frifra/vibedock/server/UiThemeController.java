@@ -10,7 +10,7 @@ class UiThemeController {
     private final ThemeSettings settings;
     private final ClientRegistry registry;private final DevicePoke poke;
     UiThemeController(ThemeSettings settings,ClientRegistry registry,DevicePoke poke){this.settings=settings;this.registry=registry;this.poke=poke;}
-    @PostMapping("/admin/ui-theme") @ResponseBody
+    @PostMapping("/internal/ui-theme") @ResponseBody
     void save(@RequestParam boolean dark) throws IOException {settings.setDark(dark);poke.appearance(registry.all(),dark);}
 
     @ControllerAdvice

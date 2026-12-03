@@ -32,7 +32,7 @@ class FirmwareController {
 
     /** A board for the page's selection: whether this installation has firmware for it. */
     record BoardOption(Board board,boolean available) {}
-    @GetMapping("/admin/firmware") String page(@RequestParam(defaultValue="") String board,Model model,HttpServletRequest request){
+    @GetMapping("/firmware.html") String page(@RequestParam(defaultValue="") String board,Model model,HttpServletRequest request){
         // The board chosen, else the first one with firmware (the VibeTV M1 in a complete image).
         var selected=Board.find(board).orElseGet(()->firmware.all().stream().findFirst().map(Firmware.Info::board).orElse(Board.M1));
         model.addAttribute("board",selected);
@@ -70,12 +70,12 @@ class FirmwareController {
         return "firmware";
     }
     /** Whether a check of the sources runs right now: the page waits for it and reloads when it is over. */
-    @GetMapping(value="/admin/firmware/sources/state",produces=MediaType.APPLICATION_JSON_VALUE) @ResponseBody
+    @GetMapping(value="/internal/firmware/sources/state",produces=MediaType.APPLICATION_JSON_VALUE) @ResponseBody
     Map<String,Object> sourcesState(){return Map.of("running",releases!=null&&releases.running());}
     /** Asks the firmware sources now, in the background; the page follows the check and shows the result by itself. */
-    @PostMapping("/admin/firmware/sources/check") String check(@RequestParam(defaultValue="") String board){
+    @PostMapping("/internal/firmware/sources/check") String check(@RequestParam(defaultValue="") String board){
         if(releases!=null&&releases.checkInBackground())log.info("Firmware sources are checked on request");
-        return "redirect:/admin/firmware"+(Board.find(board).isPresent()?"?board="+board:"");
+        return "redirect:/firmware.html"+(Board.find(board).isPresent()?"?board="+board:"");
     }
     /** The list of sources with one change applied; a mistake in the file stops every change. */
     private void changeSources(String board,java.util.function.Function<List<FirmwareSources.Source>,List<FirmwareSources.Source>> change,
@@ -87,9 +87,9 @@ class FirmwareController {
         }catch(IllegalArgumentException e){flash.addFlashAttribute("sourceError",e.getMessage());}
         catch(IOException e){log.warn("firmware-sources.yaml could not be written: {}",e.getMessage());flash.addFlashAttribute("sourceError","The list could not be saved");}
     }
-    private static String firmwareUrl(String board){return "redirect:/admin/firmware"+(Board.find(board).isPresent()?"?board="+board:"");}
+    private static String firmwareUrl(String board){return "redirect:/firmware.html"+(Board.find(board).isPresent()?"?board="+board:"");}
     /** Adds a source. It is for USB flashing only until the administrator trusts it, and says so on the page. */
-    @PostMapping("/admin/firmware/sources/add") String addSource(@RequestParam String repo,@RequestParam(defaultValue="") String tagPrefix,
+    @PostMapping("/internal/firmware/sources/add") String addSource(@RequestParam String repo,@RequestParam(defaultValue="") String tagPrefix,
             @RequestParam(defaultValue="") String label,@RequestParam(defaultValue="") String board,org.springframework.web.servlet.mvc.support.RedirectAttributes flash){
         changeSources(board,list->{
             String r=repo.trim().replaceFirst("^https://github\\.com/","").replaceAll("/+$","");
@@ -105,7 +105,7 @@ class FirmwareController {
         return firmwareUrl(board);
     }
     /** Removes a source (not the official one: that one is switched off instead). The downloaded files are pruned with the next check. */
-    @PostMapping("/admin/firmware/sources/{id}/remove") String removeSource(@PathVariable String id,@RequestParam(defaultValue="") String board,
+    @PostMapping("/internal/firmware/sources/{id}/remove") String removeSource(@PathVariable String id,@RequestParam(defaultValue="") String board,
             org.springframework.web.servlet.mvc.support.RedirectAttributes flash){
         changeSources(board,list->{
             if(id.equals(FirmwareSources.OFFICIAL.id()))throw new IllegalArgumentException("The official source cannot be removed, only switched off");
@@ -117,13 +117,13 @@ class FirmwareController {
         return firmwareUrl(board);
     }
     /** Switches a source on or off. */
-    @PostMapping("/admin/firmware/sources/{id}/enabled") String enableSource(@PathVariable String id,@RequestParam boolean on,@RequestParam(defaultValue="") String board,
+    @PostMapping("/internal/firmware/sources/{id}/enabled") String enableSource(@PathVariable String id,@RequestParam boolean on,@RequestParam(defaultValue="") String board,
             org.springframework.web.servlet.mvc.support.RedirectAttributes flash){
         changeSources(board,list->replace(list,id,x->new FirmwareSources.Source(x.id(),x.label(),x.repo(),x.tagPrefix(),x.trusted(),on,x.boards())),flash);
         return firmwareUrl(board);
     }
     /** Trusts a source (updates over Wi-Fi) only with the confirmation of the form, or takes the trust back. */
-    @PostMapping("/admin/firmware/sources/{id}/trusted") String trustSource(@PathVariable String id,@RequestParam boolean on,@RequestParam(defaultValue="") String confirm,
+    @PostMapping("/internal/firmware/sources/{id}/trusted") String trustSource(@PathVariable String id,@RequestParam boolean on,@RequestParam(defaultValue="") String confirm,
             @RequestParam(defaultValue="") String board,org.springframework.web.servlet.mvc.support.RedirectAttributes flash){
         changeSources(board,list->{
             if(on&&!"yes".equals(confirm))throw new IllegalArgumentException("Confirm that you trust this source");
@@ -138,23 +138,23 @@ class FirmwareController {
         return list.stream().map(x->x.id().equals(id)?change.apply(x):x).toList();
     }
     /** Holds a downloaded version for a board: "source|version" as the select sends it. */
-    @PostMapping("/admin/firmware/pin") String pin(@RequestParam String board,@RequestParam String version) throws IOException {
+    @PostMapping("/internal/firmware/pin") String pin(@RequestParam String board,@RequestParam String version) throws IOException {
         var target=Board.find(board).orElseThrow(()->new ResponseStatusException(HttpStatus.BAD_REQUEST));
         int bar=version.indexOf('|');
         if(releases==null||bar<1)throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
         try{releases.pin(target,version.substring(0,bar),version.substring(bar+1));}
         catch(IllegalArgumentException e){throw new ResponseStatusException(HttpStatus.BAD_REQUEST,e.getMessage());}
         log.info("Firmware {} of source {} held for {}",version.substring(bar+1),version.substring(0,bar),target.id());
-        return "redirect:/admin/firmware?board="+target.id();
+        return "redirect:/firmware.html?board="+target.id();
     }
     /** The newest version applies again. */
-    @PostMapping("/admin/firmware/unpin") String unpin(@RequestParam String board) throws IOException {
+    @PostMapping("/internal/firmware/unpin") String unpin(@RequestParam String board) throws IOException {
         var target=Board.find(board).orElseThrow(()->new ResponseStatusException(HttpStatus.BAD_REQUEST));
         if(releases!=null)releases.unpin(target);
-        return "redirect:/admin/firmware?board="+target.id();
+        return "redirect:/firmware.html?board="+target.id();
     }
     /** The form to ask for firmware of a new board. */
-    @GetMapping("/admin/firmware/request") String requestPage(Model model){
+    @GetMapping("/firmware-request.html") String requestPage(Model model){
         model.addAttribute("chips",new TreeSet<>(Manifest.CHIPS));
         model.addAttribute("webFlasher",firmware.esptool().isPresent());
         return "firmware-request";
@@ -162,7 +162,7 @@ class FirmwareController {
     /** The answers of the form; the photo (optional) as base64, reduced here again whatever the browser made of it. */
     record RequestForm(Map<String,String> answers,String photo) {}
     /** The package for the answers: request.json (see FirmwareRequest) and photo.jpg. */
-    @PostMapping(value="/admin/firmware/request",consumes=MediaType.APPLICATION_JSON_VALUE) ResponseEntity<?> request(
+    @PostMapping(value="/internal/firmware/request",consumes=MediaType.APPLICATION_JSON_VALUE) ResponseEntity<?> request(
             @RequestBody RequestForm body,@ModelAttribute("appVersion") String version) throws IOException {
         try{
             byte[] photo=null;
@@ -178,7 +178,7 @@ class FirmwareController {
                     .body(FirmwareRequest.pack(report,photo));
         }catch(IllegalArgumentException e){return ResponseEntity.badRequest().contentType(MediaType.APPLICATION_JSON).body(Map.of("error",e.getMessage()));}
     }
-    @GetMapping("/admin/firmware/{file:.+\\.bin}") ResponseEntity<byte[]> download(@PathVariable String file) throws IOException {
+    @GetMapping("/internal/firmware/{file:.+\\.bin}") ResponseEntity<byte[]> download(@PathVariable String file) throws IOException {
         var info=firmware.all().stream().filter(i->i.fileName().equals(file)).findFirst().orElseThrow(()->new ResponseStatusException(HttpStatus.NOT_FOUND));
         return ResponseEntity.ok().contentType(MediaType.APPLICATION_OCTET_STREAM).header(HttpHeaders.CACHE_CONTROL,"no-store")
                 .header(HttpHeaders.CONTENT_DISPOSITION,ContentDisposition.attachment().filename(info.fileName()).build().toString())
@@ -189,7 +189,7 @@ class FirmwareController {
      * ESP32 chips, also flash.bin (the USB image) from .pio/build/<board>/. It replaces the released firmware of the
      * board for USB and for updates over Wi-Fi (signed with this server's key) until it is removed.
      */
-    @PostMapping(value="/admin/firmware/upload",consumes=MediaType.APPLICATION_OCTET_STREAM_VALUE,produces=MediaType.APPLICATION_JSON_VALUE)
+    @PostMapping(value="/internal/firmware/upload",consumes=MediaType.APPLICATION_OCTET_STREAM_VALUE,produces=MediaType.APPLICATION_JSON_VALUE)
     ResponseEntity<Map<String,Object>> upload(@RequestParam String board,HttpServletRequest request) throws IOException {
         var target=Board.find(board).orElse(null);
         if(target==null)return ResponseEntity.badRequest().body(Map.of("error","Unknown board"));
@@ -204,12 +204,12 @@ class FirmwareController {
         }catch(IllegalArgumentException e){return ResponseEntity.badRequest().body(Map.of("error",e.getMessage()));}
     }
     /** Back to the released firmware of a board. */
-    @PostMapping("/admin/firmware/upload/remove") String removeUpload(@RequestParam String board) throws IOException {
+    @PostMapping("/internal/firmware/upload/remove") String removeUpload(@RequestParam String board) throws IOException {
         var target=Board.find(board).orElseThrow(()->new ResponseStatusException(HttpStatus.BAD_REQUEST));
         firmware.removeUpload(target);log.info("Own firmware of {} removed",target.id());
-        return "redirect:/admin/firmware?board="+target.id();
+        return "redirect:/firmware.html?board="+target.id();
     }
-    @GetMapping(value="/admin/firmware/esptool.js",produces="text/javascript") ResponseEntity<byte[]> esptool() throws IOException {
+    @GetMapping(value="/internal/firmware/esptool.js",produces="text/javascript") ResponseEntity<byte[]> esptool() throws IOException {
         var path=firmware.esptool().orElseThrow(()->new ResponseStatusException(HttpStatus.NOT_FOUND));
         return ResponseEntity.ok().header(HttpHeaders.CACHE_CONTROL,"max-age=3600").body(Files.readAllBytes(path));
     }
@@ -220,7 +220,7 @@ class FirmwareController {
      * Pairs the device the browser has just flashed; the page sends the result over USB together with the Wi-Fi.
      * Addresses on this machine itself (localhost, as Web Serial needs it without https) are of no use to a device.
      */
-    @PostMapping(value="/admin/firmware/setup",produces=MediaType.APPLICATION_JSON_VALUE) ResponseEntity<Map<String,Object>> setUp(
+    @PostMapping(value="/internal/firmware/setup",produces=MediaType.APPLICATION_JSON_VALUE) ResponseEntity<Map<String,Object>> setUp(
             @RequestBody SetupRequest body,HttpServletRequest request) {
         List<String> servers=new ArrayList<>(addresses.announced(request));
         servers.removeIf(url->{String host=java.net.URI.create(url).getHost();
@@ -236,7 +236,7 @@ class FirmwareController {
         catch(Exception e){log.warn("USB setup of {} failed: {}",body.identifier(),e.toString());return ResponseEntity.internalServerError().body(Map.of("error","Setup failed"));}
     }
     /** Whether the device set up over USB has pulled its first image yet. */
-    @GetMapping(value="/admin/firmware/setup/{identifier}",produces=MediaType.APPLICATION_JSON_VALUE) @ResponseBody Map<String,Object> setupState(@PathVariable String identifier){
+    @GetMapping(value="/internal/firmware/setup/{identifier}",produces=MediaType.APPLICATION_JSON_VALUE) @ResponseBody Map<String,Object> setupState(@PathVariable String identifier){
         ClientRegistry.View view;
         try{view=registry.get(identifier);}catch(IllegalArgumentException e){throw new ResponseStatusException(HttpStatus.NOT_FOUND);}
         return Map.of("status",view.status(),"ip",view.lastPullAt()==null?"":view.ip(),"name",view.name());

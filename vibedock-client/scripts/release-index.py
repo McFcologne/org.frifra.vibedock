@@ -10,7 +10,7 @@ board the three files with SHA-256 and size. The hashes are checked against the 
 release."""
 import hashlib, json, os, re, shutil, sys
 
-PROTOCOL = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "vibedock-server", "CLIENT-PROTOCOL.md")
+PROTOCOL = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "docs", "reference", "CLIENT-PROTOCOL.md")
 SCHEMA = 1
 
 

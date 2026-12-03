@@ -8,7 +8,7 @@
   async function tick() {
     if (!pending() || rounds++ > 60) return;
     try {
-      const response = await fetch('/admin/sources/state.json', { credentials: 'same-origin', headers: { Accept: 'application/json' } });
+      const response = await fetch('/internal/sources/state.json', { credentials: 'same-origin', headers: { Accept: 'application/json' } });
       if (response.ok) {
         const states = await response.json();
         for (const badge of badges) {

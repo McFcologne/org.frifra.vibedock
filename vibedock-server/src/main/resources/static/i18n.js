@@ -4,7 +4,7 @@ const DE = {
   // Chrome
   'Administration': 'Administration', 'Overview': 'Übersicht', 'Devices': 'Geräte', 'Display': 'Display', 'Data sources': 'Datenquellen', 'Settings': 'Einstellungen',
   '☾ Dark': '☾ Dunkel', '☀ Light': '☀ Hell', 'Sign out': 'Abmelden', 'Settings saved.': 'Einstellungen gespeichert.', 'development': 'Entwicklung',
-  'README': 'README', 'Manual (PDF)': 'Handbuch (PDF)', 'Licenses & notices': 'Lizenzen & Hinweise', 'Project information': 'Projektinformationen', 'Switch language': 'Sprache wechseln',
+  'README': 'README', 'Manual (PDF)': 'Handbuch (PDF)', 'Manual': 'Handbuch', 'Licenses & notices': 'Lizenzen & Hinweise', 'Project information': 'Projektinformationen', 'Switch language': 'Sprache wechseln',
   // Overview
   'Usage, connections and your displays at a glance.': 'Nutzung, Verbindungen und deine Displays auf einen Blick.', 'Refresh': 'Aktualisieren', 'Default display': 'Standard-Display',
   'As shown on the VibeDock': 'So zeigt es der VibeDock', 'Edit design': 'Design bearbeiten', 'Manage devices →': 'Geräte verwalten →', 'No device paired yet.': 'Noch kein Gerät gekoppelt.',

@@ -2,12 +2,12 @@
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments :: head('Troubleshooting')}"></head>
 <body>
-<header th:replace="~{fragments :: appbar('devices')}"></header>
+<header th:replace="~{fragments :: appbar('troubleshooting')}"></header>
 <main>
 <div class="page-heading"><div><h2>Troubleshooting</h2><p>The display's log shows what it did since its last starts: Wi-Fi, pairing, server answers and why a
   connection failed. It holds no keys or passwords. What the lines mean:
   <a href="https://github.com/McFcologne/org.frifra.vibedock/blob/main/docs/manual/MANUAL.md#troubleshooting-a-display" target="_blank" rel="noopener noreferrer">Troubleshooting a display</a>.</p></div>
-  <div class="heading-actions"><a class="button secondary" th:href="@{/admin/devices}">← Devices</a></div></div>
+  <div class="heading-actions"><a class="button secondary" th:href="@{/devices.html}">← Devices</a></div></div>
 
 <section class="card" id="server-log">
   <details data-server-log>
@@ -15,14 +15,14 @@
     <p class="meta">Recent server activity and errors: up to 500 lines from the last 256 KiB. Opens at the latest entry. Scroll up to read without following new entries.</p>
     <div class="flash-row"><button type="button" class="secondary" data-server-log-refresh>Refresh server log</button>
       <label class="check"><input type="checkbox" data-server-log-live checked> Live updates (every 5 seconds)</label>
-      <a th:href="@{/admin/server-log}" target="_blank" rel="noopener">Open as text</a></div>
+      <a th:href="@{/internal/server-log}" target="_blank" rel="noopener">Open as text</a></div>
     <p class="meta" role="status" aria-live="polite" data-server-log-status></p>
     <pre class="flash-log" data-server-log-output style="white-space:pre-wrap;overflow-wrap:anywhere"></pre>
   </details>
 </section>
 
 <section class="card" id="usb-log" th:attr="data-boards=${boardLabels}">
-  <div class="card-head"><h3 class="grow">Display log over USB</h3></div>
+  <div class="card-head"><span class="icon"><svg th:replace="~{fragments :: icon('usb')}"></svg></span><h3 class="grow">Display log over USB</h3></div>
   <p>Connect the display by USB and close other programs that use its serial port. Works with every board and every display, paired or not;
     opening the port does not restart it. The log is kept on the server with the display's other logs.</p>
   <p class="notice error" data-usb-unsupported hidden>Reading over USB needs Chrome or Edge on a computer and the administration opened over
@@ -34,7 +34,7 @@
 </section>
 
 <section class="card">
-  <div class="card-head"><h3 class="grow">Paired displays</h3>
+  <div class="card-head"><span class="icon"><svg th:replace="~{fragments :: icon('monitor')}"></svg></span><h3 class="grow">Paired displays</h3>
     <button type="button" class="secondary" data-request-logs th:if="${#lists.contains(targets.![network], true)}"
             title="Every display that can sends its current log over its server connection">Read all over the network</button></div>
   <ul class="status-list" data-request-states hidden></ul>
@@ -56,14 +56,14 @@
         <th:block th:switch="${t.request.name()}">
           <span th:case="'PENDING'" class="meta"><br>Requested, waiting<th:block th:if="${t.reach != null and t.reach.name() == 'UNREACHABLE'}"> (not reachable now: sends it with its next pull)</th:block></span>
           <span th:case="'TIMED_OUT'" class="meta"><br>Request timed out</span></th:block></td>
-      <td data-label="Saved logs"><a th:href="@{/admin/clients/{id}/logs(id=${c.identifier})}" th:text="${t.logs}"></a></td>
-      <td><form th:if="${t.network}" th:action="@{/admin/clients/{id}/logs/request(id=${c.identifier})}" method="post">
+      <td data-label="Saved logs"><a th:href="@{/device-logs.html(device=${c.identifier})}" th:text="${t.logs}"></a></td>
+      <td><form th:if="${t.network}" th:action="@{/internal/clients/{id}/logs/request(id=${c.identifier})}" method="post">
           <button class="secondary" title="The display sends its log over its server connection">Read over the network</button></form>
         <span th:unless="${t.network}" class="meta" title="This firmware sends its log only over USB; update it to read it over the network">USB only</span></td></tr></tbody>
   </table>
 </section>
 <section class="card" id="support-file">
-  <div class="card-head"><h3 class="grow">Support file</h3></div>
+  <div class="card-head"><span class="icon"><svg th:replace="~{fragments :: icon('download')}"></svg></span><h3 class="grow">Support file</h3></div>
   <p>One file with what a problem needs: version and platform, the data sources (no sign-ins or keys), the displays, the server and
     access log of the chosen days and the saved display logs. Keys, tokens, links and e-mail addresses are removed. It is encrypted with
     a key that is shown once here: attach the file to the issue, and send the key separately, never in the issue.</p>
@@ -92,7 +92,7 @@
 </section>
 
 <section class="card" id="support-open">
-  <div class="card-head"><h3 class="grow">Open a support file</h3></div>
+  <div class="card-head"><span class="icon"><svg th:replace="~{fragments :: icon('file')}"></svg></span><h3 class="grow">Open a support file</h3></div>
   <p class="meta">For the analysis: the file is decrypted here and shown; nothing of it is stored on this server. <em>Raw</em> shows
     all of it as one JSON document to copy or download, e.g. for an analysis tool.</p>
   <form class="flash-row" data-support-open>

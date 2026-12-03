@@ -16,7 +16,7 @@ import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 
 /**
- * Pushes changes to open administration pages (GET /admin/events, server-sent events): "devices" when a display's
+ * Pushes changes to open administration pages (GET /internal/events, server-sent events): "devices" when a display's
  * design changed, e.g. by a swipe on its touch panel (device-state.js refreshes the cards at once instead of with its
  * next timer); "logs" with the display's identifier when a log of it was saved (log pages and Troubleshooting).
  * A page that was closed or reloaded is removed on its next event, at the latest with the keep-alive every 30 s;
@@ -29,10 +29,10 @@ class AdminEvents {
     /** Server-side marker: only this already-authorized GET's async completion can use the completion chain. */
     static boolean acceptedCompletion(HttpServletRequest request){
         return request.getDispatcherType()==DispatcherType.ASYNC&&"GET".equals(request.getMethod())
-                &&"/admin/events".equals(request.getRequestURI())&&Boolean.TRUE.equals(request.getAttribute(ACCEPTED));
+                &&"/internal/events".equals(request.getRequestURI())&&Boolean.TRUE.equals(request.getAttribute(ACCEPTED));
     }
     private final List<SseEmitter> pages=new CopyOnWriteArrayList<>();
-    @GetMapping(value="/admin/events",produces=MediaType.TEXT_EVENT_STREAM_VALUE) @ResponseBody SseEmitter subscribe(HttpServletRequest request){
+    @GetMapping(value="/internal/events",produces=MediaType.TEXT_EVENT_STREAM_VALUE) @ResponseBody SseEmitter subscribe(HttpServletRequest request){
         request.setAttribute(ACCEPTED,true);return subscribe();
     }
     SseEmitter subscribe(){

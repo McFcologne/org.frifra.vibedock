@@ -143,7 +143,7 @@ export function usbPairing(pair, { port = () => undefined, setPort = () => {}, b
     const button = pairForm.querySelector('[type=submit]'); button.disabled = true;
     try {
       say('Pairing on the server …');
-      const response = await fetch('/admin/firmware/setup', { method: 'POST', credentials: 'same-origin',
+      const response = await fetch('/internal/firmware/setup', { method: 'POST', credentials: 'same-origin',
         headers: { 'Content-Type': 'application/json', ...csrf }, body: JSON.stringify({ identifier: device.identifier, name: pairForm.elements.name.value, board: device.board || board(), omitTlsPin: pairForm.elements.omitTlsPin.checked }) });
       const result = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(result.error || 'Pairing failed: HTTP ' + response.status);
@@ -162,7 +162,7 @@ export function usbPairing(pair, { port = () => undefined, setPort = () => {}, b
       say(`Saved on the display. It restarts and connects to ${setup.ssid} …${warnings}`);
       for (let i = 0; i < 40; i++) {
         await sleep(3000);
-        const state = await fetch('/admin/firmware/setup/' + encodeURIComponent(device.identifier), { credentials: 'same-origin' }).then(r => r.json()).catch(() => null);
+        const state = await fetch('/internal/firmware/setup/' + encodeURIComponent(device.identifier), { credentials: 'same-origin' }).then(r => r.json()).catch(() => null);
         if (state?.status === 'Connected') { say(`${state.name} is paired and shows its image (${state.ip}).${warnings}`); onPaired(state); return; }
       }
       say('The display has not fetched its image yet. If the Wi-Fi password is wrong, it opens its setup Wi-Fi after the restart; it then appears under Devices once connected.', true);

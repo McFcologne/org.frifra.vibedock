@@ -4,7 +4,7 @@
 
 How the firmware connects to an https server address, why it is built this way on the VibeTV M1, and what was learned
 while making TLS 1.3 work on the ESP8266. The trust model (root from pairing, pin, full check) is described in
-[CLIENT-PROTOCOL.md](../vibedock-server/CLIENT-PROTOCOL.md); this page covers the TLS implementation.
+[CLIENT-PROTOCOL.md](../docs/reference/CLIENT-PROTOCOL.md); this page covers the TLS implementation.
 
 ## Status per board
 
@@ -32,8 +32,8 @@ can supply a root only, without a pin. Invalid certificates and hostname mismatc
 the root but omits the pin for that pairing, allowing the M1's full-check path to be tested. Re-pairing clears the
 old pin when none is supplied; USB **Only pair** keeps the installed firmware. Resolver results and TLS probe
 errors are available under **Devices → Troubleshooting → Server log**. See the
-[server-side lookup protocol](../vibedock-server/CLIENT-PROTOCOL.md#server-side-certificate-inspection) and
-[reverse-proxy configuration](../vibedock-server/README.md#https-pinning-behind-a-reverse-proxy).
+[server-side lookup protocol](../docs/reference/CLIENT-PROTOCOL.md#server-side-certificate-inspection) and
+[reverse-proxy configuration](../docs/manual/MANUAL.md#https-pinning-behind-a-reverse-proxy).
 
 ## Why Mbed TLS on the M1
 
@@ -144,7 +144,7 @@ instead of aborting.
   the firmware discarded every image after `HTTP 200`. Requests now go out as HTTP/1.0 with `Accept-Encoding:
   identity`, full image size comes from `X-VibeDock-Image-Format`; delta and update sizes come from `X-VibeDock-Length`.
   Delta responses additionally check the exact body length, terminator and payload checksum (see
-  [the image protocol](../vibedock-server/CLIENT-PROTOCOL.md#optional-delta-images-v1)).
+  [the image protocol](../docs/reference/CLIENT-PROTOCOL.md#optional-delta-images-v1)).
 - **Closed connections keep memory.** A regular close leaves the connection in TCP TIME_WAIT for two minutes with its
   lwIP memory; with a pull every 30 s about 800 bytes were missing, and every handshake after the first failed with
   `out of memory` in the certificate check. The client aborts the TCP connection after the TLS close notify instead.

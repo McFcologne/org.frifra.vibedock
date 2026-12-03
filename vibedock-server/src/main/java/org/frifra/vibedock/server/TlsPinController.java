@@ -12,7 +12,7 @@ class TlsPinController {
     record Status(boolean known,String fingerprint,String message,String route,String target,boolean cached,TlsTrust.CertificateInfo certificate) {
         Status(boolean known,String fingerprint,String message){this(known,fingerprint,message,null,null,false,null);}
     }
-    @GetMapping("/admin/tls-pin") ResponseEntity<Status> status(){
+    @GetMapping("/internal/tls-pin") ResponseEntity<Status> status(){
         long started=System.nanoTime();
         String external=addresses.external();Status status;
         if(!external.startsWith("https://"))status=new Status(false,null,"No external HTTPS address configured.");

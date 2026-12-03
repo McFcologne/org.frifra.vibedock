@@ -33,6 +33,7 @@ class Controllers {
         this.store=store; this.usage=usage; this.devices=devices;this.clients=clients;this.addresses=addresses;
         this.storage=storage;this.firmware=firmware;this.info=info;this.admin=admin;this.dataDir=dataDir;this.logDir=logDir;
     }
+    @org.springframework.beans.factory.annotation.Autowired private UsageMonitor monitor;
     @org.springframework.beans.factory.annotation.Autowired private DesignService designs;
     @org.springframework.beans.factory.annotation.Autowired(required=false) private BatteryLevels batteryLevels;
     @org.springframework.beans.factory.annotation.Autowired private ImageColorSettings imageColors;
@@ -40,30 +41,30 @@ class Controllers {
     @org.springframework.beans.factory.annotation.Value("${vibedock.admin-auth:password}") private String auth;
     @org.springframework.beans.factory.annotation.Value("${vibedock.demo-usage:false}") private boolean demo;
     /** Without sign-in (ADMIN_AUTH=none) the login page, e.g. a bookmark or after "Sign out", leads to the administration. */
-    @GetMapping("/login") String login() { return "none".equals(auth) ? "redirect:/admin" : "login"; }
+    @GetMapping("/login") String login() { return "none".equals(auth) ? "redirect:/index.html" : "login"; }
     /** The address of the administration port alone, e.g. a bookmark, opens the overview instead of a 404 page. */
-    @GetMapping({"/","/admin/"}) String root() { return "redirect:/admin"; }
+    @GetMapping("/") String root() { return "redirect:/index.html"; }
     /** Read only, authenticated bootstrap for writes from a page whose servlet session has expired. */
-    @GetMapping("/admin/csrf") @ResponseBody
+    @GetMapping("/internal/csrf") @ResponseBody
     Map<String,String> csrf(org.springframework.security.web.csrf.CsrfToken token){
         return Map.of("token",token.getToken(),"headerName",token.getHeaderName(),"parameterName",token.getParameterName());
     }
     @GetMapping("/api/v1/usage") @ResponseBody
     UsageService.Snapshot api() { return usage.snapshot(); }
     /** The user manual, opened in the browser's PDF viewer. */
-    @GetMapping("/admin/manual.pdf") ResponseEntity<Resource> manual(){
+    @GetMapping("/docs/manual/vibedock-manual.pdf") ResponseEntity<Resource> manual(){
         var file=info.manual().orElseThrow(()->new ResponseStatusException(HttpStatus.NOT_FOUND));
         return ResponseEntity.ok().contentType(MediaType.APPLICATION_PDF)
-                .header(HttpHeaders.CONTENT_DISPOSITION,"inline; filename=\"vibedock-manual-"+info.getVersion()+".pdf\"")
+                .header(HttpHeaders.CONTENT_DISPOSITION,"inline; filename=\"vibedock-manual-"+info.getVersion().replace("-dirty","-snapshot")+".pdf\"")
                 .body(new FileSystemResource(file));
     }
     /** The project README inside the administration (the Docker image carries it), like the manual's footer link. */
-    @GetMapping("/admin/readme") String readme(){
+    @GetMapping("/readme.html") String readme(){
         if(info.readmeDir().isEmpty())throw new ResponseStatusException(HttpStatus.NOT_FOUND);
         return "readme";
     }
     /** The documents and the pictures they show, below the README directory only. */
-    @GetMapping("/admin/readme/files/{*path}") ResponseEntity<Resource> readmeFile(@PathVariable String path){
+    @GetMapping("/internal/readme/files/{*path}") ResponseEntity<Resource> readmeFile(@PathVariable String path){
         var dir=info.readmeDir().orElseThrow(()->new ResponseStatusException(HttpStatus.NOT_FOUND)).toAbsolutePath().normalize();
         var file=dir.resolve(path.replaceFirst("^/+","")).normalize();
         if(!file.startsWith(dir)||!java.nio.file.Files.isRegularFile(file))throw new ResponseStatusException(HttpStatus.NOT_FOUND);
@@ -76,7 +77,7 @@ class Controllers {
     }
     @ModelAttribute("storageProblem") String storageProblem(){return storage.writeProblem();}
 
-    @GetMapping("/admin") String overview(Model model) {
+    @GetMapping("/index.html") String overview(Model model) {
         var snapshot=usage.snapshot();
         model.addAttribute("snapshot",snapshot);
         Map<String,String> figures=new LinkedHashMap<>();
@@ -132,7 +133,7 @@ class Controllers {
         Map<String,String> out=new LinkedHashMap<>();providers.forEach((id,p)->out.put(id,reason(id,p)));return out;
     }
     /** Current state of every source, for the pages to update their badges while a collection is pending. */
-    @GetMapping(value="/admin/sources/state.json",produces="application/json") @ResponseBody Map<String,Map<String,String>> sourceState(){
+    @GetMapping(value="/internal/sources/state.json",produces="application/json") @ResponseBody Map<String,Map<String,String>> sourceState(){
         Map<String,Map<String,String>> out=new LinkedHashMap<>();
         usage.snapshot().providers().forEach((id,p)->out.put(id,Map.of("status",p.status(),"badge",badge(p),"figures",figures(p),"reason",reason(id,p))));
         return out;
@@ -154,7 +155,7 @@ class Controllers {
         }
         return networks;
     }
-    @GetMapping("/admin/devices") String devices(Model model,HttpServletRequest request) {
+    @GetMapping("/devices.html") String devices(Model model,HttpServletRequest request) {
         model.addAttribute("clients",clients.views());
         var batteryOn=new HashSet<String>();var batteryText=new HashMap<String,String>();
         if(batteryLevels!=null)for(var view:clients.views())if(view.web()==null&&view.board().batteryPowerSaving()){
@@ -187,7 +188,7 @@ class Controllers {
     }
     /** A data source as the page shows it; the token itself never leaves the server. */
     record SourceView(String id,String type,String typeLabel,String label,boolean configured,String accountId,boolean suspended) {}
-    @GetMapping("/admin/sources") String sources(Model model,jakarta.servlet.http.HttpSession session) {
+    @GetMapping("/sources.html") String sources(Model model,jakarta.servlet.http.HttpSession session) {
         model.addAttribute("importEntries",SourceTransferController.pendingEntries(session,store));
         var effective=store.effective();
         model.addAttribute("sources",store.get().accounts().stream().map(a->new SourceView(a.id(),a.type(),SettingsStore.Account.typeLabel(a.type()),
@@ -202,32 +203,32 @@ class Controllers {
         return "sources";
     }
     /** Update interval of the sources: fixed or dynamic between the shortest and the longest interval. */
-    @PostMapping("/admin/sources/polling") String polling(@RequestParam(defaultValue="dynamic") String mode,@RequestParam int minMinutes,
+    @PostMapping("/internal/sources/polling") String polling(@RequestParam(defaultValue="dynamic") String mode,@RequestParam int minMinutes,
             @RequestParam int maxMinutes,RedirectAttributes flash) throws Exception {
         try{
             store.savePolling(new SettingsStore.UsagePolling(!"fixed".equals(mode),minMinutes,maxMinutes));usage.pollingChanged();
             flash.addFlashAttribute("pollingMessage","Saved. The sources keep their current interval within the new limits.");
         }catch(IllegalArgumentException e){flash.addFlashAttribute("pollingError",e.getMessage());}
-        return "redirect:/admin/sources#update-interval";
+        return "redirect:/sources.html#update-interval";
     }
-    @PostMapping("/admin/sources/add") String addSource(@RequestParam String type,@RequestParam String label,RedirectAttributes flash) throws Exception {
+    @PostMapping("/internal/sources/add") String addSource(@RequestParam String type,@RequestParam String label,RedirectAttributes flash) throws Exception {
         try{
             var old=store.get();
             var accounts=new ArrayList<>(old.accounts());accounts.add(SettingsStore.Account.create(type,label));
             store.save(old.withAccounts(accounts));usage.configurationChanged();
-            return "redirect:/admin/sources?saved";
-        }catch(IllegalArgumentException e){flash.addFlashAttribute("sourceCreateError",e.getMessage());return "redirect:/admin/sources";}
+            return "redirect:/sources.html?saved";
+        }catch(IllegalArgumentException e){flash.addFlashAttribute("sourceCreateError",e.getMessage());return "redirect:/sources.html";}
     }
     /** Renames a source (pen next to its name); answers the stored name. Its values stay. */
     record Order(List<String> ids) {}
     /** Order of the data sources after dragging one by its grip; the overview and the editor follow it. */
-    @PostMapping(value="/admin/sources/order",produces="application/json") @ResponseBody Map<String,Object> orderSources(@RequestBody Order order) throws Exception {
+    @PostMapping(value="/internal/sources/order",produces="application/json") @ResponseBody Map<String,Object> orderSources(@RequestBody Order order) throws Exception {
         var old=store.get();
         store.save(old.withAccounts(ClientRegistry.ordered(old.accounts(),order.ids(),SettingsStore.Account::id)));
         usage.suspensionChanged();  // keeps the readings and their time; only the order changed
         return Map.of("ids",store.get().accounts().stream().map(SettingsStore.Account::id).toList());
     }
-    @PostMapping(value="/admin/sources/{id}/rename",produces="application/json") @ResponseBody ResponseEntity<Map<String,String>> renameSource(
+    @PostMapping(value="/internal/sources/{id}/rename",produces="application/json") @ResponseBody ResponseEntity<Map<String,String>> renameSource(
             @PathVariable String id,@RequestParam String name) throws Exception {
         var old=store.get();
         if(old.account(id).isEmpty())return ResponseEntity.notFound().build();
@@ -238,22 +239,22 @@ class Controllers {
         return ResponseEntity.ok(Map.of("name",store.get().account(id).orElseThrow().label()));
     }
     /** Pauses or resumes a source: a paused one keeps its sign-in but is not polled; the display shows it as paused. */
-    @PostMapping("/admin/sources/{id}/suspend") String suspendSource(@PathVariable String id,@RequestParam boolean suspend,RedirectAttributes flash) throws Exception {
+    @PostMapping("/internal/sources/{id}/suspend") String suspendSource(@PathVariable String id,@RequestParam boolean suspend,RedirectAttributes flash) throws Exception {
         var old=store.get();
-        if(old.account(id).isEmpty()){flash.addFlashAttribute("error","The data source was already removed.");return "redirect:/admin/sources";}
+        if(old.account(id).isEmpty()){flash.addFlashAttribute("error","The data source was already removed.");return "redirect:/sources.html";}
         store.save(old.withAccounts(old.accounts().stream().map(a->a.id().equals(id)?a.withSuspended(suspend):a).toList()));
         usage.suspensionChanged();
-        return "redirect:/admin/sources#source-"+id;
+        return "redirect:/sources.html#source-"+id;
     }
     /** Removes the source and its stored sign-in; designs that show it display it as not configured. */
-    @PostMapping("/admin/sources/{id}/remove") String removeSource(@PathVariable String id,RedirectAttributes flash) throws Exception {
+    @PostMapping("/internal/sources/{id}/remove") String removeSource(@PathVariable String id,RedirectAttributes flash) throws Exception {
         var old=store.get();var account=old.account(id);
-        if(account.isEmpty()){flash.addFlashAttribute("error","The data source was already removed.");return "redirect:/admin/sources";}
+        if(account.isEmpty()){flash.addFlashAttribute("error","The data source was already removed.");return "redirect:/sources.html";}
         store.save(old.withAccounts(old.accounts().stream().filter(a->!a.id().equals(id)).toList()));
         store.forgetSignIn(account.get());usage.configurationChanged();
-        return "redirect:/admin/sources?saved";
+        return "redirect:/sources.html?saved";
     }
-    @GetMapping("/admin/server") String server(Model model,HttpServletRequest request) {
+    @GetMapping("/settings.html") String server(Model model,HttpServletRequest request) {
         model.addAttribute("imageColorRules",imageColors.get().rules());
         model.addAttribute("imageColorMapping",imageColors.get());
         var settings=store.get();
@@ -267,16 +268,36 @@ class Controllers {
         model.addAttribute("dataDir",dataDir);model.addAttribute("logDir",logDir);
         model.addAttribute("adminUser",admin.name());model.addAttribute("ownPassword",admin.overridden());
         model.addAttribute("retention",store.retention());model.addAttribute("retentionMin",SettingsStore.Retention.MIN_DAYS);model.addAttribute("retentionMax",SettingsStore.Retention.MAX_DAYS);
+        model.addAttribute("influx",monitor.config());model.addAttribute("influxDelivery",monitor.delivery());
         return "server";
     }
-    @PostMapping("/admin/server/retention") String retention(@RequestParam int metricsDays,@RequestParam int logDays,RedirectAttributes flash) throws Exception {
+    /** The usage report to InfluxDB; an empty token keeps the stored one. */
+    @PostMapping("/internal/server/influx") String influx(@RequestParam(defaultValue="false") boolean enabled,
+            @RequestParam String url,@RequestParam String org,@RequestParam String bucket,@RequestParam String token,
+            @RequestParam int heartbeatMinutes,RedirectAttributes flash) throws Exception {
+        try{
+            monitor.save(new UsageMonitor.Config(enabled,url,org,bucket,token,heartbeatMinutes));
+            flash.addFlashAttribute("influxMessage",enabled?"Saved. Every source is reported on a change and after the heartbeat.":"Saved. The report is off.");
+        }catch(IllegalArgumentException e){flash.addFlashAttribute("influxError",e.getMessage());}
+        return "redirect:/settings.html#influx";
+    }
+    /** Writes every source to InfluxDB now, to try the settings out. */
+    @PostMapping("/internal/server/influx/run") String influxRun(RedirectAttributes flash) {
+        monitor.runNow();
+        var result=monitor.delivery();
+        if(result==null)flash.addFlashAttribute("influxMessage","Nothing to report yet.");
+        else if(result.ok())flash.addFlashAttribute("influxMessage",result.points()+" point(s) written.");
+        else flash.addFlashAttribute("influxError",result.error());
+        return "redirect:/settings.html#influx";
+    }
+    @PostMapping("/internal/server/retention") String retention(@RequestParam int metricsDays,@RequestParam int logDays,RedirectAttributes flash) throws Exception {
         try{
             store.saveRetention(new SettingsStore.Retention(metricsDays,logDays));
             flash.addFlashAttribute("retentionMessage","Saved. Data older than this is removed with the next sample or log of a display.");
         }catch(IllegalArgumentException e){flash.addFlashAttribute("retentionError",e.getMessage());}
-        return "redirect:/admin/server#retention";
+        return "redirect:/settings.html#retention";
     }
-    @PostMapping("/admin/server/image-colors") String imageColors(@RequestParam(required=false) List<Integer> maxWidth,
+    @PostMapping("/internal/server/image-colors") String imageColors(@RequestParam(required=false) List<Integer> maxWidth,
             @RequestParam(required=false) List<Integer> maxHeight,@RequestParam(required=false) List<Integer> colors,
             @RequestParam(defaultValue="false") boolean adaptive,
             @RequestParam(defaultValue="false") boolean reset,RedirectAttributes flash) throws Exception {
@@ -292,14 +313,15 @@ class Controllers {
             }
             flash.addFlashAttribute("imageColorMessage","Saved. Compatible hardware displays use these rules on their next image pull.");
         }catch(IllegalArgumentException e){flash.addFlashAttribute("imageColorError",e.getMessage());}
-        return "redirect:/admin/server#image-colors";
+        return "redirect:/settings.html#image-colors";
     }
     /**
      * Saves the provider credentials (Data sources) or the API access and legacy devices (Server). Fields that the
      * submitting page does not contain keep their stored values.
      */
-    @PostMapping("/admin/settings") String save(@RequestParam Map<String,String> form,RedirectAttributes flash) throws Exception {
+    @PostMapping("/internal/settings") String save(@RequestParam Map<String,String> form,RedirectAttributes flash) throws Exception {
         String page="server".equals(form.get("page"))?"server":"sources";
+        String target="server".equals(page)?"/settings.html":"/sources.html";
         try {
             var old=store.get();
             List<String> ips=!form.containsKey("allowedIps")?old.allowedIps():form.get("allowedIps").lines().map(String::trim)
@@ -309,13 +331,13 @@ class Controllers {
             List<SettingsStore.Device> targets=form.containsKey("device0Url")?legacyDevices(form,old):old.devices();
             store.save(new SettingsStore.Settings(ips,accounts,targets));
             usage.configurationChanged();
-            return "redirect:/admin/"+page+"?saved";
+            return "redirect:"+target+"?saved";
         } catch (IllegalArgumentException e) {
-            flash.addFlashAttribute("error",e.getMessage());return "redirect:/admin/"+page;
+            flash.addFlashAttribute("error",e.getMessage());return "redirect:"+target;
         }
     }
     /** Sets the administration password (replaces ADMIN_PASSWORD) or, with reset, returns to ADMIN_PASSWORD. */
-    @PostMapping("/admin/password") String password(@RequestParam(required=false) String current,@RequestParam(defaultValue="") String password,
+    @PostMapping("/internal/password") String password(@RequestParam(required=false) String current,@RequestParam(defaultValue="") String password,
             @RequestParam(defaultValue="") String repeat,@RequestParam(required=false) String reset,RedirectAttributes flash) throws Exception {
         try{
             // The settings form sends only the new password (the administrator is signed in); a request that also
@@ -325,7 +347,7 @@ class Controllers {
             flash.addFlashAttribute("passwordMessage",reset!=null?"The password from ADMIN_PASSWORD applies again. Sign in with it.":"Password changed. Sign in with the new password.");
             return "redirect:/login?expired";
         }catch(IllegalArgumentException e){flash.addFlashAttribute("passwordError",e.getMessage());}
-        return "redirect:/admin/server#sign-in";
+        return "redirect:/settings.html#sign-in";
     }
     private static List<SettingsStore.Device> legacyDevices(Map<String,String> form,SettingsStore.Settings old){
         List<SettingsStore.Device> targets=new ArrayList<>();
@@ -344,5 +366,5 @@ class Controllers {
         if (form.containsKey(key+"Clear")) return "";
         String submitted=form.getOrDefault(key,"").trim(); return submitted.isEmpty()?previous:submitted;
     }
-    @PostMapping("/admin/refresh") String refresh() { usage.refresh();return "redirect:/admin"; }
+    @PostMapping("/internal/refresh") String refresh() { usage.refresh();return "redirect:/index.html"; }
 }

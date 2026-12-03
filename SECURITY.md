@@ -6,7 +6,7 @@
 
 Only the latest release gets security fixes. Displays get their firmware from the server they are paired with, so
 updating the server image and then the displays over Wi-Fi brings both to the fixed version. Older releases are not
-patched; a fix comes as a new release (see [RELEASING.md](RELEASING.md)).
+patched; a fix comes as a new release (see [RELEASING.md](docs/development/RELEASING.md)).
 
 ## Reporting a vulnerability
 
@@ -31,7 +31,7 @@ In scope:
 - the server and its administration (sign-in, sessions, CSRF protection, access to the administration and public
   ports),
 - the device protocol: pairing, device keys, image pulls, `POST /pull` callbacks and web display links
-  ([CLIENT-PROTOCOL.md](vibedock-server/CLIENT-PROTOCOL.md)),
+  ([CLIENT-PROTOCOL.md](docs/reference/CLIENT-PROTOCOL.md)),
 - the firmware, its TLS pinning ([TLS.md](vibedock-client/TLS.md)) and the signature check of updates over Wi-Fi,
 - how credentials are stored in the data directory and kept out of logs, exports and device images,
 - the Docker image and the release workflow.

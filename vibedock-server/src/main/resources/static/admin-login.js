@@ -15,7 +15,7 @@
     let current, timer, popup, opening = false;
     const active = view => ['starting', 'waiting', 'completing'].includes(view.status);
     async function request(action, body) {
-      if (location.protocol === 'file:') throw new Error('Please open the administration of the running server at http://127.0.0.1:10001/admin.');
+      if (location.protocol === 'file:') throw new Error('Please open the running server at http://127.0.0.1:10001/index.html.');
       const headers = { Accept: 'application/json' };
       if (action) {
         const token = document.querySelector('meta[name="csrf-token"]').content;
@@ -24,7 +24,7 @@
         headers[header] = token;
         headers['Content-Type'] = 'application/json';
       }
-      const response = await fetch(`/admin/login/${provider}${action ? '/' + action : ''}`, {
+      const response = await fetch(`/internal/login/${provider}${action ? '/' + action : ''}`, {
         method: action ? 'POST' : 'GET', headers, credentials: 'same-origin',
         body: action ? JSON.stringify(body || {}) : undefined
       });

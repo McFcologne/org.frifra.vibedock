@@ -19,7 +19,7 @@ class CsrfRejectionLogTest {
         assertFalse(line.contains("secret")||line.contains("192.168"));
     }
     @Test void withoutCookiesAndToken(){
-        var line=WebSecurity.csrfRejection(new MockHttpServletRequest("POST","/admin/x"),new MissingCsrfTokenException("none"));
+        var line=WebSecurity.csrfRejection(new MockHttpServletRequest("POST","/internal/x"),new MissingCsrfTokenException("none"));
         assertTrue(line.contains("MissingCsrfTokenException")&&line.contains("cookies []")&&line.contains("session known false")&&line.contains("token sent false")&&line.contains("Sec-Fetch-Site null"));
     }
 }

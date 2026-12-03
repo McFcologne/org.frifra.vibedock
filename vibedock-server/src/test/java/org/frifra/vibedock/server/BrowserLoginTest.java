@@ -70,7 +70,7 @@ class BrowserLoginTest {
             assertThrows(IllegalArgumentException.class,()->login.start("other"));
         } finally { login.close(); }
         var absent=new BrowserLogin(dir.toString(),dir.resolve("missing").toString(),dir.resolve("missing").toString(),json,store,mock(UsageService.class));
-        try { assertEquals("error",absent.start("codex").status()); } finally { absent.close(); }
+        try { var unavailable=absent.start("codex");assertEquals("error",unavailable.status());assertTrue(unavailable.message().contains("Docker")); } finally { absent.close(); }
         assertFalse(BrowserLogin.allowedUrl("claude","https://claude.ai.evil.test/oauth/authorize?a=1"));
         assertTrue(BrowserLogin.allowedUrl("claude","https://claude.com/cai/oauth/authorize?code=true&client_id=fixture"));
         assertFalse(BrowserLogin.allowedUrl("claude","https://claude.com/oauth/authorize?a=1"));
