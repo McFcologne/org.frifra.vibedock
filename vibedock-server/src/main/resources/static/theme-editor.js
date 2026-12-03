@@ -273,7 +273,7 @@
       const result=await response('/internal/theme-editor/'+(save?'save':'export?agent='+$('te-agent').checked),draft);
       if(save){
         const installed=await result.json();dirty=false;
-        history.replaceState(null,'','/internal/themes/'+encodeURIComponent(installed.id)+'/edit');
+        history.replaceState(null,'','/theme-editor.html?theme='+encodeURIComponent(installed.id));
         await open(installed.id);$('te-saved').textContent=installed.name+' v'+installed.version+' saved. Available in All themes.';
       }else{
         const url=URL.createObjectURL(await result.blob()),a=document.createElement('a');a.href=url;a.download=draft.id+'.vibetheme';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
