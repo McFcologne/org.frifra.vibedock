@@ -61,10 +61,11 @@ Displays keep their last reading when a sign-in is renewed, the battery voltage 
 
 ## Server 0.7.0
 
-The administration speaks German and English, the Settings page is split into tabs with icons, the administrator sets a new password without the old one, and the manual has a new HTML-based design. Settings gained an InfluxDB v2 usage report, pairing over USB keeps a display's saved Wi-Fi network, and saving provider credentials no longer disturbs other providers. Displays on their battery pull less often. Update the server image; the Wi-Fi pairing change also needs this release's firmware on the display.
+The administration has a redesigned portal shared with PlcDock, speaks German and English, the Settings page is split into tabs with icons, the administrator sets a new password without the old one, and the manual has a new HTML-based design. Settings gained an InfluxDB v2 usage report, pairing over USB keeps a display's saved Wi-Fi network, and saving provider credentials no longer disturbs other providers. Displays on their battery pull less often. Update the server image; the Wi-Fi pairing change also needs this release's firmware on the display.
 
 ### Administration
 
+- **Shared design with PlcDock.** The administration gets a redesigned portal: Space Grotesk/Inter/JetBrains Mono fonts (also used by the manual), a dot-raster background, a dark header with the product's accent-to-highlight line and motif, cards with an icon tile each, and a redesigned login and footer. VibeDock and PlcDock now share one design (`docs/DESIGN.md`); only the accent colour, highlight colour, header motif and product name/icon differ between them.
 - **German and English.** A DE/EN button in the header switches the administration language; the choice is kept in the browser. The main pages are translated, long firmware and troubleshooting texts stay English for now.
 - **Icons and finer tabs.** The top menu and the Settings tabs have small icons, the active tab has a thinner line, and the name in the header carries the brand colour. The order buttons of the read-only API access are aligned.
 - **Settings are grouped into tabs.** The long Settings page has the tabs Network, Access, Display and Data. Links such as `#sign-in` or `#image-colors` open the right tab, and a message after saving stays on the tab that was saved.
