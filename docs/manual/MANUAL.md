@@ -1807,11 +1807,9 @@ DOCS_PDF=../docs/manual/vibedock-manual.pdf ./scripts/docs.sh   # screenshots an
 
 - `DOCS_VERSION` sets the version shown in the pictures and the PDF (default: the version of the checkout).
 - `DOCS_PDF` also makes the PDF: pandoc 3 writes HTML with the template and filter of `docs/manual/style-html`,
-  Playwright's Chromium prints it with the versioned MIT Paged.js browser distribution
-  (`e2e/docs/manual-pdf.mjs`, `e2e/vendor/pagedjs`). It is deliberately not installed through npm, avoiding its retired
-  Babel/core-js polyfill dependency chain. Colours and cover are in `theme.css` and `cover-art.html` there; the fonts
-  (Space Grotesk, Inter, JetBrains Mono, SIL OFL) are in `third-party/fonts` and are listed with their license at the
-  end of the License chapter.
+  Playwright's Chromium prints it with Paged.js (`e2e/docs/manual-pdf.mjs`). Colours and cover are in `theme.css` and
+  `cover-art.html` there; the fonts (Space Grotesk, Inter, JetBrains Mono, SIL OFL) are in `third-party/fonts` and are
+  listed with their license at the end of the License chapter.
 - `EMOJI_DIR` points to another Twemoji SVG folder (the 72×72 PNGs work too); without it the script uses the
   graphics versioned in the repository (`third-party/twemoji/svg`), the same as the server and the Docker image.
 - `PLAYWRIGHT_CHROMIUM` uses an installed Chromium instead of Playwright's own.

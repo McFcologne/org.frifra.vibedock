@@ -156,11 +156,7 @@ try {
     // page instead of just the header strip. The footer's version is left out, so the pictures do not show one
     // release's number.
     const go = async url => { await page.goto(B + url); await page.waitForLoadState('networkidle'); await page.evaluate(() => document.fonts.ready);
-      // The administration deliberately pins its gradients, dot raster and rings to the browser viewport. A manual
-      // figure is a full-page image instead: pinning makes Chromium paint those motifs only for the first viewport,
-      // leaving cut-off colour fields further down the image. Let the decorative layers belong to this capture's
-      // document, without changing the live administration page.
-      await page.addStyleTag({content: '.appbar{position:relative!important}.app-footer-inner>span>span{display:none}body{position:relative!important;background-attachment:scroll!important}body::before,body::after{position:absolute!important}'});
+      await page.addStyleTag({content: '.appbar{position:relative!important}.app-footer-inner>span>span{display:none}'});
       if (await page.locator('[data-tls-pin-status]').count()) {
         await expect(page.locator('[data-tls-pin-value]').first()).toHaveText('0123456789abcdef0123456789abcdef01234567');
         await expect(page.locator('[data-tls-pin-refresh]').first()).toBeEnabled();
