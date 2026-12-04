@@ -358,6 +358,8 @@ test('TLS pin status shows a known fingerprint and pairing can omit it',async ({
 test('Check now follows the firmware check and shows its result without a reload by hand',async ({page,app}) => {
   await page.goto(app.baseURL+'/firmware.html');
   let polls=0;
+  // This is a page-flow test. Do not let it download a real release and change the shared server's later fixtures.
+  await page.route('**/internal/firmware/sources/check*',route=>route.fulfill({status:303,headers:{location:'/firmware.html'}}));
   // The first two answers say that the check still runs; then the real answer comes.
   await page.route('**/internal/firmware/sources/state',route => ++polls<=2 ? route.fulfill({json:{running:true}}) : route.fallback());
   const section=page.locator('.firmware-sources'), status=section.locator('[data-sources-status]');
