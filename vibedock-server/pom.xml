@@ -1,6 +1,6 @@
 <project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
   <modelVersion>4.0.0</modelVersion>
-  <parent><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-parent</artifactId><version>4.1.2</version><relativePath/></parent>
+  <parent><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-parent</artifactId><version>4.2.0</version><relativePath/></parent>
   <groupId>org.frifra.vibedock</groupId><artifactId>vibedock-server</artifactId><version>${revision}</version>
   <licenses><license><name>Apache-2.0</name><url>https://www.apache.org/licenses/LICENSE-2.0</url></license></licenses>
   <!-- The version comes from the Git tag (scripts/version.sh, -Drevision=...); untagged builds stay a snapshot. -->
@@ -14,7 +14,7 @@
     <dependency><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-test</artifactId><scope>test</scope></dependency>
     <dependency><groupId>org.springframework.security</groupId><artifactId>spring-security-test</artifactId><scope>test</scope></dependency>
     <dependency><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-webmvc-test</artifactId><scope>test</scope></dependency>
-    <dependency><groupId>com.networknt</groupId><artifactId>json-schema-validator</artifactId><version>3.0.8</version><scope>test</scope></dependency>
+    <dependency><groupId>com.networknt</groupId><artifactId>json-schema-validator</artifactId><version>3.0.9</version><scope>test</scope></dependency>
   </dependencies>
   <build><finalName>vibedock-server</finalName><plugins>
     <!-- The documents the README page shows (and the pictures they use) go into the jar, so that the page also works outside the
@@ -32,7 +32,7 @@
       <configuration><failOnNoGitDirectory>false</failOnNoGitDirectory><failOnUnableToExtractRepoInfo>false</failOnUnableToExtractRepoInfo>
         <generateGitPropertiesFile>false</generateGitPropertiesFile><includeOnlyProperties><includeOnlyProperty>git.commit.id.describe</includeOnlyProperty></includeOnlyProperties>
         <gitDescribe><tags>true</tags><match>*</match><dirty>-dirty</dirty><always>true</always></gitDescribe></configuration></plugin>
-    <plugin><groupId>org.codehaus.mojo</groupId><artifactId>license-maven-plugin</artifactId><version>2.7.1</version>
+    <plugin><groupId>org.codehaus.mojo</groupId><artifactId>license-maven-plugin</artifactId><version>2.10.0</version>
       <executions><execution><id>runtime-license-report</id><phase>generate-resources</phase><goals><goal>add-third-party</goal></goals></execution></executions>
       <configuration><excludedScopes>test,provided</excludedScopes><includeTransitiveDependencies>true</includeTransitiveDependencies>
         <thirdPartyFilename>MAVEN-THIRD-PARTY.txt</thirdPartyFilename><force>true</force><sortArtifactByName>true</sortArtifactByName>
