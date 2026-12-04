@@ -1,0 +1,4 @@
+Paged.js 0.4.3
+Source: https://gitlab.coko.foundation/pagedjs/pagedjs
+Distribution: dist/paged.js (browser build without the legacy npm polyfill dependency chain)
+SHA-256: 4cae0c875c89084b353ceee87bcc742388de3133f2bbf48830b63f1d2d357e4f
