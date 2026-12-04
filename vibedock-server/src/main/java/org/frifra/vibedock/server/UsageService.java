@@ -239,6 +239,11 @@ public class UsageService {
     /** Changed sources are polled again at once; each keeps the interval it learned (unless it waits for a 429). */
     public synchronized void configurationChanged() { readings=Map.of(); collectedFor=null; pace.values().forEach(PollPace::restart); pollNow(); }
     /**
+     * A source form or browser sign-in was saved. Keep every current reading and pacing decision: collectNow compares
+     * the new effective credentials with collectedFor and asks only a source whose type or credential changed.
+     */
+    public synchronized void credentialsChanged() { pollNow(); }
+    /**
      * Whether the last collection used this source as it is now (same type and sign-in). A sign-in that changed (a
      * renewed token, another account) makes only this source wait for a new reading; the others keep theirs.
      * Before, any change of any sign-in file showed every source as waiting ("not ready" on the displays) until the

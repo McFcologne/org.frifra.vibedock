@@ -330,7 +330,7 @@ class Controllers {
                     new SettingsStore.Credential(secret(form,"token_"+a.id(),a.manual().token()),form.getOrDefault("accountId_"+a.id(),a.manual().accountId())),a.suspended())).toList();
             List<SettingsStore.Device> targets=form.containsKey("device0Url")?legacyDevices(form,old):old.devices();
             store.save(new SettingsStore.Settings(ips,accounts,targets));
-            usage.configurationChanged();
+            usage.credentialsChanged();
             return "redirect:"+target+"?saved";
         } catch (IllegalArgumentException e) {
             flash.addFlashAttribute("error",e.getMessage());return "redirect:"+target;

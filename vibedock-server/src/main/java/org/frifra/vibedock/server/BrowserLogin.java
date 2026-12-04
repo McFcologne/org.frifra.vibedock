@@ -258,7 +258,7 @@ public class BrowserLogin {
             // The browser sign-in replaces a manual token of this source.
             var old=settings.get();
             settings.save(old.withAccounts(old.accounts().stream().map(a->a.id().equals(s.provider)?a.withManual(null):a).toList()));
-            usage.configurationChanged();
+            usage.credentialsChanged();
             finish(s,"success","Signed in. Credentials saved; usage data arrives with the next refresh.");
         } catch (IOException ignored) { finish(s,"error","Credentials saved, but the configuration could not be updated."); }
     }

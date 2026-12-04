@@ -37,6 +37,10 @@ accent-to-highlight line, cards, status lamps, buttons, tabs. Only the accent co
 the administration, the manual's layout or the shared fonts in one project, check whether the same change is relevant for
 the other project, and make it there as well or say why not. The design language is described in `docs/DESIGN.md` (identical in both repositories).
 
+Keep production UI motion intact. Browser tests must use reduced motion so a native page-transition snapshot cannot
+overlap the incoming page in an assertion or screenshot; do not remove or weaken a product animation merely to make an
+automated capture deterministic.
+
 Structure of the repository and the README banner (`docs/banner.svg`, drawn by `docs/make-banner.py`): see "Repository structure and README" in `docs/DESIGN.md`, identical in both repositories. Documents go where that section says (releasing in `docs/development/`, design notes and the feasibility study in `docs/design/`); the README stays an entry page and the details belong in the manual. After a change of colors, motif, name or tagline run `python3 docs/make-banner.py` and commit the SVG; do the same in PlcDock.
 
 Documentation always matches the code. With every change of the implementation, reconcile the Javadoc and code comments, the user manual (`docs/manual/MANUAL.md`), the protocol and validation documents, the README files and every other reference to the changed behaviour, and rebuild the manual. A comment or document that no longer matches the code is a defect.
