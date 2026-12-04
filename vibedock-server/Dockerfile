@@ -48,7 +48,7 @@ RUN npm install -g @openai/codex@0.164.0 @anthropic-ai/claude-code@2.1.310 @xai-
 
 # The runtime without the application: everything installed that carries a license, and the inventory of it
 # (/app/legal/components.json). Before the manual, so that the PDF lists the same components as the administration.
-FROM eclipse-temurin:21-jre AS runtime
+FROM eclipse-temurin:24-jre AS runtime
 RUN apt-get update && apt-get install -y --no-install-recommends fontconfig fonts-dejavu-core && rm -rf /var/lib/apt/lists/*
 COPY --from=login-clients /usr/local/bin/node /usr/local/bin/node
 COPY --from=login-clients /usr/local/lib/node_modules /usr/local/lib/node_modules
