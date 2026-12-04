@@ -20,7 +20,7 @@ FROM --platform=$BUILDPLATFORM alpine:3.22 AS twemoji
 RUN echo "The Twemoji graphics are missing: build with --build-context twemoji=../third-party/twemoji (see compose.yaml)" >&2 && exit 1
 
 # The JAR does not depend on the target platform: built natively, also when building for another one.
-FROM --platform=$BUILDPLATFORM maven:3.9.11-eclipse-temurin-21 AS build
+FROM --platform=$BUILDPLATFORM maven:3.10.0-eclipse-temurin-27 AS build
 WORKDIR /build
 COPY pom.xml .
 RUN mvn -B dependency:go-offline
