@@ -36,7 +36,7 @@ RUN mvn -B verify -Drevision="$(cat /version)"
 
 # The converter of the Doom firmware's game data (doom/README.md), built for the target platform and linked so that it runs in
 # the runtime image.
-FROM gcc:14-bookworm AS whd-gen
+FROM gcc:15-bookworm AS whd-gen
 WORKDIR /w
 COPY doom/whd-gen ./
 RUN make
