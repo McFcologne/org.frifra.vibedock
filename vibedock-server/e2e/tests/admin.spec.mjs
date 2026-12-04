@@ -587,9 +587,9 @@ test('the network saved on the display is offered, preselected and kept without 
       async close() { try { this.controller.close(); } catch { /* closed */ } } };
     Object.defineProperty(navigator, 'serial', { configurable: true, value: { getPorts: async () => [port], requestPort: async () => port } });
   });
-  await page.route('**/admin/firmware/setup',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({pairing:{servers:['http://server'],key:'k'}})}));
-  await page.route('**/admin/firmware/setup/*',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({status:'Connected',name:'Kitchen',ip:'192.0.2.7'})}));
-  await page.goto(app.baseURL+'/admin/devices');
+  await page.route('**/internal/firmware/setup',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({pairing:{servers:['http://server'],key:'k'}})}));
+  await page.route('**/internal/firmware/setup/*',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({status:'Connected',name:'Kitchen',ip:'192.0.2.7'})}));
+  await page.goto(app.baseURL+'/devices.html');
   const panel=page.locator('#invite'),form=panel.locator('[data-pair-form]');
   await page.getByRole('button',{name:'Pair device'}).click();await panel.locator('.pair-method label',{hasText:'USB'}).click();
   await panel.getByRole('button',{name:'Pair now'}).click();

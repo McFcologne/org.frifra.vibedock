@@ -1,5 +1,7 @@
 // The PDF manual as HTML: pandoc turns docs/manual/MANUAL.md into one HTML page with the template, filter and look of
-// docs/manual/style-html, Chromium (Playwright, as for the screenshots) lays it out with Paged.js and prints it.
+// docs/manual/style-html, Chromium (Playwright, as for the screenshots) lays it out with the versioned Paged.js browser
+// distribution in e2e/vendor/pagedjs and prints it. It is kept outside npm so the manual renderer does not install the
+// retired Babel/core-js polyfill chain; see e2e/vendor/pagedjs/LICENSE.md and VERSION.
 //   node docs/manual-pdf.mjs --out ../target/vibedock-manual.pdf --version 0.6.3 --build "c45be6c, 2026-12-02" [extra.md …]
 // Run it from e2e/ (docs.sh does, with DOCS_PDF=…); PLAYWRIGHT_CHROMIUM and PANDOC are as in docs.sh.
 import {chromium} from '@playwright/test';
@@ -48,11 +50,10 @@ const pandoc = spawnSync(process.env.PANDOC || 'pandoc', [
   '-V', `cover-art=${readFileSync(resolve(style, 'cover-art.html'), 'utf8')}`, '-o', html], {stdio: 'inherit'});
 if (pandoc.status !== 0) { server.close(); process.exit(pandoc.status || 1); }
 
-const polyfill = resolve(here, '../node_modules/pagedjs/dist/paged.polyfill.min.js');
+const paged = resolve(here, '../vendor/pagedjs/paged.js');
 const browser = await chromium.launch(process.env.PLAYWRIGHT_CHROMIUM ? {executablePath: process.env.PLAYWRIGHT_CHROMIUM} : {});
 try {
   const page = await browser.newPage();
-  await page.addInitScript(() => { window.PagedConfig = {auto: false}; });
   await page.goto(`${origin}/work/manual.html`, {waitUntil: 'load'});
   await page.evaluate(async () => { await document.fonts.ready; });
   const unloaded = await page.evaluate(async () => {
@@ -60,8 +61,8 @@ try {
     return (await Promise.all(wanted.map(async (f) => [f, (await document.fonts.load(f)).length]))).filter(([, n]) => !n).map(([f]) => f);
   });
   if (unloaded.length) throw new Error(`Fonts not loaded (404 from /fonts?): ${unloaded.join(', ')}`);
-  await page.addScriptTag({path: polyfill});
-  const pages = await page.evaluate(async () => (await window.PagedPolyfill.preview()).total);
+  await page.addScriptTag({path: paged});
+  const pages = await page.evaluate(async () => (await new window.Paged.Previewer().preview()).total);
   await page.pdf({path: out, preferCSSPageSize: true, printBackground: true, outline: true, tagged: true});
   console.log(`Manual (HTML design) in ${out}: ${pages} pages`);
 } finally { await browser.close(); server.close(); }

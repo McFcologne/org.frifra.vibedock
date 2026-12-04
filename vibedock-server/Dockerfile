@@ -80,6 +80,7 @@ COPY e2e/package.json e2e/package-lock.json ./e2e/
 RUN cd e2e && npm ci --silent && npx playwright install --with-deps chromium
 COPY scripts ./scripts
 COPY e2e/docs ./e2e/docs
+COPY e2e/vendor ./e2e/vendor
 COPY --from=runtime /app/legal/components.json /legal/components.json
 COPY --from=htmlstyle / /docs/manual/style-html
 COPY --from=fonts / /third-party/fonts
