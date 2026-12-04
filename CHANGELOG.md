@@ -59,28 +59,40 @@ Displays keep their last reading when a sign-in is renewed, the battery voltage 
 - **Smoothed battery voltage.** The metrics page draws a smoothed line next to the measured battery voltage, and the CSV and Excel exports gain the columns `battery_smoothed_mV`, `battery_slope_mV_per_h` and `battery_phase` (`flat` or `decline_candidate`, never "charging"). The stored values do not change.
 - **Battery level learned by the server (experimental, off by default).** Displays that measure their battery have the switch *Battery level (learned)* on their card. The server learns a percentage from the display's own measurements: only a discharge that reaches the limit range or ends in a failure counts, a rising voltage is never taken for charging, and nothing is taken from other displays. Until the first confirmed discharge the card says *Learning*; a display that goes silent in the limit range shows 0 % after 15 minutes. See `docs/design/battery-learning.md`.
 
-## Server 0.6.3
+## Server 0.7.0
 
-The administration speaks German and English, the Settings page is split into tabs with icons, and the administrator sets a new password without the old one. Displays on their battery pull less often. Update the server image; nothing has to be changed.
+The administration has a redesigned portal shared with PlcDock, speaks German and English, the Settings page is split into tabs with icons, the administrator sets a new password without the old one, and the manual has a new HTML-based design. Settings gained an InfluxDB v2 usage report, pairing over USB keeps a display's saved Wi-Fi network, and saving provider credentials no longer disturbs other providers. Displays on their battery pull less often. Update the server image; the Wi-Fi pairing change also needs this release's firmware on the display.
 
 ### Administration
 
+- **Shared design with PlcDock.** The administration gets a redesigned portal: Space Grotesk/Inter/JetBrains Mono fonts (also used by the manual), a dot-raster background, a dark header with the product's accent-to-highlight line and motif, cards with an icon tile each, and a redesigned login and footer. VibeDock and PlcDock now share one design (`docs/DESIGN.md`); only the accent colour, highlight colour, header motif and product name/icon differ between them.
 - **German and English.** A DE/EN button in the header switches the administration language; the choice is kept in the browser. The main pages are translated, long firmware and troubleshooting texts stay English for now.
 - **Icons and finer tabs.** The top menu and the Settings tabs have small icons, the active tab has a thinner line, and the name in the header carries the brand colour. The order buttons of the read-only API access are aligned.
 - **Settings are grouped into tabs.** The long Settings page has the tabs Network, Access, Display and Data. Links such as `#sign-in` or `#image-colors` open the right tab, and a message after saving stays on the tab that was saved.
 - **Access: new password without the old one.** The signed-in administrator sets a new password directly, as in PlcDock; the sign-in card and the read-only API access card sit next to each other.
 
 - **README and project documents inside the administration.** The footer link *README* opens the README in the administration instead of GitHub, and the documents it links (server and client README, protocol, providers, validation, `AGENTS.md`, `RELEASING.md`, the change log, licenses and the manual's text) open there as well, with their pictures. Only files that are not part of the image (source folders, firmware code) still go to GitHub. The documents come from the Git context of the image build, independent of `MANUAL=skip`; a build without that context keeps the GitHub link. The page renders Markdown with the bundled marked library (MIT).
+- **The PDF manual has a new design.** A cover shows the three kinds of display (LCD, e-paper, web display) with the pictures the demo installation really sends, chapter pages carry the table of contents of their sections, and the fonts are Space Grotesk, Inter and JetBrains Mono (SIL Open Font License, listed in the licenses). The layout is in `docs/manual/style-html`, made by pandoc 3 and Chromium; the earlier XeLaTeX design is gone. The PDF opens with the file name `vibedock-manual-<version>.pdf`, with `-snapshot` instead of `-dirty` for uncommitted changes.
+
+### Sources and monitoring
+
+- **Settings → Monitoring** reports the usage of every connected source to InfluxDB v2, like PlcDock does for its PLCs: a point whenever a reading changes and one per heartbeat (five minutes by default) when it does not, so Influx draws clean curves without counting anything in VibeDock. A source is tagged with its id, so a rename keeps the series; suspended sources are left out. Measurement `vibedock_usage`, tags `source`, `type` and `name`, fields `five_hour_percent`, `week_percent`, `status`, `period` and `changed`. URL, organization, bucket, token and the heartbeat are set in the administration; the token is kept in `influx.json` of the data directory, and **Write now** reports every source once to try the settings out.
+- **Saving provider credentials no longer disturbs other providers.** Saving credentials or completing a browser sign-in used to clear every quota reading and restart every provider's poll. Only the source whose effective credentials actually changed is refreshed now; the other providers keep their current values and polling schedule.
+
+### Pairing
+
+- **Pairing keeps the Wi-Fi of a display that already has one.** Pairing over USB marks the network the display is set up for, offers it even when no scan found it and preselects it. Its password stays on the display: the password field can be left empty, so moving a display to another server changes only the server. A typed password replaces the saved one. Needs the firmware of this release on the display; with older firmware the password is asked for as before.
 
 ### Displays
 
 - **Displays on their battery pull less often.** A display with battery power saving that runs on its battery now waits at least five minutes between pulls (before: as often as its picture can change, usually every minute). A change of the design reaches it with the next pull, within five minutes.
 - **Turns from unknown boards.** The server no longer ignores turns from boards it does not know: they get the orientation header and may be turned by the circle gesture or the pad key.
 - **Can it play Doom?** The device card of the Raspberry Pi Pico 2 W with the Pico-LCD-1.3 has a small "can it play doom?" link. Its dialog says where the game data comes from and what is packed. On download the server fetches the shareware `DOOM1.WAD` itself (SHA-1 checked), converts it and appends it to the Doom program, so no game data is part of the repository, the image or a release.
+- **Device card and design preview match the Pico-LCD-1.3 board.** The Raspberry Pi Pico 2 W with Waveshare Pico-LCD-1.3 is drawn in a case like the real board: blue PCB, joystick above the screen, the four keys below (measured on a photo of the board). The case turns with the board and follows the turn animation; no behaviour change, only the preview.
 
-## Client 0.6.4
+## Client 0.7.0
 
-The Waveshare ESP32-S3-ePaper-1.54 now sleeps between pulls on its battery, which takes it to about 24 hours on one charge (measured on the real board with a pull every five minutes, starting from a cell that was not quite full; see docs/design/epaper-battery-measurements.md), and gets a PWR hold gesture and a theme key. Updating is recommended for e-paper displays on a battery; the others can stay on 0.6.3.
+The Waveshare ESP32-S3-ePaper-1.54 now sleeps between pulls on its battery, which takes it to about 24 hours on one charge (measured on the real board with a pull every five minutes, starting from a cell that was not quite full; see docs/design/epaper-battery-measurements.md), and gets a PWR hold gesture and a theme key. Pairing over USB also keeps a display's saved Wi-Fi network. Updating is recommended for e-paper displays on a battery and for re-pairing a display; the others can stay on 0.6.3.
 
 ### E-paper display
 
@@ -92,6 +104,10 @@ The Waveshare ESP32-S3-ePaper-1.54 now sleeps between pulls on its battery, whic
 
 - **Raspberry Pi Pico 2 W with Waveshare Pico-LCD-1.3 (prepared).** New board `rpi-pico2w-lcd-13` (RP2350, 1.3" ST7789 240 x 240), installed by copying `firmware.uf2` onto the board in BOOTSEL mode. Not run on hardware yet; no updates over Wi-Fi, no battery.
 - **Keys and joystick** of that board work like the swipes of the touch boards: A redraws the picture, B steps the brightness, X switches the colour scheme, Y turns the picture, the joystick changes scheme and brightness, pressing it shows version, address and server.
+
+### Pairing
+
+- **Keeps the Wi-Fi it is already set up for.** Pairing over USB preselects the saved network and accepts an empty password to keep it; only a typed password changes it, so moving a display to another server changes just the server. Older firmware still asks for the password every time.
 
 ## Client 0.6.3
 

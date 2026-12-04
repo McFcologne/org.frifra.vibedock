@@ -161,7 +161,7 @@ overwriting an intervening update, even if it submits a larger version; the page
 If the source was updated or removed, reopen a current editor in another tab to compare and reapply your changes.
 This first editor uses preset-based layouts and visual controls, not arbitrary scripts or draggable text layouts.
 
-The admin-only editor endpoints are `GET /theme-editor.html?theme=<id>`, `GET /theme-editor.html?theme=<id>or?copy=true`,
+The admin-only editor endpoints are `GET /theme-editor.html?theme=<id>`, `GET /theme-editor.html?theme=<id>&copy=true`,
 `POST /internal/theme-editor/preview.png?display=<panel-id>`, `POST /internal/theme-editor/export?agent=true|false`
 and `POST /internal/theme-editor/save`. Writes require the existing CSRF token. JSON drafts are bounded to 12 MiB
 before binding (including base64 artwork); all existing package/graphic/renderer limits also apply.
