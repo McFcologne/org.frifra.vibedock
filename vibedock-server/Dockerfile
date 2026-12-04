@@ -8,7 +8,7 @@ FROM scratch AS git
 # (compose.yaml), so they need no commit; without the contexts these stages are empty and the manual cannot be made.
 FROM scratch AS htmlstyle
 FROM scratch AS fonts
-FROM --platform=$BUILDPLATFORM alpine:3.22 AS version
+FROM --platform=$BUILDPLATFORM alpine:3.24 AS version
 RUN apk add --no-cache git
 RUN --mount=type=bind,from=git,target=/repo.git --mount=type=bind,target=/w/vibedock-server \
     GIT_DIR=/repo.git GIT_WORK_TREE=/w sh /w/vibedock-server/scripts/version.sh > /version && cat /version
@@ -16,7 +16,7 @@ RUN --mount=type=bind,from=git,target=/repo.git --mount=type=bind,target=/w/vibe
 # The Twemoji graphics versioned in the repository (third-party/twemoji, graphics CC BY 4.0; origin and checksum in
 # its README.md), passed as the build context "twemoji" (compose.yaml, scripts/image.sh, the release workflow). The
 # same files serve the tests, the manual and the server. Without that context this stage stops the build.
-FROM --platform=$BUILDPLATFORM alpine:3.22 AS twemoji
+FROM --platform=$BUILDPLATFORM alpine:3.24 AS twemoji
 RUN echo "The Twemoji graphics are missing: build with --build-context twemoji=../third-party/twemoji (see compose.yaml)" >&2 && exit 1
 
 # The JAR does not depend on the target platform: built natively, also when building for another one.
@@ -90,13 +90,13 @@ RUN --mount=type=bind,from=git,target=/repo.git mkdir -p /out && if git --git-di
          DOCS_VERSION="$(cat /version)" LICENSE_INVENTORY=/legal/components.json sh scripts/docs.sh; \
     fi
 
-FROM alpine:3.22 AS manual-skip
+FROM alpine:3.24 AS manual-skip
 RUN mkdir /out
 
 # The project documents (README, AGENTS, protocol, ...) with their pictures as committed, shown by the administration
 # (/readme.html). Independent of MANUAL: only the "git" context is needed; without it the image has none and the
 # footer links GitHub.
-FROM alpine:3.22 AS readme
+FROM alpine:3.24 AS readme
 RUN apk add --no-cache git tar && git config --global safe.directory '*'
 RUN --mount=type=bind,from=git,target=/repo.git mkdir -p /out/readme && if git --git-dir=/repo.git rev-parse -q --verify HEAD >/dev/null; then \
       git --git-dir=/repo.git archive HEAD README.md AGENTS.md CHANGELOG.md SECURITY.md LICENSE NOTICE vibedock-server/README.md vibedock-server/DEPENDENCIES.md vibedock-client/README.md vibedock-client/FLASHING.md vibedock-client/TLS.md vibedock-client/DEPENDENCIES.md docs/manual docs/development docs/design docs/reference docs/logo.svg | tar -x -C /out/readme; \
