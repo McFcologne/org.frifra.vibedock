@@ -9,13 +9,15 @@
 <link rel="apple-touch-icon" href="/apple-touch-icon.png" th:href="@{/apple-touch-icon.png}">
 <link rel="stylesheet" href="../static/app.css" th:href="@{/app.css}">
 <script src="../static/theme.js" th:src="@{/theme.js}"></script>
+<script defer src="../static/i18n.js" th:src="@{/i18n.js}"></script>
+<script defer src="../static/login-recovery.js" th:src="@{/login-recovery.js}"></script>
 </head>
 <body>
 <main class="auth">
 <form class="auth-card" method="post" th:action="@{/login}" autocomplete="on">
   <div class="brand">
     <img class="logo" src="../static/logo.svg" th:src="@{/logo.svg}" alt="">
-    <h1>VibeDock</h1>
+    <h1><span class="brand-accent">Vibe</span>Dock</h1>
     <small>Administration</small>
   </div>
   <p class="notice error" th:if="${param.error}">Invalid username or password.</p>
@@ -30,7 +32,7 @@
   <small id="remember-help">Remember this browser for 30 days. Renewed automatically while you use VibeDock.</small>
   <input type="hidden" th:if="${_csrf}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
   <button type="submit">Sign in</button>
-  <div class="auth-foot"><button type="button" class="ghost theme-toggle" data-theme-toggle aria-pressed="false">☾ Dark</button></div>
+  <div class="auth-foot"><button type="button" class="ghost theme-toggle" data-theme-toggle aria-pressed="false">☾ Dark</button><button type="button" class="ghost" data-lang-toggle>DE</button></div>
 </form>
 </main>
 </body>

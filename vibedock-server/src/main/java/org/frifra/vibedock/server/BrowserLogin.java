@@ -4,6 +4,8 @@ import tools.jackson.databind.*;
 import jakarta.annotation.PreDestroy;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import java.io.*;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
@@ -16,6 +18,7 @@ import java.util.regex.Pattern;
 /** Owns only login processes; no model requests, device writes or host credential reads. */
 @Service
 public class BrowserLogin {
+    private static final Logger log=LoggerFactory.getLogger(BrowserLogin.class);
     public record View(String id,String status,String authUrl,String userCode,boolean needsCode,String message) {}
     // Claude Code 2.1.x prints claude.com/cai/oauth/authorize; older clients used claude.ai/oauth/authorize.
     private static final Pattern CLAUDE_URL=Pattern.compile("https://claude\\.(?:ai|com)/(?:cai/)?oauth/authorize\\?[^\\s<>\"']+");
@@ -101,8 +104,17 @@ public class BrowserLogin {
             if (s.type.equals("codex")) send(s,Map.of("method","initialize","id",0,"params",Map.of(
                     "clientInfo",Map.of("name","vibedock_server","title","VibeDock Server","version","0.1.0"))));
             Thread.startVirtualThread(()->read(s));
-        } catch (Exception ignored) { finish(s,"error","Sign-in client unavailable. Please start the server with the current Docker image."); }
+        } catch (Exception error) {
+            log.warn("Could not start {} sign-in: {}",account.type(),error.getMessage());
+            finish(s,"error",unavailableMessage(error));
+        }
         return s.view;
+    }
+    private static String unavailableMessage(Exception error){
+        String detail=error.getMessage();
+        if(detail!=null&&detail.contains("RAM credential workspace"))
+            return "Sign-in requires the Docker server. Start VibeDock with Docker Compose so temporary credentials stay in RAM.";
+        return "Sign-in client unavailable. Start VibeDock with the current Docker image, or configure the provider CLI for this server.";
     }
     public synchronized View cancel(String provider,String id) {
         var s=matching(provider,id);finish(s,"cancelled","Sign-in cancelled.");return s.view;
@@ -246,7 +258,7 @@ public class BrowserLogin {
             // The browser sign-in replaces a manual token of this source.
             var old=settings.get();
             settings.save(old.withAccounts(old.accounts().stream().map(a->a.id().equals(s.provider)?a.withManual(null):a).toList()));
-            usage.configurationChanged();
+            usage.credentialsChanged();
             finish(s,"success","Signed in. Credentials saved; usage data arrives with the next refresh.");
         } catch (IOException ignored) { finish(s,"error","Credentials saved, but the configuration could not be updated."); }
     }

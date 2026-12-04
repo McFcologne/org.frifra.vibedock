@@ -6,14 +6,17 @@
 #include <string>
 // Pure timing and format rules of the VibeDock client (protocol v2), shared with the native test.
 namespace client_policy {
-// Coarse voltage-only estimate for a single Li-ion cell, following the Waveshare 1.54-inch example.
-// This is not a fuel gauge or battery-presence detector; a charger without a cell can also show a voltage.
-// A cell that sags to 2.5-3.0 V (empty, or loaded by the radio) is empty, not unknown: 0. Below that, or above a full
-// cell, the reading is no cell at all (open ADC, charger only) and stays unknown.
+// Coarse voltage-only estimate for a single Li-ion cell. This is not a fuel gauge or battery-presence detector; a
+// charger without a cell can also show a voltage. A cell that sags to 2.5-3.0 V (empty, or loaded by the radio) is
+// empty, not unknown: 0. Below that, or above a full cell, the reading is no cell at all and stays unknown.
+//
+// The steps come from a measured discharge of the e-paper board (docs/design/epaper-battery-measurements.md):
+// each one is about a fifth of the runtime that is left. The table before them followed the vendor example and put
+// everything under 3520 mV at 1 %, which was nine hours of a 24-hour run shown as an empty battery.
 constexpr int batteryEstimate(uint32_t millivolts) {
   return millivolts < 2500 || millivolts > 4350 ? -1 : millivolts < 3000 ? 0 :
-      millivolts < 3520 ? 1 : millivolts < 3640 ? 20 : millivolts < 3760 ? 40 :
-      millivolts < 3880 ? 60 : millivolts < 4000 ? 80 : 100;
+      millivolts < 3430 ? 1 : millivolts < 3550 ? 20 : millivolts < 3690 ? 40 :
+      millivolts < 3840 ? 60 : millivolts < 3980 ? 80 : 100;
 }
 // ---- experimental battery power saving (boards that measure their battery) ----
 // Battery operation: no USB host sends frames and the charger does not report charging. A charger without data
@@ -55,6 +58,25 @@ constexpr uint32_t pollSecondsFor(uint32_t seconds, bool powerSaving) {
 // An announced wait in ms (0: none announced) raised to the same minimum while saving power.
 constexpr uint32_t waitMsFor(uint32_t ms, bool powerSaving) {
   return powerSaving && ms != 0 && ms < batteryMinPollSeconds * 1000u ? batteryMinPollSeconds * 1000u : ms;
+}
+// Sleep between two pulls (e-paper on its battery): light sleep keeps the memory and the picture, only the radio and the
+// processor stop, and millis() goes on. The server allows it (X-VibeDock-Sleep: 1) only while nothing waits for the
+// display (no update offered, no log requested); the display never sleeps on USB or while charging, in the first
+// minute and a half after a start (flashing, pairing, setup), until the second power check after a wake has confirmed
+// the battery, when the last pull did not end well or when the next pull is less than two minutes away.
+constexpr uint32_t sleepMinMs = 120000, sleepStartGraceMs = 90000, sleepWakeGraceMs = 6000;
+// PWR is deliberately a hold gesture: an accidental touch must neither start
+// Wi-Fi nor switch a battery display off.
+constexpr uint32_t powerButtonHoldMs = 1200;
+constexpr bool sleepAllowed(bool saving, bool onBattery, bool serverAllows, int lastStatus, uint32_t uptimeMs,
+                            uint32_t sinceWakeMs, uint32_t remainingMs, bool panelBusy) {
+  return saving && onBattery && serverAllows && (lastStatus == 200 || lastStatus == 304) && uptimeMs >= sleepStartGraceMs
+      && sinceWakeMs >= sleepWakeGraceMs && remainingMs >= sleepMinMs && !panelBusy;
+}
+// A sleep is the time to the next pull; millis() that did not go on during it (a platform without that) is made up
+// for by moving the last pull back, so the next pull is not postponed by another whole wait.
+constexpr uint32_t missedSleepMs(uint32_t sleptMs, uint32_t advancedMs) {
+  return advancedMs + 1000u < sleptMs ? sleptMs - advancedMs : 0;
 }
 // A pull is due once the poll interval has passed; unsigned arithmetic survives millis() rollover.
 constexpr bool pullDue(uint32_t now, uint32_t lastPull, uint32_t pollSeconds) {

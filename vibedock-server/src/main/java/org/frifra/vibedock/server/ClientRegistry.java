@@ -164,6 +164,16 @@ public class ClientRegistry {
                 state.devices().stream().map(d->d.design()==null?d:d.withDesign(renamed(d.design(),renamed))).toList());
         if(!next.equals(state))save(next);
     }
+    /** All source ids kept by the default design and device-specific overrides. */
+    public synchronized Set<String> referencedSources(){
+        var ids=new LinkedHashSet<String>();
+        collectSources(state.defaultDesign(),ids);
+        state.devices().stream().map(Device::design).filter(Objects::nonNull).forEach(design->collectSources(design,ids));
+        return Set.copyOf(ids);
+    }
+    private static void collectSources(Design design,Set<String> ids){
+        for(var band:design.layout().bands())if(band instanceof Layout.Usage usage)ids.addAll(usage.sources());
+    }
     private static Design renamed(Design design,Map<String,String> renamed){
         var bands=design.layout().bands().stream().map(b->b instanceof Layout.Usage u
                 ?(Layout.Band)new Layout.Usage(u.sources().stream().map(s->renamed.getOrDefault(s,s)).toList(),u.compact()):b).toList();

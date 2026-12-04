@@ -6,10 +6,10 @@
 <main th:attr="data-log-device=${identifier}">
 <div class="page-heading"><div><h2 th:text="${'Logs of ' + deviceName}">Logs</h2>
   <p>The logs read from this display in the last <span th:text="${keepDays}">90</span> days, newest first. Logs read over USB
-  (<a th:href="@{/admin/troubleshooting}">Troubleshooting</a>) or sent by the display over the network are saved here. <code th:text="${identifier}"></code></p></div>
-  <div class="heading-actions"><a class="button secondary" th:href="@{/admin/clients/{id}/metrics(id=${identifier})}">Metrics</a>
-    <a class="button secondary" th:href="@{/admin/troubleshooting}">Troubleshooting</a>
-    <form th:if="${networkLog}" th:action="@{/admin/clients/{id}/logs/request(id=${identifier})}" method="post">
+  (<a th:href="@{/troubleshooting.html}">Troubleshooting</a>) or sent by the display over the network are saved here. <code th:text="${identifier}"></code></p></div>
+  <div class="heading-actions"><a class="button secondary" th:href="@{/metrics.html(device=${identifier})}">Metrics</a>
+    <a class="button secondary" th:href="@{/troubleshooting.html}">Troubleshooting</a>
+    <form th:if="${networkLog}" th:action="@{/internal/clients/{id}/logs/request(id=${identifier})}" method="post">
       <button title="The display sends its log over its server connection">Read log over the network</button></form></div></div>
 <p class="notice" th:if="${logMessage}" th:text="${logMessage}" role="status"></p>
 <p class="notice log-request" th:if="${request != null}" role="status" data-log-request
@@ -18,7 +18,7 @@
 <p class="meta" th:if="${paired and !networkLog}">This display's firmware sends its log only over USB (Troubleshooting). Newer firmware can send it over the network.</p>
 <p class="meta" th:if="${entries.isEmpty()}">No logs saved yet.</p>
 <section class="card" th:unless="${entries.isEmpty()}">
-  <div class="card-head"><h3 class="grow">Key figures</h3></div>
+  <div class="card-head"><span class="icon"><svg th:replace="~{fragments :: icon('activity')}"></svg></span><h3 class="grow">Key figures</h3></div>
   <p class="meta">Per log, newest first; in brackets the change against the log below it. Free memory as the display reported it
     (bytes, without IRAM).</p>
   <table class="firmware-devices log-figures">
@@ -30,12 +30,12 @@
   </table>
 </section>
 <section class="card device-log" th:each="item:${entries}" th:with="entry=${item.entry}">
-  <div class="card-head"><h3 class="grow" th:text="${#dates.format(new java.util.Date(entry.savedAt), 'yyyy-MM-dd HH:mm:ss')}">time</h3>
+  <div class="card-head"><span class="icon"><svg th:replace="~{fragments :: icon('clock')}"></svg></span><h3 class="grow" th:text="${#dates.format(new java.util.Date(entry.savedAt), 'yyyy-MM-dd HH:mm:ss')}">time</h3>
     <span class="badge" th:text="${entry.source == 'usb' ? 'USB' : 'Network'}">USB</span>
     <label class="switch" th:if="${item.serverLines}" title="The server's own log entries about this display in the time of this log: image transfers (delta or full, bytes, next pull), starts, saved logs, updates. Also in the download while on.">
       <input type="checkbox" data-log-server> Server lines</label>
-    <a class="button secondary" data-log-download th:href="@{/admin/clients/{id}/logs/{name}.txt(id=${identifier},name=${#strings.substringBefore(entry.name,'.json')})}">Download</a>
-    <form th:action="@{/admin/clients/{id}/logs/{name}/delete(id=${identifier},name=${#strings.substringBefore(entry.name,'.json')})}" method="post">
+    <a class="button secondary" data-log-download th:href="@{/internal/clients/{id}/logs/{name}.txt(id=${identifier},name=${#strings.substringBefore(entry.name,'.json')})}">Download</a>
+    <form th:action="@{/internal/clients/{id}/logs/{name}/delete(id=${identifier},name=${#strings.substringBefore(entry.name,'.json')})}" method="post">
       <button class="icon-button danger" title="Delete this log" aria-label="Delete this log" data-confirm="Delete this log?">✕</button></form></div>
   <p class="meta"><span th:text="${'Firmware ' + (entry.firmware ?: 'unknown') + ' · board ' + (entry.board ?: 'unknown') + ' · ' + entry.lines + ' lines'}"></span></p>
   <p class="meta" th:if="${item.serverLines}">Times in server time; the display's own times (UTC) are converted.</p>

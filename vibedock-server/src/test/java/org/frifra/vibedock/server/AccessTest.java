@@ -29,6 +29,8 @@ class AccessTest {
         Files.write(cyd.resolve("flash.bin"),new byte[]{(byte)0xff,1});Files.write(cyd.resolve("firmware.bin"),new byte[]{(byte)0xe9,7,7,7,7});
         r.add("vibedock.firmware-dir",firmware::toString);
         var manual=Files.writeString(dir.resolve("manual.pdf"),"%PDF-1.7 test");r.add("vibedock.manual-file",manual::toString);
+        var readme=Files.createDirectories(dir.resolve("readme"));Files.writeString(readme.resolve("README.md"),"# VibeDock test readme");Files.createDirectories(readme.resolve("sub"));Files.writeString(readme.resolve("sub/GUIDE.md"),"# Guide");Files.writeString(readme.resolve("sub/run.sh"),"echo");
+        Files.writeString(dir.resolve("secret.md"),"secret");r.add("vibedock.readme-dir",readme::toString);
     }
     @Autowired MockMvc mvc;
     @Autowired SettingsStore store;
@@ -63,27 +65,27 @@ class AccessTest {
         var preview=mvc.perform(get(path).header("Authorization","Bearer "+key).header("X-VibeDock-Palette","1").header("X-VibeDock-Preview","1").with(r->{r.setLocalPort(8080);return r;}))
                 .andExpect(status().isOk()).andExpect(header().string("X-VibeDock-Image-Format","rgb565-be-240x240")).andReturn().getResponse();
         Assertions.assertArrayEquals(legacy.getContentAsByteArray(),preview.getContentAsByteArray());
-        mvc.perform(post("/admin/server/image-colors").with(r->{r.setLocalPort(10001);return r;}).with(user("admin").roles("ADMIN"))
+        mvc.perform(post("/internal/server/image-colors").with(r->{r.setLocalPort(10001);return r;}).with(user("admin").roles("ADMIN"))
                 .param("maxWidth","240").param("maxHeight","240").param("colors","32")).andExpect(status().isForbidden());
-        mvc.perform(post("/admin/server/image-colors").with(r->{r.setLocalPort(10001);return r;}).with(user("admin").roles("ADMIN")).with(csrf())
+        mvc.perform(post("/internal/server/image-colors").with(r->{r.setLocalPort(10001);return r;}).with(user("admin").roles("ADMIN")).with(csrf())
                 .param("maxWidth","240").param("maxHeight","240").param("colors","32")).andExpect(status().is3xxRedirection());
         mvc.perform(get(path).header("Authorization","Bearer "+key).header("X-VibeDock-Palette","1").with(r->{r.setLocalPort(8080);return r;}))
                 .andExpect(header().string("X-VibeDock-Image-Format",org.hamcrest.Matchers.matchesPattern("indexed[1-8]-rgb565-be-240x240")));
-        mvc.perform(get("/admin/server").with(r->{r.setLocalPort(10001);return r;}).with(user("admin").roles("ADMIN")))
+        mvc.perform(get("/settings.html").with(r->{r.setLocalPort(10001);return r;}).with(user("admin").roles("ADMIN")))
                 .andExpect(status().isOk()).andExpect(content().string(org.hamcrest.Matchers.containsString("Hardware display colors")));
         clients.remove(id);
     }
     @Test void retentionIsSavedOnTheSettingsPageAndRejectedOutsideItsRange() throws Exception {
         var admin=user("admin").roles("ADMIN");
-        mvc.perform(post("/admin/server/retention").with(r->{r.setLocalPort(10001);return r;}).with(admin).param("metricsDays","120").param("logDays","60"))
+        mvc.perform(post("/internal/server/retention").with(r->{r.setLocalPort(10001);return r;}).with(admin).param("metricsDays","120").param("logDays","60"))
                 .andExpect(status().isForbidden());
-        mvc.perform(post("/admin/server/retention").with(r->{r.setLocalPort(10001);return r;}).with(admin).with(csrf()).param("metricsDays","120").param("logDays","60"))
-                .andExpect(redirectedUrl("/admin/server#retention")).andExpect(flash().attributeExists("retentionMessage"));
+        mvc.perform(post("/internal/server/retention").with(r->{r.setLocalPort(10001);return r;}).with(admin).with(csrf()).param("metricsDays","120").param("logDays","60"))
+                .andExpect(redirectedUrl("/settings.html#retention")).andExpect(flash().attributeExists("retentionMessage"));
         Assertions.assertEquals(new SettingsStore.Retention(120,60),store.retention());
-        mvc.perform(post("/admin/server/retention").with(r->{r.setLocalPort(10001);return r;}).with(admin).with(csrf()).param("metricsDays","3").param("logDays","60"))
+        mvc.perform(post("/internal/server/retention").with(r->{r.setLocalPort(10001);return r;}).with(admin).with(csrf()).param("metricsDays","3").param("logDays","60"))
                 .andExpect(flash().attributeExists("retentionError"));
         Assertions.assertEquals(new SettingsStore.Retention(120,60),store.retention());
-        mvc.perform(get("/admin/server").with(r->{r.setLocalPort(10001);return r;}).with(admin))
+        mvc.perform(get("/settings.html").with(r->{r.setLocalPort(10001);return r;}).with(admin))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("Retention")));
         store.saveRetention(SettingsStore.Retention.DEFAULT);
     }
@@ -118,35 +120,35 @@ class AccessTest {
         }finally{clients.configureDesign(old);photoLibrary.delete(photo.id());clients.remove(id);}
     }
     @Test void liveColorComparisonUsesTheActualCodecAndRemainsAdminOnly() throws Exception {
-        mvc.perform(get("/admin/color-preview").with(r->{r.setLocalPort(10001);return r;})).andExpect(status().isUnauthorized());
-        mvc.perform(get("/admin/color-preview").with(r->{r.setLocalPort(10001);return r;}).with(user("admin").roles("ADMIN")))
+        mvc.perform(get("/color-preview.html").with(r->{r.setLocalPort(10001);return r;})).andExpect(status().isUnauthorized());
+        mvc.perform(get("/color-preview.html").with(r->{r.setLocalPort(10001);return r;}).with(user("admin").roles("ADMIN")))
                 .andExpect(status().isOk()).andExpect(content().string(org.hamcrest.Matchers.containsString("Live color comparison")));
-        mvc.perform(get("/admin/color-preview/data").param("source","reference").param("mode","32").param("fallback","false")
+        mvc.perform(get("/internal/color-preview/data").param("source","reference").param("mode","32").param("fallback","false")
                 .with(r->{r.setLocalPort(10001);return r;}).with(user("admin").roles("ADMIN")))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.cards.length()").value(45))
                 .andExpect(jsonPath("$.cards[?(@.id == 'handheld')].used").value(org.hamcrest.Matchers.hasItem(4)))
                 .andExpect(jsonPath("$.cards[?(@.id == 'handheld')].bits").value(org.hamcrest.Matchers.hasItem(2)))
                 .andExpect(jsonPath("$.cards[?(@.id == 'handheld')].payloadBytes").value(org.hamcrest.Matchers.hasItem(14410)));
-        mvc.perform(get("/admin/color-preview/data").param("display","web").param("mode","32").param("fallback","false")
+        mvc.perform(get("/internal/color-preview/data").param("display","web").param("mode","32").param("fallback","false")
                 .with(r->{r.setLocalPort(10001);return r;}).with(user("admin").roles("ADMIN")))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.cards[0].width").value(480)).andExpect(jsonPath("$.cards[0].changed").value(0));
-        mvc.perform(get("/admin/color-preview/data").param("mode","16").with(r->{r.setLocalPort(10001);return r;}).with(user("admin").roles("ADMIN"))).andExpect(status().isBadRequest());
+        mvc.perform(get("/internal/color-preview/data").param("mode","16").with(r->{r.setLocalPort(10001);return r;}).with(user("admin").roles("ADMIN"))).andExpect(status().isBadRequest());
     }
     @Test void deviceWebAppearanceFollowsServerOnFullAndUnchangedImages() throws Exception {
         String key="ab".repeat(32),id="vibedock-ui-theme",path="/api/v1/clients/"+id+"/image";
         clients.paired(id,"Appearance",key,"192.168.1.20",80);
-        mvc.perform(post("/admin/ui-theme").with(r->{r.setLocalPort(10001);return r;}).with(user("admin").roles("ADMIN")).param("dark","true")).andExpect(status().isForbidden());
+        mvc.perform(post("/internal/ui-theme").with(r->{r.setLocalPort(10001);return r;}).with(user("admin").roles("ADMIN")).param("dark","true")).andExpect(status().isForbidden());
         var base=mvc.perform(get(path).header("Authorization","Bearer "+key).header("X-VibeDock-UI","1")
                 .with(r->{r.setLocalPort(8080);r.setRemoteAddr("192.168.1.20");return r;}))
                 .andExpect(status().isOk()).andExpect(header().string("X-VibeDock-UI","light")).andReturn().getResponse();
-        mvc.perform(post("/admin/ui-theme").with(r->{r.setLocalPort(10001);return r;}).with(user("admin").roles("ADMIN")).with(csrf()).param("dark","true")).andExpect(status().isOk());
+        mvc.perform(post("/internal/ui-theme").with(r->{r.setLocalPort(10001);return r;}).with(user("admin").roles("ADMIN")).with(csrf()).param("dark","true")).andExpect(status().isOk());
         mvc.perform(get(path).header("Authorization","Bearer "+key).header("X-VibeDock-UI","1").header("If-None-Match",base.getHeader("ETag"))
                 .with(r->{r.setLocalPort(8080);r.setRemoteAddr("192.168.1.20");return r;}))
                 .andExpect(status().isNotModified()).andExpect(header().string("X-VibeDock-UI","dark"));
         mvc.perform(get(path).header("Authorization","Bearer "+key)
                 .with(r->{r.setLocalPort(8080);r.setRemoteAddr("192.168.1.20");return r;}))
                 .andExpect(status().isOk()).andExpect(header().doesNotExist("X-VibeDock-UI"));
-        mvc.perform(get("/admin").with(r->{r.setLocalPort(10001);return r;}).with(user("admin").roles("ADMIN"))).andExpect(status().isOk())
+        mvc.perform(get("/index.html").with(r->{r.setLocalPort(10001);return r;}).with(user("admin").roles("ADMIN"))).andExpect(status().isOk())
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("name=\"vibedock-ui-theme\" content=\"dark\"")));
     }
     @Test @org.junit.jupiter.api.extension.ExtendWith(org.springframework.boot.test.system.OutputCaptureExtension.class)
@@ -233,45 +235,61 @@ class AccessTest {
                 .with(r->{r.setLocalPort(8080);return r;})).andExpect(status().isOk()).andExpect(header().doesNotExist("X-VibeDock-Quota"));
     }
     @Test void footerAndLicensePageUseGeneratedBuildInformation() throws Exception {
-        mvc.perform(get("/admin").with(user("admin").roles("ADMIN")).with(r->{r.setLocalPort(10001);return r;}))
+        mvc.perform(get("/index.html").with(user("admin").roles("ADMIN")).with(r->{r.setLocalPort(10001);return r;}))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("Licenses &amp; notices")))
-                .andExpect(content().string(org.hamcrest.Matchers.containsString("https://github.com/McFcologne/org.frifra.vibedock#readme")));
-        mvc.perform(get("/admin/licenses").with(user("admin").roles("ADMIN")).with(r->{r.setLocalPort(10001);return r;}))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("/readme.html")));
+        mvc.perform(get("/licenses.html").with(user("admin").roles("ADMIN")).with(r->{r.setLocalPort(10001);return r;}))
                 .andExpect(status().isOk()).andExpect(content().string(org.hamcrest.Matchers.containsString("spring-boot")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("Apache License 2.0")))
                 .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("junit-jupiter"))))
                 .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("License report unavailable"))));
-        mvc.perform(get("/admin/licenses").header("Accept","application/json").with(r->{r.setLocalPort(10001);return r;}))
+        mvc.perform(get("/licenses.html").header("Accept","application/json").with(r->{r.setLocalPort(10001);return r;}))
                 .andExpect(status().isUnauthorized());
-        mvc.perform(get("/admin/licenses").with(user("admin").roles("ADMIN")).with(r->{r.setLocalPort(8080);return r;}))
+        mvc.perform(get("/licenses.html").with(user("admin").roles("ADMIN")).with(r->{r.setLocalPort(8080);return r;}))
                 .andExpect(status().isNotFound());
     }
     @Test void footerLinksTheManualOnlyForSignedInAdministrators() throws Exception {
-        mvc.perform(get("/admin").with(user("admin").roles("ADMIN")).with(r->{r.setLocalPort(10001);return r;}))
-                .andExpect(content().string(org.hamcrest.Matchers.containsString("/admin/manual.pdf")));
-        mvc.perform(get("/admin/manual.pdf").with(user("admin").roles("ADMIN")).with(r->{r.setLocalPort(10001);return r;}))
+        mvc.perform(get("/index.html").with(user("admin").roles("ADMIN")).with(r->{r.setLocalPort(10001);return r;}))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("/docs/manual/vibedock-manual.pdf")));
+        mvc.perform(get("/docs/manual/vibedock-manual.pdf").with(user("admin").roles("ADMIN")).with(r->{r.setLocalPort(10001);return r;}))
                 .andExpect(status().isOk()).andExpect(content().contentType("application/pdf"))
                 .andExpect(header().string("Content-Disposition",org.hamcrest.Matchers.startsWith("inline;")))
                 .andExpect(content().string("%PDF-1.7 test"));
-        mvc.perform(get("/admin/manual.pdf").header("Accept","application/json").with(r->{r.setLocalPort(10001);return r;}))
+        mvc.perform(get("/docs/manual/vibedock-manual.pdf").header("Accept","application/json").with(r->{r.setLocalPort(10001);return r;}))
                 .andExpect(status().isUnauthorized());
-        mvc.perform(get("/admin/manual.pdf").with(user("admin").roles("ADMIN")).with(r->{r.setLocalPort(10002);return r;}))
+        mvc.perform(get("/docs/manual/vibedock-manual.pdf").with(user("admin").roles("ADMIN")).with(r->{r.setLocalPort(10002);return r;}))
                 .andExpect(status().isNotFound());
+    }
+    @Test void readmeIsShownInsideTheAdministrationAndStaysInItsFolder() throws Exception {
+        mvc.perform(get("/index.html").with(user("admin").roles("ADMIN")).with(r->{r.setLocalPort(10001);return r;}))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("href=\"/readme.html\"")));
+        mvc.perform(get("/readme.html").with(user("admin").roles("ADMIN")).with(r->{r.setLocalPort(10001);return r;}))
+                .andExpect(status().isOk());
+        mvc.perform(get("/internal/readme/files/README.md").with(user("admin").roles("ADMIN")).with(r->{r.setLocalPort(10001);return r;}))
+                .andExpect(status().isOk()).andExpect(content().string("# VibeDock test readme"));
+        mvc.perform(get("/internal/readme/files/sub/GUIDE.md").with(user("admin").roles("ADMIN")).with(r->{r.setLocalPort(10001);return r;}))
+                .andExpect(status().isOk()).andExpect(content().string("# Guide"));
+        mvc.perform(get("/internal/readme/files/sub/run.sh").with(user("admin").roles("ADMIN")).with(r->{r.setLocalPort(10001);return r;}))
+                .andExpect(status().isNotFound());
+        mvc.perform(get("/internal/readme/files/../secret.md").with(user("admin").roles("ADMIN")).with(r->{r.setLocalPort(10001);return r;}))
+                .andExpect(status().is4xxClientError());
+        mvc.perform(get("/internal/readme/files/README.md").header("Accept","application/json").with(r->{r.setLocalPort(10001);return r;}))
+                .andExpect(status().isUnauthorized());
     }
     @Test void generatedContainerNoticesAreEscapedAndAvailableAsPlainText() throws Exception {
         Files.writeString(licenseInventory,"""
                 [{"name":"Example <script>","version":"1.2.3","license":"MIT","text":"Bundled license text"}]
                 """);
         try{
-            mvc.perform(get("/admin/licenses").with(user("admin").roles("ADMIN")).with(r->{r.setLocalPort(10001);return r;}))
+            mvc.perform(get("/licenses.html").with(user("admin").roles("ADMIN")).with(r->{r.setLocalPort(10001);return r;}))
                     .andExpect(status().isOk()).andExpect(content().string(org.hamcrest.Matchers.containsString("Example &lt;script&gt;")))
                     .andExpect(content().string(org.hamcrest.Matchers.containsString("1.2.3")));
-            mvc.perform(get("/admin/licenses/components/0.txt").with(user("admin").roles("ADMIN")).with(r->{r.setLocalPort(10001);return r;}))
+            mvc.perform(get("/internal/licenses/components/0.txt").with(user("admin").roles("ADMIN")).with(r->{r.setLocalPort(10001);return r;}))
                     .andExpect(status().isOk()).andExpect(content().contentTypeCompatibleWith("text/plain"))
                     .andExpect(content().string(org.hamcrest.Matchers.containsString("Bundled license text")));
-            mvc.perform(get("/admin/licenses/components/1.txt").with(user("admin").roles("ADMIN")).with(r->{r.setLocalPort(10001);return r;}))
+            mvc.perform(get("/internal/licenses/components/1.txt").with(user("admin").roles("ADMIN")).with(r->{r.setLocalPort(10001);return r;}))
                     .andExpect(status().isNotFound());
-            mvc.perform(get("/admin/licenses/components/0.txt").with(r->{r.setLocalPort(8080);return r;})).andExpect(status().isNotFound());
+            mvc.perform(get("/internal/licenses/components/0.txt").with(r->{r.setLocalPort(8080);return r;})).andExpect(status().isNotFound());
         }finally{Files.deleteIfExists(licenseInventory);}
     }
     @Test void apiIsAnonymousReadOnlyAndNeverExposesTokens() throws Exception {
@@ -308,12 +326,17 @@ class AccessTest {
         mvc.perform(get("/app.css").with(r->{r.setLocalPort(8080);return r;})).andExpect(status().isNotFound());
     }
     @Test void adminNeedsAuthenticationAndItsDedicatedPort() throws Exception {
-        mvc.perform(get("/admin").with(user("admin").roles("ADMIN")).with(r->{r.setLocalPort(8080);return r;}))
+        mvc.perform(get("/index.html").with(user("admin").roles("ADMIN")).with(r->{r.setLocalPort(8080);return r;}))
                 .andExpect(status().isNotFound());
-        mvc.perform(get("/admin").header("Accept","application/json").with(r->{r.setLocalPort(10001);return r;}))
+        mvc.perform(get("/index.html").header("Accept","application/json").with(r->{r.setLocalPort(10001);return r;}))
                 .andExpect(status().isUnauthorized());
-        mvc.perform(get("/admin").with(user("admin").roles("ADMIN"))
+        mvc.perform(get("/index.html").with(user("admin").roles("ADMIN"))
                 .with(r->{r.setLocalPort(10001);return r;})).andExpect(status().isOk());
+        for(var path:List.of("/index.html","/devices.html","/display.html","/sources.html","/settings.html","/firmware.html","/readme.html","/licenses.html")){
+            mvc.perform(get(path).with(user("admin").roles("ADMIN")).with(r->{r.setLocalPort(10001);return r;})).andExpect(status().isOk());
+        }
+        mvc.perform(get("/index.html").header("Accept","application/json").with(r->{r.setLocalPort(10001);return r;})).andExpect(status().isUnauthorized());
+        mvc.perform(get("/index.html").with(user("admin").roles("ADMIN")).with(r->{r.setLocalPort(8080);return r;})).andExpect(status().isNotFound());
         mvc.perform(get("/api/v1/usage").with(r->{r.setLocalPort(10001);return r;})).andExpect(status().isNotFound());
     }
     @Test void signOutWorksByLinkAndWithAnExpiredForm() throws Exception {
@@ -331,23 +354,39 @@ class AccessTest {
         mvc.perform(get("/login").param("expired","").with(r->{r.setLocalPort(10001);return r;}))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("Your session has expired")));
     }
+    @Test void signedInAdministratorSetsAndResetsThePasswordWithoutTheOldOne() throws Exception {
+        var admin=user("admin").roles("ADMIN");
+        try{
+            mvc.perform(post("/internal/password").param("password","short")
+                    .with(admin).with(csrf()).with(r->{r.setLocalPort(10001);return r;}))
+                    .andExpect(redirectedUrl("/settings.html#sign-in")).andExpect(flash().attributeExists("passwordError"));
+            mvc.perform(post("/internal/password").param("password","only-the-new-one")
+                    .with(admin).with(csrf()).with(r->{r.setLocalPort(10001);return r;})).andExpect(flash().attributeExists("passwordMessage"));
+            mvc.perform(post("/login").param("username","admin").param("password","only-the-new-one").with(csrf()).with(r->{r.setLocalPort(10001);return r;}))
+                    .andExpect(redirectedUrl("/index.html"));
+            mvc.perform(post("/internal/password").param("reset","1")
+                    .with(admin).with(csrf()).with(r->{r.setLocalPort(10001);return r;})).andExpect(flash().attributeExists("passwordMessage"));
+            mvc.perform(post("/login").param("username","admin").param("password","test-password-123").with(csrf()).with(r->{r.setLocalPort(10001);return r;}))
+                    .andExpect(redirectedUrl("/index.html"));
+        }finally{store.saveAdminPasswordHash(null);}
+    }
     @Test void ownPasswordReplacesTheConfiguredOneUntilReset() throws Exception {
         var admin=user("admin").roles("ADMIN");
         try{
-            mvc.perform(post("/admin/password").param("current","wrong").param("password","new-password-1").param("repeat","new-password-1")
+            mvc.perform(post("/internal/password").param("current","wrong").param("password","new-password-1").param("repeat","new-password-1")
                     .with(admin).with(csrf()).with(r->{r.setLocalPort(10001);return r;}))
-                    .andExpect(redirectedUrl("/admin/server#sign-in")).andExpect(flash().attribute("passwordError","The current password is wrong."));
-            mvc.perform(post("/admin/password").param("current","test-password-123").param("password","new-password-1").param("repeat","new-password-1")
+                    .andExpect(redirectedUrl("/settings.html#sign-in")).andExpect(flash().attribute("passwordError","The current password is wrong."));
+            mvc.perform(post("/internal/password").param("current","test-password-123").param("password","new-password-1").param("repeat","new-password-1")
                     .with(admin).with(csrf()).with(r->{r.setLocalPort(10001);return r;})).andExpect(flash().attributeExists("passwordMessage"));
             Assertions.assertTrue(store.adminPasswordHash().isPresent());
             mvc.perform(post("/login").param("username","admin").param("password","test-password-123").with(csrf()).with(r->{r.setLocalPort(10001);return r;}))
                     .andExpect(redirectedUrl("/login?error"));
             mvc.perform(post("/login").param("username","admin").param("password","new-password-1").with(csrf()).with(r->{r.setLocalPort(10001);return r;}))
-                    .andExpect(redirectedUrl("/admin"));
-            mvc.perform(post("/admin/password").param("current","new-password-1").param("reset","1")
+                    .andExpect(redirectedUrl("/index.html"));
+            mvc.perform(post("/internal/password").param("current","new-password-1").param("reset","1")
                     .with(admin).with(csrf()).with(r->{r.setLocalPort(10001);return r;})).andExpect(flash().attributeExists("passwordMessage"));
             mvc.perform(post("/login").param("username","admin").param("password","test-password-123").with(csrf()).with(r->{r.setLocalPort(10001);return r;}))
-                    .andExpect(redirectedUrl("/admin"));
+                    .andExpect(redirectedUrl("/index.html"));
         }finally{store.saveAdminPasswordHash(null);}
     }
     @Test void errorsShowTheOwnPageWithoutDetails() throws Exception {
@@ -357,28 +396,28 @@ class AccessTest {
                 .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("Whitelabel"))));
     }
     @Test void theAddressAloneOpensTheOverviewAndUnknownPagesLeadBackToIt() throws Exception {
-        for(var path:List.of("/","/admin/"))
-            mvc.perform(get(path).with(user("admin").roles("ADMIN")).with(r->{r.setLocalPort(10001);return r;})).andExpect(redirectedUrl("/admin"));
+        for(var path:List.of("/"))
+            mvc.perform(get(path).with(user("admin").roles("ADMIN")).with(r->{r.setLocalPort(10001);return r;})).andExpect(redirectedUrl("/index.html"));
         mvc.perform(get("/").header("Accept","text/html").with(r->{r.setLocalPort(10001);return r;})).andExpect(redirectedUrl("/login"));
         mvc.perform(get("/").with(user("admin").roles("ADMIN")).with(r->{r.setLocalPort(8080);return r;})).andExpect(status().isNotFound());
         mvc.perform(get("/error").requestAttr("jakarta.servlet.error.status_code",404).header("Accept","text/html")
                 .with(r->{r.setLocalPort(10001);return r;}))
-                .andExpect(content().string(org.hamcrest.Matchers.containsString("<meta http-equiv=\"refresh\" content=\"3;url=/admin\">")));
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("<meta http-equiv=\"refresh\" content=\"3;url=/index.html\">")));
         mvc.perform(get("/error").requestAttr("jakarta.servlet.error.status_code",403).header("Accept","text/html")
                 .with(r->{r.setLocalPort(10001);return r;}))
                 .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("http-equiv=\"refresh\""))));
     }
     @Test void everyAdministrationPageRendersAndSavesOnlyItsOwnSettings() throws Exception {
-        for(String page:List.of("/admin","/admin/devices","/admin/design","/admin/sources","/admin/server"))
+        for(String page:List.of("/index.html","/devices.html","/display.html","/sources.html","/settings.html"))
             mvc.perform(get(page).with(user("admin").roles("ADMIN")).with(r->{r.setLocalPort(10001);return r;}))
                     .andExpect(status().isOk()).andExpect(content().string(org.hamcrest.Matchers.containsString("aria-current=\"page\"")));
         store.save(new SettingsStore.Settings(List.of("10.0.0.0/8"),new SettingsStore.Credential("codex-secret","acct"),new SettingsStore.Credential("",""),List.of()));
-        mvc.perform(post("/admin/settings").param("page","sources").param("codexToken","").with(user("admin").roles("ADMIN")).with(csrf())
-                .with(r->{r.setLocalPort(10001);return r;})).andExpect(redirectedUrl("/admin/sources?saved"));
+        mvc.perform(post("/internal/settings").param("page","sources").param("codexToken","").with(user("admin").roles("ADMIN")).with(csrf())
+                .with(r->{r.setLocalPort(10001);return r;})).andExpect(redirectedUrl("/sources.html?saved"));
         Assertions.assertEquals(List.of("10.0.0.0/8"),store.get().allowedIps());Assertions.assertEquals("codex-secret",store.get().codex().token());
         Assertions.assertEquals("acct",store.get().codex().accountId());
-        mvc.perform(post("/admin/settings").param("page","server").param("allowedIps","192.168.0.0/16").with(user("admin").roles("ADMIN")).with(csrf())
-                .with(r->{r.setLocalPort(10001);return r;})).andExpect(redirectedUrl("/admin/server?saved"));
+        mvc.perform(post("/internal/settings").param("page","server").param("allowedIps","192.168.0.0/16").with(user("admin").roles("ADMIN")).with(csrf())
+                .with(r->{r.setLocalPort(10001);return r;})).andExpect(redirectedUrl("/settings.html?saved"));
         Assertions.assertEquals(List.of("192.168.0.0/16"),store.get().allowedIps());Assertions.assertEquals("codex-secret",store.get().codex().token());
     }
     @Test void theDeviceCardShowsWifiSignalAndTheAddressOfTheLastPull() throws Exception {
@@ -390,7 +429,7 @@ class AccessTest {
             mvc.perform(get(path).header("Authorization","Bearer "+key).header("X-VibeDock-Diag","boot=0000abcd;up=5;rssi=-80;ssid=Home%20Wi-Fi")
                     .header("X-Forwarded-Host","home.example.org:10002").with(r->{r.setLocalPort(8080);r.setRemoteAddr("192.168.1.20");return r;}))
                     .andExpect(status().isOk());
-            var html=mvc.perform(get("/admin/devices").with(user("admin").roles("ADMIN")).with(r->{r.setLocalPort(10001);return r;}))
+            var html=mvc.perform(get("/devices.html").with(user("admin").roles("ADMIN")).with(r->{r.setLocalPort(10001);return r;}))
                     .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
             var card=html.substring(html.indexOf("data-device=\""+id+"\""));card=card.substring(0,card.indexOf("</section>"));
             Assertions.assertTrue(card.contains("Home Wi-Fi")&&card.contains("−80 dBm")&&card.contains("weak-signal"),card);
@@ -398,7 +437,7 @@ class AccessTest {
             Assertions.assertTrue(card.contains("class=\"net-bars\"")&&card.split("class=\"off\"",-1).length-1==3,card);
             Assertions.assertTrue(card.contains("route-chip external")&&card.contains("Last pull over home.example.org:10002"),card);
             // The overview lists the same line per display, and how many displays follow the default design.
-            var overview=mvc.perform(get("/admin").with(user("admin").roles("ADMIN")).with(r->{r.setLocalPort(10001);return r;}))
+            var overview=mvc.perform(get("/index.html").with(user("admin").roles("ADMIN")).with(r->{r.setLocalPort(10001);return r;}))
                     .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
             var row=overview.substring(overview.indexOf("data-device=\""+id+"\""));row=row.substring(0,row.indexOf("</li>"));
             Assertions.assertTrue(row.contains("Home Wi-Fi")&&row.contains("−80 dBm")&&row.contains("route-chip external"),row);
@@ -406,84 +445,84 @@ class AccessTest {
         }finally{clients.configure(internal,external,poll);clients.remove(id);}
     }
     @Test void removalErrorsDoNotOpenPairingButPairingErrorsDo() throws Exception {
-        var removed=mvc.perform(post("/admin/clients/vibedock-missing/remove").with(user("admin").roles("ADMIN")).with(csrf())
-                .with(r->{r.setLocalPort(10001);return r;})).andExpect(redirectedUrl("/admin/devices"))
+        var removed=mvc.perform(post("/internal/clients/vibedock-missing/remove").with(user("admin").roles("ADMIN")).with(csrf())
+                .with(r->{r.setLocalPort(10001);return r;})).andExpect(redirectedUrl("/devices.html"))
                 .andExpect(flash().attributeExists("deviceRemovalError")).andExpect(flash().attributeCount(1)).andReturn();
-        mvc.perform(get("/admin/devices").flashAttrs(removed.getFlashMap()).with(user("admin").roles("ADMIN"))
+        mvc.perform(get("/devices.html").flashAttrs(removed.getFlashMap()).with(user("admin").roles("ADMIN"))
                 .with(r->{r.setLocalPort(10001);return r;})).andExpect(status().isOk())
                 .andExpect(result -> assertCreatePanel(result,"invite",false))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("The device was already removed.")));
-        var paired=mvc.perform(post("/admin/clients/invite").param("ip","not-an-ip").param("code","123456")
+        var paired=mvc.perform(post("/internal/clients/invite").param("ip","not-an-ip").param("code","123456")
                 .with(user("admin").roles("ADMIN")).with(csrf()).with(r->{r.setLocalPort(10001);return r;}))
-                .andExpect(redirectedUrl("/admin/devices")).andExpect(flash().attributeExists("pairingError"))
+                .andExpect(redirectedUrl("/devices.html")).andExpect(flash().attributeExists("pairingError"))
                 .andExpect(flash().attributeCount(1)).andReturn();
-        mvc.perform(get("/admin/devices").flashAttrs(paired.getFlashMap()).with(user("admin").roles("ADMIN"))
+        mvc.perform(get("/devices.html").flashAttrs(paired.getFlashMap()).with(user("admin").roles("ADMIN"))
                 .with(r->{r.setLocalPort(10001);return r;})).andExpect(status().isOk())
                 .andExpect(result -> assertCreatePanel(result,"invite",true));
     }
     @Test void sourcesAreExportedAndImportedAfterReview() throws Exception {
-        mvc.perform(post("/admin/sources/export").param("password","long enough pw").param("confirm","long enough pw").with(csrf())
+        mvc.perform(post("/internal/sources/export").param("password","long enough pw").param("confirm","long enough pw").with(csrf())
                 .with(r->{r.setLocalPort(8080);return r;})).andExpect(status().isNotFound());
-        var mismatch=mvc.perform(post("/admin/sources/export").param("password","long enough pw").param("confirm","other password")
+        var mismatch=mvc.perform(post("/internal/sources/export").param("password","long enough pw").param("confirm","other password")
                 .with(user("admin").roles("ADMIN")).with(csrf()).with(r->{r.setLocalPort(10001);return r;}))
                 .andExpect(status().isSeeOther()).andExpect(flash().attribute("exportError","The passwords do not match")).andReturn();
-        mvc.perform(get("/admin/sources").flashAttrs(mismatch.getFlashMap()).with(user("admin").roles("ADMIN"))
+        mvc.perform(get("/sources.html").flashAttrs(mismatch.getFlashMap()).with(user("admin").roles("ADMIN"))
                 .with(r->{r.setLocalPort(10001);return r;})).andExpect(result -> assertCreatePanel(result,"export-sources",true));
-        String file=mvc.perform(post("/admin/sources/export").param("password","long enough pw").param("confirm","long enough pw")
+        String file=mvc.perform(post("/internal/sources/export").param("password","long enough pw").param("confirm","long enough pw")
                 .with(user("admin").roles("ADMIN")).with(csrf()).with(r->{r.setLocalPort(10001);return r;}))
                 .andExpect(status().isOk()).andExpect(header().string("Content-Disposition",org.hamcrest.Matchers.startsWith("attachment")))
                 .andReturn().getResponse().getContentAsString();
         var session=new org.springframework.mock.web.MockHttpSession();
-        mvc.perform(post("/admin/sources/import").param("content",file).param("password","wrong password").session(session)
+        mvc.perform(post("/internal/sources/import").param("content",file).param("password","wrong password").session(session)
                 .with(user("admin").roles("ADMIN")).with(csrf()).with(r->{r.setLocalPort(10001);return r;}))
-                .andExpect(redirectedUrl("/admin/sources")).andExpect(flash().attribute("importError","Wrong password or damaged file"));
-        mvc.perform(post("/admin/sources/import").param("content",file).param("password","long enough pw").session(session)
+                .andExpect(redirectedUrl("/sources.html")).andExpect(flash().attribute("importError","Wrong password or damaged file"));
+        mvc.perform(post("/internal/sources/import").param("content",file).param("password","long enough pw").session(session)
                 .with(user("admin").roles("ADMIN")).with(csrf()).with(r->{r.setLocalPort(10001);return r;}))
-                .andExpect(redirectedUrl("/admin/sources#import-review"));
-        mvc.perform(get("/admin/sources").session(session).with(user("admin").roles("ADMIN")).with(r->{r.setLocalPort(10001);return r;}))
+                .andExpect(redirectedUrl("/sources.html#import-review"));
+        mvc.perform(get("/sources.html").session(session).with(user("admin").roles("ADMIN")).with(r->{r.setLocalPort(10001);return r;}))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("Replace all current sources")));
         var ids=store.get().accounts().stream().map(SettingsStore.Account::id).toList();
-        mvc.perform(post("/admin/sources/import/apply").param("mode","add").param("source",ids.get(0)).session(session)
+        mvc.perform(post("/internal/sources/import/apply").param("mode","add").param("source",ids.get(0)).session(session)
                 .with(user("admin").roles("ADMIN")).with(csrf()).with(r->{r.setLocalPort(10001);return r;}))
-                .andExpect(redirectedUrl("/admin/sources")).andExpect(flash().attribute("importMessage","Imported 1 data source."));
+                .andExpect(redirectedUrl("/sources.html")).andExpect(flash().attribute("importMessage","Imported 1 data source."));
         Assertions.assertEquals(ids.size()+1,store.get().accounts().size());
-        mvc.perform(post("/admin/sources/import/apply").param("mode","add").param("source",ids.get(0)).session(session)
+        mvc.perform(post("/internal/sources/import/apply").param("mode","add").param("source",ids.get(0)).session(session)
                 .with(user("admin").roles("ADMIN")).with(csrf()).with(r->{r.setLocalPort(10001);return r;}))
                 .andExpect(flash().attribute("importError","The import expired. Upload the file again."));
     }
     @Test void updateIntervalIsSavedAndValidated() throws Exception {
         try{
-            mvc.perform(post("/admin/sources/polling").param("mode","fixed").param("minMinutes","2").param("maxMinutes","5")
+            mvc.perform(post("/internal/sources/polling").param("mode","fixed").param("minMinutes","2").param("maxMinutes","5")
                     .with(user("admin").roles("ADMIN")).with(csrf()).with(r->{r.setLocalPort(10001);return r;}))
-                    .andExpect(redirectedUrl("/admin/sources#update-interval")).andExpect(flash().attributeExists("pollingMessage"));
+                    .andExpect(redirectedUrl("/sources.html#update-interval")).andExpect(flash().attributeExists("pollingMessage"));
             Assertions.assertEquals(new SettingsStore.UsagePolling(false,2,5),store.polling());
-            mvc.perform(post("/admin/sources/polling").param("mode","dynamic").param("minMinutes","6").param("maxMinutes","5")
+            mvc.perform(post("/internal/sources/polling").param("mode","dynamic").param("minMinutes","6").param("maxMinutes","5")
                     .with(user("admin").roles("ADMIN")).with(csrf()).with(r->{r.setLocalPort(10001);return r;}))
                     .andExpect(flash().attributeExists("pollingError"));
             Assertions.assertEquals(new SettingsStore.UsagePolling(false,2,5),store.polling());
-            mvc.perform(get("/admin/sources").with(user("admin").roles("ADMIN")).with(r->{r.setLocalPort(10001);return r;}))
+            mvc.perform(get("/sources.html").with(user("admin").roles("ADMIN")).with(r->{r.setLocalPort(10001);return r;}))
                     .andExpect(status().isOk()).andExpect(content().string(org.hamcrest.Matchers.containsString("id=\"update-interval\"")))
                     .andExpect(content().string(org.hamcrest.Matchers.containsString("<option value=\"fixed\" selected")));
             // Only the administration sets it; the public port does not know the address.
-            mvc.perform(post("/admin/sources/polling").param("minMinutes","1").param("maxMinutes","2")
+            mvc.perform(post("/internal/sources/polling").param("minMinutes","1").param("maxMinutes","2")
                     .with(user("admin").roles("ADMIN")).with(csrf()).with(r->{r.setLocalPort(8080);return r;}))
                     .andExpect(status().isNotFound());
         }finally{store.savePolling(SettingsStore.UsagePolling.DEFAULT);usage.pollingChanged();}
     }
     @Test void onlySourceCreationErrorsOpenTheAddSourcePanel() throws Exception {
-        var added=mvc.perform(post("/admin/sources/add").param("type","missing").param("label","Test")
+        var added=mvc.perform(post("/internal/sources/add").param("type","missing").param("label","Test")
                 .with(user("admin").roles("ADMIN")).with(csrf()).with(r->{r.setLocalPort(10001);return r;}))
-                .andExpect(redirectedUrl("/admin/sources")).andExpect(flash().attributeExists("sourceCreateError"))
+                .andExpect(redirectedUrl("/sources.html")).andExpect(flash().attributeExists("sourceCreateError"))
                 .andExpect(flash().attributeCount(1)).andReturn();
-        mvc.perform(get("/admin/sources").flashAttrs(added.getFlashMap()).with(user("admin").roles("ADMIN"))
+        mvc.perform(get("/sources.html").flashAttrs(added.getFlashMap()).with(user("admin").roles("ADMIN"))
                 .with(r->{r.setLocalPort(10001);return r;})).andExpect(status().isOk())
                 .andExpect(result -> assertCreatePanel(result,"add-source",true));
         String id=store.get().accounts().getFirst().id();
-        var saved=mvc.perform(post("/admin/settings").param("page","sources").param("label_"+id,"")
+        var saved=mvc.perform(post("/internal/settings").param("page","sources").param("label_"+id,"")
                 .with(user("admin").roles("ADMIN")).with(csrf()).with(r->{r.setLocalPort(10001);return r;}))
-                .andExpect(redirectedUrl("/admin/sources")).andExpect(flash().attributeExists("error"))
+                .andExpect(redirectedUrl("/sources.html")).andExpect(flash().attributeExists("error"))
                 .andExpect(flash().attributeCount(1)).andReturn();
-        mvc.perform(get("/admin/sources").flashAttrs(saved.getFlashMap()).with(user("admin").roles("ADMIN"))
+        mvc.perform(get("/sources.html").flashAttrs(saved.getFlashMap()).with(user("admin").roles("ADMIN"))
                 .with(r->{r.setLocalPort(10001);return r;})).andExpect(status().isOk())
                 .andExpect(result -> assertCreatePanel(result,"add-source",false));
     }
@@ -496,63 +535,63 @@ class AccessTest {
         Assertions.assertEquals(open,panel.contains("role=\"alert\""),"Only a creation error belongs inside the panel");
     }
     @Test void dataSourcesCanBeAddedRenamedAndRemoved() throws Exception {
-        mvc.perform(post("/admin/sources/add").param("type","claude").param("label","Claude business").with(user("admin").roles("ADMIN")).with(csrf())
-                .with(r->{r.setLocalPort(10001);return r;})).andExpect(redirectedUrl("/admin/sources?saved"));
+        mvc.perform(post("/internal/sources/add").param("type","claude").param("label","Claude business").with(user("admin").roles("ADMIN")).with(csrf())
+                .with(r->{r.setLocalPort(10001);return r;})).andExpect(redirectedUrl("/sources.html?saved"));
         String id=store.get().accounts().stream().filter(x->x.label().equals("Claude business")).findFirst().orElseThrow().id();
         Assertions.assertTrue(SettingsStore.Account.randomId(id));
-        mvc.perform(get("/admin/sources").with(user("admin").roles("ADMIN")).with(r->{r.setLocalPort(10001);return r;}))
+        mvc.perform(get("/sources.html").with(user("admin").roles("ADMIN")).with(r->{r.setLocalPort(10001);return r;}))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("data-provider=\""+id+"\"")));
-        mvc.perform(post("/admin/settings").param("page","sources").param("label_"+id,"Work").with(user("admin").roles("ADMIN")).with(csrf())
-                .with(r->{r.setLocalPort(10001);return r;})).andExpect(redirectedUrl("/admin/sources?saved"));
+        mvc.perform(post("/internal/settings").param("page","sources").param("label_"+id,"Work").with(user("admin").roles("ADMIN")).with(csrf())
+                .with(r->{r.setLocalPort(10001);return r;})).andExpect(redirectedUrl("/sources.html?saved"));
         Assertions.assertEquals("Work",store.get().account(id).orElseThrow().label());
         Assertions.assertEquals("Work",usage.snapshot().label(id));
-        mvc.perform(post("/admin/sources/"+id+"/rename").param("name","Business").with(user("admin").roles("ADMIN")).with(csrf())
+        mvc.perform(post("/internal/sources/"+id+"/rename").param("name","Business").with(user("admin").roles("ADMIN")).with(csrf())
                 .with(r->{r.setLocalPort(10001);return r;})).andExpect(jsonPath("$.name").value("Business"));
         Assertions.assertEquals("Business",usage.snapshot().label(id));
-        mvc.perform(post("/admin/sources/"+id+"/rename").param("name"," ").with(user("admin").roles("ADMIN")).with(csrf())
+        mvc.perform(post("/internal/sources/"+id+"/rename").param("name"," ").with(user("admin").roles("ADMIN")).with(csrf())
                 .with(r->{r.setLocalPort(10001);return r;})).andExpect(status().isBadRequest());
         // The remove-token checkbox the page renders must clear the stored token when submitted.
-        mvc.perform(post("/admin/settings").param("page","sources").param("token_"+id,"synthetic-manual-token").with(user("admin").roles("ADMIN")).with(csrf())
-                .with(r->{r.setLocalPort(10001);return r;})).andExpect(redirectedUrl("/admin/sources?saved"));
+        mvc.perform(post("/internal/settings").param("page","sources").param("token_"+id,"synthetic-manual-token").with(user("admin").roles("ADMIN")).with(csrf())
+                .with(r->{r.setLocalPort(10001);return r;})).andExpect(redirectedUrl("/sources.html?saved"));
         Assertions.assertEquals("synthetic-manual-token",store.get().account(id).orElseThrow().manual().token());
-        String page=mvc.perform(get("/admin/sources").with(user("admin").roles("ADMIN")).with(r->{r.setLocalPort(10001);return r;}))
+        String page=mvc.perform(get("/sources.html").with(user("admin").roles("ADMIN")).with(r->{r.setLocalPort(10001);return r;}))
                 .andReturn().getResponse().getContentAsString();
         var clear=java.util.regex.Pattern.compile("type=\"checkbox\" name=\"([^\"]*"+java.util.regex.Pattern.quote(id)+"[^\"]*)\"").matcher(page);
         Assertions.assertTrue(clear.find(),"remove-token checkbox rendered");
-        mvc.perform(post("/admin/settings").param("page","sources").param(clear.group(1),"on").with(user("admin").roles("ADMIN")).with(csrf())
-                .with(r->{r.setLocalPort(10001);return r;})).andExpect(redirectedUrl("/admin/sources?saved"));
+        mvc.perform(post("/internal/settings").param("page","sources").param(clear.group(1),"on").with(user("admin").roles("ADMIN")).with(csrf())
+                .with(r->{r.setLocalPort(10001);return r;})).andExpect(redirectedUrl("/sources.html?saved"));
         Assertions.assertEquals("",store.get().account(id).orElseThrow().manual().token());
         // Pausing keeps the source with its settings, stops polling it and survives saving the page.
-        mvc.perform(post("/admin/sources/"+id+"/suspend").param("suspend","true").with(user("admin").roles("ADMIN"))
+        mvc.perform(post("/internal/sources/"+id+"/suspend").param("suspend","true").with(user("admin").roles("ADMIN"))
                 .with(r->{r.setLocalPort(10001);return r;})).andExpect(status().isForbidden());
-        mvc.perform(post("/admin/sources/"+id+"/suspend").param("suspend","true").with(user("admin").roles("ADMIN")).with(csrf())
-                .with(r->{r.setLocalPort(10001);return r;})).andExpect(redirectedUrl("/admin/sources#source-"+id));
+        mvc.perform(post("/internal/sources/"+id+"/suspend").param("suspend","true").with(user("admin").roles("ADMIN")).with(csrf())
+                .with(r->{r.setLocalPort(10001);return r;})).andExpect(redirectedUrl("/sources.html#source-"+id));
         Assertions.assertTrue(store.get().account(id).orElseThrow().suspended());
         Assertions.assertEquals("suspended",usage.snapshot().providers().get(id).status());
-        mvc.perform(post("/admin/settings").param("page","sources").param("label_"+id,"Work").with(user("admin").roles("ADMIN")).with(csrf())
-                .with(r->{r.setLocalPort(10001);return r;})).andExpect(redirectedUrl("/admin/sources?saved"));
+        mvc.perform(post("/internal/settings").param("page","sources").param("label_"+id,"Work").with(user("admin").roles("ADMIN")).with(csrf())
+                .with(r->{r.setLocalPort(10001);return r;})).andExpect(redirectedUrl("/sources.html?saved"));
         Assertions.assertTrue(store.get().account(id).orElseThrow().suspended());
-        mvc.perform(get("/admin/sources").with(user("admin").roles("ADMIN")).with(r->{r.setLocalPort(10001);return r;}))
+        mvc.perform(get("/sources.html").with(user("admin").roles("ADMIN")).with(r->{r.setLocalPort(10001);return r;}))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("Resume data source")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("source-tile tile-claude")));
-        mvc.perform(get("/admin").with(user("admin").roles("ADMIN")).with(r->{r.setLocalPort(10001);return r;}))
+        mvc.perform(get("/index.html").with(user("admin").roles("ADMIN")).with(r->{r.setLocalPort(10001);return r;}))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString(">Paused<")));
-        mvc.perform(get("/admin/sources/state.json").with(user("admin").roles("ADMIN")).with(r->{r.setLocalPort(10001);return r;}))
+        mvc.perform(get("/internal/sources/state.json").with(user("admin").roles("ADMIN")).with(r->{r.setLocalPort(10001);return r;}))
                 .andExpect(jsonPath("$['"+id+"'].status").value("suspended")).andExpect(jsonPath("$['"+id+"'].badge").value("Paused"));
-        mvc.perform(get("/admin/sources/state.json").header("Accept","application/json").with(r->{r.setLocalPort(10001);return r;})).andExpect(status().isUnauthorized());
-        mvc.perform(post("/admin/sources/"+id+"/suspend").param("suspend","false").with(user("admin").roles("ADMIN")).with(csrf())
+        mvc.perform(get("/internal/sources/state.json").header("Accept","application/json").with(r->{r.setLocalPort(10001);return r;})).andExpect(status().isUnauthorized());
+        mvc.perform(post("/internal/sources/"+id+"/suspend").param("suspend","false").with(user("admin").roles("ADMIN")).with(csrf())
                 .with(r->{r.setLocalPort(10001);return r;}));
         Assertions.assertFalse(store.get().account(id).orElseThrow().suspended());
-        mvc.perform(post("/admin/sources/"+id+"/remove").with(user("admin").roles("ADMIN")).with(csrf())
-                .with(r->{r.setLocalPort(10001);return r;})).andExpect(redirectedUrl("/admin/sources?saved"));
+        mvc.perform(post("/internal/sources/"+id+"/remove").with(user("admin").roles("ADMIN")).with(csrf())
+                .with(r->{r.setLocalPort(10001);return r;})).andExpect(redirectedUrl("/sources.html?saved"));
         Assertions.assertTrue(store.get().account(id).isEmpty());
-        mvc.perform(post("/admin/sources/add").param("type","antigravity").param("label","Gemini").with(user("admin").roles("ADMIN")).with(csrf())
-                .with(r->{r.setLocalPort(10001);return r;})).andExpect(redirectedUrl("/admin/sources"));
+        mvc.perform(post("/internal/sources/add").param("type","antigravity").param("label","Gemini").with(user("admin").roles("ADMIN")).with(csrf())
+                .with(r->{r.setLocalPort(10001);return r;})).andExpect(redirectedUrl("/sources.html"));
     }
     @Test void configurationWritesNeedCsrfAndPersistRules() throws Exception {
-        mvc.perform(post("/admin/settings").with(user("admin").roles("ADMIN"))
+        mvc.perform(post("/internal/settings").with(user("admin").roles("ADMIN"))
                 .with(r->{r.setLocalPort(10001);return r;}).param("allowedIps","10.0.0.0/8")).andExpect(status().isForbidden());
-        mvc.perform(post("/admin/settings").with(user("admin").roles("ADMIN")).with(csrf())
+        mvc.perform(post("/internal/settings").with(user("admin").roles("ADMIN")).with(csrf())
                 .with(r->{r.setLocalPort(10001);return r;}).param("allowedIps","10.0.0.0/8"))
                 .andExpect(status().is3xxRedirection());
         Assertions.assertEquals(List.of("10.0.0.0/8"),store.get().allowedIps());
@@ -574,11 +613,11 @@ class AccessTest {
         when(providers.fetch(eq("codex"),any())).thenReturn(new ProviderClient.Reading(new ProviderClient.Window(12,1900000000),new ProviderClient.Window(30,1900500000)));
         when(providers.fetch(eq("claude"),any())).thenThrow(new ProviderClient.Failure("unavailable",0,"no Code Assist project; open the Gemini CLI once with this account"));
         usage.refresh();
-        for(var page:List.of("/admin","/admin/sources"))
+        for(var page:List.of("/index.html","/sources.html"))
             mvc.perform(get(page).with(user("admin").roles("ADMIN")).with(r->{r.setLocalPort(10001);return r;}))
                     .andExpect(content().string(org.hamcrest.Matchers.containsString(">Unavailable</span>")))
                     .andExpect(content().string(org.hamcrest.Matchers.containsString("No Code Assist project; open the Gemini CLI once with this account")));
-        mvc.perform(get("/admin/sources/state.json").with(user("admin").roles("ADMIN")).with(r->{r.setLocalPort(10001);return r;}))
+        mvc.perform(get("/internal/sources/state.json").with(user("admin").roles("ADMIN")).with(r->{r.setLocalPort(10001);return r;}))
                 .andExpect(jsonPath("$.claude.badge").value("Unavailable")).andExpect(jsonPath("$.codex.reason").value(""));
         mvc.perform(get("/api/v1/usage").with(r->{r.setLocalPort(8080);return r;}))
                 .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("Code Assist"))));
@@ -591,17 +630,17 @@ class AccessTest {
         Assertions.assertEquals("rate_limited",usage.snapshot().providers().get("codex").status());
     }
     @Test void loginButtonsRequireAdminPortAuthenticationAndCsrf() throws Exception {
-        mvc.perform(get("/admin/login/codex").with(r->{r.setLocalPort(8080);return r;})).andExpect(status().isNotFound());
-        mvc.perform(get("/admin/login/codex").header("Accept","application/json")
+        mvc.perform(get("/internal/login/codex").with(r->{r.setLocalPort(8080);return r;})).andExpect(status().isNotFound());
+        mvc.perform(get("/internal/login/codex").header("Accept","application/json")
                 .with(r->{r.setLocalPort(10001);return r;})).andExpect(status().isUnauthorized());
-        mvc.perform(post("/admin/login/codex/start").with(user("admin").roles("ADMIN"))
+        mvc.perform(post("/internal/login/codex/start").with(user("admin").roles("ADMIN"))
                 .with(r->{r.setLocalPort(10001);return r;})).andExpect(status().isForbidden());
         when(login.start("codex")).thenReturn(new BrowserLogin.View("test-id","starting",null,null,false,"Start"));
-        mvc.perform(post("/admin/login/codex/start").with(user("admin").roles("ADMIN")).with(csrf())
+        mvc.perform(post("/internal/login/codex/start").with(user("admin").roles("ADMIN")).with(csrf())
                 .with(r->{r.setLocalPort(10001);return r;})).andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value("test-id"));
         verify(login,times(1)).start("codex");
-        mvc.perform(get("/admin/sources").with(user("admin").roles("ADMIN"))
+        mvc.perform(get("/sources.html").with(user("admin").roles("ADMIN"))
                 .with(r->{r.setLocalPort(10001);return r;})).andExpect(status().isOk())
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("Sign in with Codex")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("Sign in with Claude")));
@@ -618,11 +657,11 @@ class AccessTest {
         String etag=pull.getResponse().getHeader("ETag");Assertions.assertNotNull(etag);
         mvc.perform(get(path).header("Authorization","Bearer "+key).header("If-None-Match",etag)
                 .with(r->{r.setLocalPort(8080);r.setRemoteAddr("192.168.1.20");return r;})).andExpect(status().isNotModified());
-        mvc.perform(post("/admin/clients/vibedock-access-test/refresh").with(user("admin").roles("ADMIN"))
+        mvc.perform(post("/internal/clients/vibedock-access-test/refresh").with(user("admin").roles("ADMIN"))
                 .with(r->{r.setLocalPort(10001);return r;})).andExpect(status().isForbidden());
-        mvc.perform(post("/admin/clients/vibedock-access-test/refresh").with(r->{r.setLocalPort(8080);return r;})).andExpect(status().isNotFound());
-        mvc.perform(post("/admin/clients/vibedock-access-test/refresh").with(user("admin").roles("ADMIN")).with(csrf())
-                .with(r->{r.setLocalPort(10001);return r;})).andExpect(redirectedUrl("/admin/devices#device-vibedock-access-test"));
+        mvc.perform(post("/internal/clients/vibedock-access-test/refresh").with(r->{r.setLocalPort(8080);return r;})).andExpect(status().isNotFound());
+        mvc.perform(post("/internal/clients/vibedock-access-test/refresh").with(user("admin").roles("ADMIN")).with(csrf())
+                .with(r->{r.setLocalPort(10001);return r;})).andExpect(redirectedUrl("/devices.html#device-vibedock-access-test"));
         mvc.perform(get(path).header("Authorization","Bearer "+key).header("X-VibeDock-Preview","1")
                 .with(r->{r.setLocalPort(8080);r.setRemoteAddr("192.168.1.20");return r;})).andExpect(status().isOk()).andExpect(header().doesNotExist("X-VibeDock-Redraw"));
         mvc.perform(get(path).header("Authorization","Bearer "+key).header("If-None-Match",etag)
@@ -645,14 +684,14 @@ class AccessTest {
         mvc.perform(post(path).header("Authorization","Bearer "+key).with(r->{r.setLocalPort(8080);return r;})).andExpect(status().isMethodNotAllowed());
         mvc.perform(get(path).header("Authorization","Bearer "+key).with(r->{r.setLocalPort(10001);return r;})).andExpect(status().isNotFound());
         mvc.perform(get("/api/v1/clients/register").with(r->{r.setLocalPort(8080);return r;})).andExpect(status().isNotFound());
-        mvc.perform(get("/admin/clients/vibedock-access-test/preview.png").with(r->{r.setLocalPort(8080);return r;})).andExpect(status().isNotFound());
-        mvc.perform(get("/admin/preview.png").with(r->{r.setLocalPort(8080);return r;})).andExpect(status().isNotFound());
-        mvc.perform(get("/admin/preview.png").header("Accept","application/json").with(r->{r.setLocalPort(10001);return r;})).andExpect(status().isUnauthorized());
-        mvc.perform(get("/admin/preview.png").with(user("admin").roles("ADMIN")).with(r->{r.setLocalPort(10001);return r;}))
+        mvc.perform(get("/internal/clients/vibedock-access-test/preview.png").with(r->{r.setLocalPort(8080);return r;})).andExpect(status().isNotFound());
+        mvc.perform(get("/internal/preview.png").with(r->{r.setLocalPort(8080);return r;})).andExpect(status().isNotFound());
+        mvc.perform(get("/internal/preview.png").header("Accept","application/json").with(r->{r.setLocalPort(10001);return r;})).andExpect(status().isUnauthorized());
+        mvc.perform(get("/internal/preview.png").with(user("admin").roles("ADMIN")).with(r->{r.setLocalPort(10001);return r;}))
                 .andExpect(status().isOk()).andExpect(content().contentType("image/png"));
-        mvc.perform(post("/admin/clients/vibedock-access-test/remove").with(user("admin").roles("ADMIN"))
+        mvc.perform(post("/internal/clients/vibedock-access-test/remove").with(user("admin").roles("ADMIN"))
                 .with(r->{r.setLocalPort(10001);return r;})).andExpect(status().isForbidden());
-        mvc.perform(post("/admin/clients/vibedock-access-test/remove").with(user("admin").roles("ADMIN")).with(csrf())
+        mvc.perform(post("/internal/clients/vibedock-access-test/remove").with(user("admin").roles("ADMIN")).with(csrf())
                 .with(r->{r.setLocalPort(10001);return r;})).andExpect(status().is3xxRedirection());
         mvc.perform(get(path).header("Authorization","Bearer "+key).with(r->{r.setLocalPort(8080);return r;})).andExpect(status().isUnauthorized());
     }
@@ -660,28 +699,28 @@ class AccessTest {
         String id="vibedock-log-access",body="{\"firmware\":\"0.1.1\",\"board\":\"vibedock-m1\",\"lines\":[\"Start\",\"Wi-Fi Home: 192.168.1.20\"]}";
         var admin=user("admin").roles("ADMIN");
         clients.paired(id,"Log desk","d".repeat(64),"192.168.1.20",80);
-        mvc.perform(post("/admin/clients/"+id+"/logs").contentType("application/json").content(body).with(r->{r.setLocalPort(10001);return r;}))
+        mvc.perform(post("/internal/clients/"+id+"/logs").contentType("application/json").content(body).with(r->{r.setLocalPort(10001);return r;}))
                 .andExpect(status().is4xxClientError());
-        mvc.perform(post("/admin/clients/"+id+"/logs").contentType("application/json").content(body).with(admin)
+        mvc.perform(post("/internal/clients/"+id+"/logs").contentType("application/json").content(body).with(admin)
                 .with(r->{r.setLocalPort(10001);return r;})).andExpect(status().isForbidden());
-        mvc.perform(post("/admin/clients/"+id+"/logs").contentType("application/json").content(body).with(admin).with(csrf())
+        mvc.perform(post("/internal/clients/"+id+"/logs").contentType("application/json").content(body).with(admin).with(csrf())
                 .with(r->{r.setLocalPort(8080);return r;})).andExpect(status().isNotFound());
-        var saved=mvc.perform(post("/admin/clients/"+id+"/logs").contentType("application/json").content(body).with(admin).with(csrf())
+        var saved=mvc.perform(post("/internal/clients/"+id+"/logs").contentType("application/json").content(body).with(admin).with(csrf())
                 .with(r->{r.setLocalPort(10001);return r;})).andExpect(status().isOk()).andExpect(jsonPath("$.count").value(1)).andReturn();
         String name=JsonCompatibility.mapper().readTree(saved.getResponse().getContentAsString()).path("name").asText().replace(".json","");
-        mvc.perform(post("/admin/clients/../logs").contentType("application/json").content(body).with(admin).with(csrf())
+        mvc.perform(post("/internal/clients/../logs").contentType("application/json").content(body).with(admin).with(csrf())
                 .with(r->{r.setLocalPort(10001);return r;})).andExpect(status().is4xxClientError());
-        mvc.perform(get("/admin/troubleshooting").with(admin).with(r->{r.setLocalPort(10001);return r;}))
+        mvc.perform(get("/troubleshooting.html").with(admin).with(r->{r.setLocalPort(10001);return r;}))
                 .andExpect(status().isOk()).andExpect(content().string(org.hamcrest.Matchers.containsString("Read log over USB")));
-        mvc.perform(get("/admin/clients/"+id+"/logs").with(admin).with(r->{r.setLocalPort(10001);return r;}))
+        mvc.perform(get("/device-logs.html").param("device",id).with(admin).with(r->{r.setLocalPort(10001);return r;}))
                 .andExpect(status().isOk()).andExpect(content().string(org.hamcrest.Matchers.containsString("Wi-Fi Home: 192.168.1.20")));
-        mvc.perform(get("/admin/clients/"+id+"/logs/"+name+".txt").with(admin).with(r->{r.setLocalPort(10001);return r;}))
+        mvc.perform(get("/internal/clients/"+id+"/logs/"+name+".txt").with(admin).with(r->{r.setLocalPort(10001);return r;}))
                 .andExpect(status().isOk()).andExpect(header().string("Content-Disposition",org.hamcrest.Matchers.containsString("attachment")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("Firmware: 0.1.1")));
-        mvc.perform(get("/admin/clients/"+id+"/logs/"+name+".txt").with(r->{r.setLocalPort(10001);return r;})).andExpect(status().isUnauthorized());
-        mvc.perform(post("/admin/clients/"+id+"/remove").with(admin).with(csrf()).with(r->{r.setLocalPort(10001);return r;}))
+        mvc.perform(get("/internal/clients/"+id+"/logs/"+name+".txt").with(r->{r.setLocalPort(10001);return r;})).andExpect(status().isUnauthorized());
+        mvc.perform(post("/internal/clients/"+id+"/remove").with(admin).with(csrf()).with(r->{r.setLocalPort(10001);return r;}))
                 .andExpect(status().is3xxRedirection());
-        mvc.perform(get("/admin/clients/"+id+"/logs/"+name+".txt").with(admin).with(r->{r.setLocalPort(10001);return r;})).andExpect(status().isNotFound());
+        mvc.perform(get("/internal/clients/"+id+"/logs/"+name+".txt").with(admin).with(r->{r.setLocalPort(10001);return r;})).andExpect(status().isNotFound());
     }
     @Test void displaysSendTheirLogOnceWhenAskedOverTheNetwork() throws Exception {
         String key="ef".repeat(32),id="vibedock-log-network",image="/api/v1/clients/"+id+"/image",upload="/api/v1/clients/"+id+"/log";
@@ -691,19 +730,19 @@ class AccessTest {
             // Firmware 0.1.0 cannot send its log: no request, a hint instead.
             mvc.perform(get(image).header("Authorization","Bearer "+key).header("X-VibeDock-Firmware","0.1.0")
                     .with(r->{r.setLocalPort(8080);return r;})).andExpect(status().isOk()).andExpect(header().doesNotExist("X-VibeDock-Send-Log"));
-            mvc.perform(post("/admin/clients/"+id+"/logs/request").with(admin).with(csrf()).with(r->{r.setLocalPort(10001);return r;}))
+            mvc.perform(post("/internal/clients/"+id+"/logs/request").with(admin).with(csrf()).with(r->{r.setLocalPort(10001);return r;}))
                     .andExpect(flash().attribute("logMessage",org.hamcrest.Matchers.containsString("only over USB")));
             Assertions.assertTrue(deviceLogs.pendingRequest(id).isEmpty());
             // Newer firmware: the request reaches the display with its next image, also on a 304.
             var pull=mvc.perform(get(image).header("Authorization","Bearer "+key).header("X-VibeDock-Firmware","0.2.0")
                     .with(r->{r.setLocalPort(8080);return r;})).andReturn();
-            mvc.perform(post("/admin/clients/"+id+"/logs/request").with(admin).with(csrf()).with(r->{r.setLocalPort(10001);return r;}))
+            mvc.perform(post("/internal/clients/"+id+"/logs/request").with(admin).with(csrf()).with(r->{r.setLocalPort(10001);return r;}))
                     .andExpect(flash().attributeCount(0));
             // With a display that sends its log over the network the table offers to ask all of them at once.
-            mvc.perform(get("/admin/troubleshooting").with(admin).with(r->{r.setLocalPort(10001);return r;}))
+            mvc.perform(get("/troubleshooting.html").with(admin).with(r->{r.setLocalPort(10001);return r;}))
                     .andExpect(content().string(org.hamcrest.Matchers.containsString("Read all over the network")));
             // The log page names the open request with its times and the next pull it waits for.
-            mvc.perform(get("/admin/clients/"+id+"/logs").with(admin).with(r->{r.setLocalPort(10001);return r;}))
+            mvc.perform(get("/device-logs.html").param("device",id).with(admin).with(r->{r.setLocalPort(10001);return r;}))
                     .andExpect(content().string(org.hamcrest.Matchers.containsString("data-log-request")))
                     .andExpect(content().string(org.hamcrest.Matchers.matchesPattern("(?s).*data-next-pull=\"[1-9]\\d{12}\".*")));
             String request=mvc.perform(get(image).header("Authorization","Bearer "+key).header("X-VibeDock-Firmware","0.2.0")
@@ -734,7 +773,7 @@ class AccessTest {
             Assertions.assertEquals(3,lines.size());Assertions.assertFalse(String.join("\n",lines).contains(key));
             mvc.perform(get(image).header("Authorization","Bearer "+key).header("X-VibeDock-Firmware","0.2.0").with(r->{r.setLocalPort(8080);return r;}))
                     .andExpect(header().doesNotExist("X-VibeDock-Send-Log"));
-            mvc.perform(get("/admin/clients/"+id+"/logs").with(admin).with(r->{r.setLocalPort(10001);return r;}))
+            mvc.perform(get("/device-logs.html").param("device",id).with(admin).with(r->{r.setLocalPort(10001);return r;}))
                     .andExpect(content().string(org.hamcrest.Matchers.containsString("Read log over the network")))
                     .andExpect(content().string(org.hamcrest.Matchers.containsString("Network")));
         }finally{clients.remove(id);deviceLogs.deleteAll(id);}
@@ -768,7 +807,7 @@ class AccessTest {
         }finally{clients.remove(id);}
     }
     @Test void flipImageTurnsEveryBoardButTheVibeTvM1() throws Exception {
-        String key="ef".repeat(32),id="vibedock-flip",image="/api/v1/clients/"+id+"/image",flip="/admin/clients/"+id+"/flip";
+        String key="ef".repeat(32),id="vibedock-flip",image="/api/v1/clients/"+id+"/image",flip="/internal/clients/"+id+"/flip";
         clients.paired(id,"Shelf",key,"192.168.1.33",80,"waveshare-s3-touch-lcd-147");
         try{
             mvc.perform(get(image).header("Authorization","Bearer "+key).with(r->{r.setLocalPort(8080);return r;}))
@@ -788,8 +827,30 @@ class AccessTest {
             clients.setFlipped(id,true);Assertions.assertFalse(clients.get(id).flipped());
         }finally{clients.remove(id);}
     }
+    @Test void anEpaperDisplayOnItsBatteryMaySleepUntilItsNextPullUnlessSomethingWaitsForIt() throws Exception {
+        String key="ef".repeat(32),id="vibedock-sleep",image="/api/v1/clients/"+id+"/image",admin="/internal/clients/"+id+"/power-saving";
+        clients.paired(id,"Shelf",key,"192.168.1.36",80,"waveshare-s3-epaper-154");
+        try{
+            java.util.function.Function<String,org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder> pull=power->{
+                var r=get(image).header("Authorization","Bearer "+key).with(x->{x.setLocalPort(8080);return x;});
+                return power==null?r:r.header("X-VibeDock-Power",power);};
+            // Power saving off: never.
+            mvc.perform(pull.apply("battery")).andExpect(header().doesNotExist("X-VibeDock-Sleep"));
+            mvc.perform(post(admin).param("enabled","true").header("Accept","application/json").with(user("admin").roles("ADMIN")).with(csrf())
+                    .with(r->{r.setLocalPort(10001);return r;})).andExpect(status().isOk());
+            // On USB (no battery reported): no. On its battery: yes.
+            mvc.perform(pull.apply(null)).andExpect(header().doesNotExist("X-VibeDock-Sleep"));
+            mvc.perform(pull.apply("battery")).andExpect(header().string("X-VibeDock-Sleep","1"));
+            // The status page's copy never counts.
+            mvc.perform(pull.apply("battery").header("X-VibeDock-Preview","1")).andExpect(header().doesNotExist("X-VibeDock-Sleep"));
+            // A board with a backlight does not sleep: its picture would go dark.
+            clients.setBoard(id,"waveshare-s3-touch-lcd-154");
+            clients.setPowerSaving(id,true);
+            mvc.perform(pull.apply("battery")).andExpect(header().doesNotExist("X-VibeDock-Sleep"));
+        }finally{clients.remove(id);}
+    }
     @Test void batteryPowerSavingIsAnExperimentalSwitchOfTheBoardsWithABattery() throws Exception {
-        String key="ef".repeat(32),id="vibedock-power",image="/api/v1/clients/"+id+"/image",admin="/admin/clients/"+id+"/power-saving";
+        String key="ef".repeat(32),id="vibedock-power",image="/api/v1/clients/"+id+"/image",admin="/internal/clients/"+id+"/power-saving";
         clients.paired(id,"Kitchen",key,"192.168.1.35",80,"waveshare-s3-touch-lcd-154");
         try{
             var pull=get(image).header("Authorization","Bearer "+key).with(r->{r.setLocalPort(8080);return r;});
@@ -828,15 +889,15 @@ class AccessTest {
             mvc.perform(pull).andExpect(header().doesNotExist("X-VibeDock-Power-Saving"));
             Assertions.assertFalse(clients.get(id).powerSaving());
         }finally{clients.remove(id);}
-        mvc.perform(post("/admin/clients/missing/power-saving").param("enabled","true").header("Accept","application/json")
+        mvc.perform(post("/internal/clients/missing/power-saving").param("enabled","true").header("Accept","application/json")
                 .with(user("admin").roles("ADMIN")).with(csrf()).with(r->{r.setLocalPort(10001);return r;})).andExpect(status().isBadRequest());
     }
     @Test void theLearnedBatteryLevelIsOffUntilSwitchedOnPerDisplayAndOnlyForBoardsThatMeasure() throws Exception {
-        String key="ef".repeat(32),id="vibedock-level",admin="/admin/clients/"+id+"/battery-level";
+        String key="ef".repeat(32),id="vibedock-level",admin="/internal/clients/"+id+"/battery-level";
         clients.paired(id,"Kitchen",key,"192.168.1.36",80,"waveshare-s3-epaper-154");
         var toggle=(java.util.function.Function<String,org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder>)enabled->post(admin).param("enabled",enabled)
                 .header("Accept","application/json").with(user("admin").roles("ADMIN")).with(csrf()).with(r->{r.setLocalPort(10001);return r;});
-        var page=get("/admin/devices").with(user("admin").roles("ADMIN")).with(r->{r.setLocalPort(10001);return r;});
+        var page=get("/devices.html").with(user("admin").roles("ADMIN")).with(r->{r.setLocalPort(10001);return r;});
         try{
             String off=mvc.perform(page).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
             Assertions.assertTrue(off.contains("Battery level (learned)")&&!off.contains("Learning: the level appears"),"off by default, no status line");
@@ -847,11 +908,11 @@ class AccessTest {
             clients.setBoard(id,"lilygo-t-display");
             mvc.perform(toggle.apply("true")).andExpect(status().isBadRequest());
         }finally{clients.remove(id);}
-        mvc.perform(post("/admin/clients/missing/battery-level").param("enabled","true").header("Accept","application/json")
+        mvc.perform(post("/internal/clients/missing/battery-level").param("enabled","true").header("Accept","application/json")
                 .with(user("admin").roles("ADMIN")).with(csrf()).with(r->{r.setLocalPort(10001);return r;})).andExpect(status().isBadRequest());
     }
     @Test void squarePanelsTurnInQuarterStepsAndOlderFilesStayFlipped() throws Exception {
-        String key="ef".repeat(32),id="vibedock-turn",image="/api/v1/clients/"+id+"/image",flip="/admin/clients/"+id+"/flip";
+        String key="ef".repeat(32),id="vibedock-turn",image="/api/v1/clients/"+id+"/image",flip="/internal/clients/"+id+"/flip";
         clients.paired(id,"Desk",key,"192.168.1.34",80,"waveshare-s3-touch-lcd-154");
         try{
             var admin=(java.util.function.Function<String,org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder>)degrees->post(flip).param("rotation",degrees)
@@ -905,83 +966,83 @@ class AccessTest {
     }
     @Test void theFirmwarePageShowsTheSourcesAndChecksOnRequestOnlyForTheAdministration() throws Exception {
         var admin=user("admin").roles("ADMIN");
-        mvc.perform(get("/admin/firmware").with(admin).with(r->{r.setLocalPort(10001);return r;})).andExpect(status().isOk())
+        mvc.perform(get("/firmware.html").with(admin).with(r->{r.setLocalPort(10001);return r;})).andExpect(status().isOk())
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("Firmware sources")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("McFcologne/org.frifra.vibedock")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("Check now")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("Nothing has been downloaded for this board yet.")));
         // The page follows a running check by itself: it marks the section and asks this answer until the check is over.
-        mvc.perform(get("/admin/firmware").with(admin).with(r->{r.setLocalPort(10001);return r;}))
-                .andExpect(content().string(org.hamcrest.Matchers.containsString("data-sources-state=\"/admin/firmware/sources/state\"")))
+        mvc.perform(get("/firmware.html").with(admin).with(r->{r.setLocalPort(10001);return r;}))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("data-sources-state=\"/internal/firmware/sources/state\"")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("/firmware-sources.js")));
-        mvc.perform(get("/admin/firmware/sources/state").with(admin).with(r->{r.setLocalPort(10001);return r;})).andExpect(status().isOk())
+        mvc.perform(get("/internal/firmware/sources/state").with(admin).with(r->{r.setLocalPort(10001);return r;})).andExpect(status().isOk())
                 .andExpect(content().contentTypeCompatibleWith(org.springframework.http.MediaType.APPLICATION_JSON))
                 .andExpect(content().json("{\"running\":false}"));
-        mvc.perform(get("/admin/firmware/sources/state").with(admin).with(r->{r.setLocalPort(8080);return r;})).andExpect(status().isNotFound());
-        mvc.perform(post("/admin/firmware/sources/check").with(admin).with(r->{r.setLocalPort(10001);return r;})).andExpect(status().isForbidden());
-        mvc.perform(post("/admin/firmware/sources/check").with(admin).with(csrf()).with(r->{r.setLocalPort(8080);return r;})).andExpect(status().isNotFound());
+        mvc.perform(get("/internal/firmware/sources/state").with(admin).with(r->{r.setLocalPort(8080);return r;})).andExpect(status().isNotFound());
+        mvc.perform(post("/internal/firmware/sources/check").with(admin).with(r->{r.setLocalPort(10001);return r;})).andExpect(status().isForbidden());
+        mvc.perform(post("/internal/firmware/sources/check").with(admin).with(csrf()).with(r->{r.setLocalPort(8080);return r;})).andExpect(status().isNotFound());
         // Sources are added, trusted only with the confirmation, switched off and removed from the page; only on the admin port, with a token.
         for(var action:new String[]{"add","alt-firmware/remove","alt-firmware/enabled","alt-firmware/trusted"}){
-            mvc.perform(post("/admin/firmware/sources/"+action).with(admin).with(r->{r.setLocalPort(10001);return r;}).param("repo","someone/alt-firmware").param("on","true")).andExpect(status().isForbidden());
-            mvc.perform(post("/admin/firmware/sources/"+action).with(admin).with(csrf()).with(r->{r.setLocalPort(8080);return r;}).param("repo","someone/alt-firmware").param("on","true")).andExpect(status().isNotFound());
+            mvc.perform(post("/internal/firmware/sources/"+action).with(admin).with(r->{r.setLocalPort(10001);return r;}).param("repo","someone/alt-firmware").param("on","true")).andExpect(status().isForbidden());
+            mvc.perform(post("/internal/firmware/sources/"+action).with(admin).with(csrf()).with(r->{r.setLocalPort(8080);return r;}).param("repo","someone/alt-firmware").param("on","true")).andExpect(status().isNotFound());
         }
-        mvc.perform(post("/admin/firmware/sources/add").with(admin).with(csrf()).with(r->{r.setLocalPort(10001);return r;}).param("repo","https://github.com/someone/alt-firmware").param("tagPrefix","fw-"))
+        mvc.perform(post("/internal/firmware/sources/add").with(admin).with(csrf()).with(r->{r.setLocalPort(10001);return r;}).param("repo","https://github.com/someone/alt-firmware").param("tagPrefix","fw-"))
                 .andExpect(status().is3xxRedirection());
-        mvc.perform(get("/admin/firmware").with(admin).with(r->{r.setLocalPort(10001);return r;}))
+        mvc.perform(get("/firmware.html").with(admin).with(r->{r.setLocalPort(10001);return r;}))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("someone/alt-firmware")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("USB only")));
-        mvc.perform(post("/admin/firmware/sources/add").with(admin).with(csrf()).with(r->{r.setLocalPort(10001);return r;}).param("repo","someone/alt-firmware").param("tagPrefix","fw-"))
+        mvc.perform(post("/internal/firmware/sources/add").with(admin).with(csrf()).with(r->{r.setLocalPort(10001);return r;}).param("repo","someone/alt-firmware").param("tagPrefix","fw-"))
                 .andExpect(flash().attribute("sourceError",org.hamcrest.Matchers.containsString("in the list already")));
-        mvc.perform(post("/admin/firmware/sources/alt-firmware/trusted").with(admin).with(csrf()).with(r->{r.setLocalPort(10001);return r;}).param("on","true"))
+        mvc.perform(post("/internal/firmware/sources/alt-firmware/trusted").with(admin).with(csrf()).with(r->{r.setLocalPort(10001);return r;}).param("on","true"))
                 .andExpect(flash().attribute("sourceError",org.hamcrest.Matchers.containsString("Confirm")));
-        mvc.perform(post("/admin/firmware/sources/alt-firmware/trusted").with(admin).with(csrf()).with(r->{r.setLocalPort(10001);return r;}).param("on","true").param("confirm","yes"))
+        mvc.perform(post("/internal/firmware/sources/alt-firmware/trusted").with(admin).with(csrf()).with(r->{r.setLocalPort(10001);return r;}).param("on","true").param("confirm","yes"))
                 .andExpect(flash().attributeCount(0));
-        mvc.perform(post("/admin/firmware/sources/vibedock/remove").with(admin).with(csrf()).with(r->{r.setLocalPort(10001);return r;}))
+        mvc.perform(post("/internal/firmware/sources/vibedock/remove").with(admin).with(csrf()).with(r->{r.setLocalPort(10001);return r;}))
                 .andExpect(flash().attribute("sourceError",org.hamcrest.Matchers.containsString("official")));
-        mvc.perform(post("/admin/firmware/sources/alt-firmware/enabled").with(admin).with(csrf()).with(r->{r.setLocalPort(10001);return r;}).param("on","false"))
+        mvc.perform(post("/internal/firmware/sources/alt-firmware/enabled").with(admin).with(csrf()).with(r->{r.setLocalPort(10001);return r;}).param("on","false"))
                 .andExpect(flash().attributeCount(0));
-        mvc.perform(post("/admin/firmware/sources/alt-firmware/remove").with(admin).with(csrf()).with(r->{r.setLocalPort(10001);return r;}))
+        mvc.perform(post("/internal/firmware/sources/alt-firmware/remove").with(admin).with(csrf()).with(r->{r.setLocalPort(10001);return r;}))
                 .andExpect(flash().attributeCount(0));
-        mvc.perform(get("/admin/firmware").with(admin).with(r->{r.setLocalPort(10001);return r;}))
+        mvc.perform(get("/firmware.html").with(admin).with(r->{r.setLocalPort(10001);return r;}))
                 .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("someone/alt-firmware"))));
-        mvc.perform(post("/admin/firmware/pin").with(admin).with(csrf()).with(r->{r.setLocalPort(10001);return r;}).param("board","esp32-cyd").param("version","vibedock|9.9.9"))
+        mvc.perform(post("/internal/firmware/pin").with(admin).with(csrf()).with(r->{r.setLocalPort(10001);return r;}).param("board","esp32-cyd").param("version","vibedock|9.9.9"))
                 .andExpect(status().isBadRequest());
-        mvc.perform(post("/admin/firmware/pin").with(admin).with(csrf()).with(r->{r.setLocalPort(10001);return r;}).param("board","esp32-cyd").param("version","nonsense"))
+        mvc.perform(post("/internal/firmware/pin").with(admin).with(csrf()).with(r->{r.setLocalPort(10001);return r;}).param("board","esp32-cyd").param("version","nonsense"))
                 .andExpect(status().isBadRequest());
-        mvc.perform(post("/admin/firmware/unpin").with(admin).with(csrf()).with(r->{r.setLocalPort(10001);return r;}).param("board","esp32-cyd"))
+        mvc.perform(post("/internal/firmware/unpin").with(admin).with(csrf()).with(r->{r.setLocalPort(10001);return r;}).param("board","esp32-cyd"))
                 .andExpect(status().is3xxRedirection());
     }
     @Test void firmwareIsOfferedForDownloadAndDevicesReportTheirVersion() throws Exception {
         String key="ab".repeat(32);
         for(var client:clients.views())clients.remove(client.identifier());
         clients.paired("vibedock-firmware-test","Desk",key,"192.168.1.10",80);
-        mvc.perform(get("/admin/firmware").header("Accept","application/json").with(r->{r.setLocalPort(10001);return r;})).andExpect(status().isUnauthorized());
-        mvc.perform(get("/admin/firmware").with(user("admin").roles("ADMIN")).with(r->{r.setLocalPort(8080);return r;})).andExpect(status().isNotFound());
-        mvc.perform(get("/admin/firmware").with(user("admin").roles("ADMIN")).with(r->{r.setLocalPort(10001);return r;})).andExpect(status().isOk())
+        mvc.perform(get("/firmware.html").header("Accept","application/json").with(r->{r.setLocalPort(10001);return r;})).andExpect(status().isUnauthorized());
+        mvc.perform(get("/firmware.html").with(user("admin").roles("ADMIN")).with(r->{r.setLocalPort(8080);return r;})).andExpect(status().isNotFound());
+        mvc.perform(get("/firmware.html").with(user("admin").roles("ADMIN")).with(r->{r.setLocalPort(10001);return r;})).andExpect(status().isOk())
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("vibedock-m1-0.2.0.bin")))
-                .andExpect(content().string(org.hamcrest.Matchers.containsString("data-esptool=\"/admin/firmware/esptool.js\"")));
-        mvc.perform(get("/admin/firmware/vibedock-m1-0.2.0.bin").with(user("admin").roles("ADMIN")).with(r->{r.setLocalPort(10001);return r;}))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("data-esptool=\"/internal/firmware/esptool.js\"")));
+        mvc.perform(get("/internal/firmware/vibedock-m1-0.2.0.bin").with(user("admin").roles("ADMIN")).with(r->{r.setLocalPort(10001);return r;}))
                 .andExpect(status().isOk()).andExpect(content().bytes(new byte[]{(byte)0xe9,3,2,0x40}))
                 .andExpect(header().string("Content-Disposition","attachment; filename=\"vibedock-m1-0.2.0.bin\""));
-        mvc.perform(get("/admin/firmware/vibedock-m1-0.1.0.bin").with(user("admin").roles("ADMIN")).with(r->{r.setLocalPort(10001);return r;})).andExpect(status().isNotFound());
-        mvc.perform(get("/admin/firmware/vibedock-m1-0.2.0.bin").with(r->{r.setLocalPort(8080);return r;})).andExpect(status().isNotFound());
-        mvc.perform(get("/admin/firmware/esptool.js").with(user("admin").roles("ADMIN")).with(r->{r.setLocalPort(10001);return r;}))
+        mvc.perform(get("/internal/firmware/vibedock-m1-0.1.0.bin").with(user("admin").roles("ADMIN")).with(r->{r.setLocalPort(10001);return r;})).andExpect(status().isNotFound());
+        mvc.perform(get("/internal/firmware/vibedock-m1-0.2.0.bin").with(r->{r.setLocalPort(8080);return r;})).andExpect(status().isNotFound());
+        mvc.perform(get("/internal/firmware/esptool.js").with(user("admin").roles("ADMIN")).with(r->{r.setLocalPort(10001);return r;}))
                 .andExpect(status().isOk()).andExpect(content().contentTypeCompatibleWith("text/javascript"));
         // An older firmware sends no version: it is offered the update, as is a device with another version.
         String path="/api/v1/clients/vibedock-firmware-test/image";
         mvc.perform(get(path).header("Authorization","Bearer "+key).with(r->{r.setLocalPort(8080);r.setRemoteAddr("192.168.1.20");return r;})).andExpect(status().isOk());
         Assertions.assertNull(clients.get("vibedock-firmware-test").firmware());
-        mvc.perform(get("/admin/devices").with(user("admin").roles("ADMIN")).with(r->{r.setLocalPort(10001);return r;}))
+        mvc.perform(get("/devices.html").with(user("admin").roles("ADMIN")).with(r->{r.setLocalPort(10001);return r;}))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("Update 0.2.0")));
         mvc.perform(get(path).header("Authorization","Bearer "+key).header("X-VibeDock-Firmware","0.2.0").with(r->{r.setLocalPort(8080);r.setRemoteAddr("192.168.1.20");return r;})).andExpect(status().isOk());
         Assertions.assertEquals("0.2.0",clients.get("vibedock-firmware-test").firmware());
-        mvc.perform(get("/admin/devices").with(user("admin").roles("ADMIN")).with(r->{r.setLocalPort(10001);return r;}))
+        mvc.perform(get("/devices.html").with(user("admin").roles("ADMIN")).with(r->{r.setLocalPort(10001);return r;}))
                 .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("Update 0.2.0"))));
         // A device with a newer build than the server's gets no downgrade offered.
         mvc.perform(get(path).header("Authorization","Bearer "+key).header("X-VibeDock-Firmware","0.2.0-4-gabcdef0").with(r->{r.setLocalPort(8080);r.setRemoteAddr("192.168.1.20");return r;})).andExpect(status().isOk());
-        mvc.perform(get("/admin/devices").with(user("admin").roles("ADMIN")).with(r->{r.setLocalPort(10001);return r;}))
+        mvc.perform(get("/devices.html").with(user("admin").roles("ADMIN")).with(r->{r.setLocalPort(10001);return r;}))
                 .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("Update 0.2.0"))));
-        mvc.perform(get("/admin/firmware").with(user("admin").roles("ADMIN")).with(r->{r.setLocalPort(10001);return r;}))
+        mvc.perform(get("/firmware.html").with(user("admin").roles("ADMIN")).with(r->{r.setLocalPort(10001);return r;}))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString(">Newer</span>")));
         mvc.perform(get(path).header("Authorization","Bearer "+key).header("X-VibeDock-Firmware","<script>").with(r->{r.setLocalPort(8080);r.setRemoteAddr("192.168.1.20");return r;})).andExpect(status().isOk());
         Assertions.assertNull(clients.get("vibedock-firmware-test").firmware());
@@ -990,40 +1051,40 @@ class AccessTest {
         Assertions.assertEquals("esp32-cyd",clients.get("vibedock-firmware-test").board().id());Assertions.assertEquals("320x240",clients.get("vibedock-firmware-test").display().id());
         mvc.perform(get(path).header("Authorization","Bearer "+key).header("X-VibeDock-Board","../etc").with(r->{r.setLocalPort(8080);r.setRemoteAddr("192.168.1.20");return r;})).andExpect(status().isOk());
         Assertions.assertEquals("esp32-cyd",clients.get("vibedock-firmware-test").board().id());
-        mvc.perform(get("/admin/firmware").param("board","esp32-cyd").with(user("admin").roles("ADMIN")).with(r->{r.setLocalPort(10001);return r;})).andExpect(status().isOk())
+        mvc.perform(get("/firmware.html").param("board","esp32-cyd").with(user("admin").roles("ADMIN")).with(r->{r.setLocalPort(10001);return r;})).andExpect(status().isOk())
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("vibedock-esp32-cyd-0.2.0.bin")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("data-chip=\"ESP32\"")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("--chip esp32 ")));
-        mvc.perform(get("/admin/firmware/vibedock-esp32-cyd-0.2.0.bin").with(user("admin").roles("ADMIN")).with(r->{r.setLocalPort(10001);return r;}))
+        mvc.perform(get("/internal/firmware/vibedock-esp32-cyd-0.2.0.bin").with(user("admin").roles("ADMIN")).with(r->{r.setLocalPort(10001);return r;}))
                 .andExpect(status().isOk()).andExpect(content().bytes(new byte[]{(byte)0xff,1}));
         clients.remove("vibedock-firmware-test");
     }
     @Test void aDeviceFlashedInTheBrowserIsPairedOverUsb() throws Exception {
         for(var client:clients.views())clients.remove(client.identifier());
         String body="{\"identifier\":\"vibedock-a1b2c3d4e5f6\",\"name\":\"Desk\"}";
-        mvc.perform(post("/admin/firmware/setup").contentType("application/json").content(body).with(user("admin").roles("ADMIN"))
+        mvc.perform(post("/internal/firmware/setup").contentType("application/json").content(body).with(user("admin").roles("ADMIN"))
                 .with(r->{r.setLocalPort(10001);return r;})).andExpect(status().isForbidden());
         // Opened on localhost without an internal address: no address a device could reach.
         clients.configure("","",30);
-        mvc.perform(post("/admin/firmware/setup").contentType("application/json").content(body).with(user("admin").roles("ADMIN")).with(csrf())
+        mvc.perform(post("/internal/firmware/setup").contentType("application/json").content(body).with(user("admin").roles("ADMIN")).with(csrf())
                 .with(r->{r.setLocalPort(10001);return r;})).andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.error").value(org.hamcrest.Matchers.containsString("internal address")));
         clients.configure("http://192.168.1.5:10002","",30);
-        mvc.perform(post("/admin/firmware/setup").contentType("application/json").content("{\"identifier\":\"../etc\"}").with(user("admin").roles("ADMIN")).with(csrf())
+        mvc.perform(post("/internal/firmware/setup").contentType("application/json").content("{\"identifier\":\"../etc\"}").with(user("admin").roles("ADMIN")).with(csrf())
                 .with(r->{r.setLocalPort(10001);return r;})).andExpect(status().isBadRequest());
-        var result=mvc.perform(post("/admin/firmware/setup").contentType("application/json").content(body).with(user("admin").roles("ADMIN")).with(csrf())
+        var result=mvc.perform(post("/internal/firmware/setup").contentType("application/json").content(body).with(user("admin").roles("ADMIN")).with(csrf())
                 .with(r->{r.setLocalPort(10001);return r;})).andExpect(status().isOk())
                 .andExpect(jsonPath("$.pairing.servers[0]").value("http://192.168.1.5:10002"))
                 .andExpect(jsonPath("$.pairing.name").value("Desk")).andExpect(jsonPath("$.pairing.pollSeconds").value(30)).andReturn();
         String key=JsonCompatibility.mapper().readTree(result.getResponse().getContentAsString()).path("pairing").path("key").asText();
         Assertions.assertTrue(key.matches("[0-9a-f]{64}"));
-        mvc.perform(get("/admin/firmware/setup/vibedock-a1b2c3d4e5f6").with(user("admin").roles("ADMIN")).with(r->{r.setLocalPort(10001);return r;}))
+        mvc.perform(get("/internal/firmware/setup/vibedock-a1b2c3d4e5f6").with(user("admin").roles("ADMIN")).with(r->{r.setLocalPort(10001);return r;}))
                 .andExpect(jsonPath("$.status").value("Waiting for first pull")).andExpect(jsonPath("$.ip").value(""));
         mvc.perform(get("/api/v1/clients/vibedock-a1b2c3d4e5f6/image").header("Authorization","Bearer "+key)
                 .header("X-VibeDock-Device-IP","192.168.1.44").header("X-VibeDock-Firmware","0.1.0")
                 .with(r->{r.setLocalPort(8080);r.setRemoteAddr("172.17.0.1");return r;})).andExpect(status().isOk());
         Assertions.assertEquals("192.168.1.44",clients.address("vibedock-a1b2c3d4e5f6").ip(),"Use the device report, not the Docker gateway");
-        mvc.perform(get("/admin/firmware/setup/vibedock-a1b2c3d4e5f6").with(user("admin").roles("ADMIN")).with(r->{r.setLocalPort(10001);return r;}))
+        mvc.perform(get("/internal/firmware/setup/vibedock-a1b2c3d4e5f6").with(user("admin").roles("ADMIN")).with(r->{r.setLocalPort(10001);return r;}))
                 .andExpect(jsonPath("$.status").value("Connected")).andExpect(jsonPath("$.ip").value("192.168.1.44"));
         mvc.perform(get("/api/v1/clients/vibedock-a1b2c3d4e5f6/image").header("Authorization","Bearer "+"0".repeat(64))
                 .header("X-VibeDock-Device-IP","192.168.1.44").header("X-VibeDock-Firmware","0.1.1").header("X-VibeDock-Subnet-Mask","255.255.0.0")
@@ -1039,29 +1100,29 @@ class AccessTest {
                 .header("X-VibeDock-Device-IP","192.168.2.99").header("X-VibeDock-Firmware","0.1.1").header("X-VibeDock-Subnet-Mask","255.255.0.0")
                 .with(r->{r.setLocalPort(8080);return r;})).andExpect(status().isOk());
         Assertions.assertEquals("192.168.1.44",clients.address("vibedock-a1b2c3d4e5f6").ip());
-        mvc.perform(get("/admin/firmware/setup/vibedock-000000000000").with(user("admin").roles("ADMIN")).with(r->{r.setLocalPort(10001);return r;}))
+        mvc.perform(get("/internal/firmware/setup/vibedock-000000000000").with(user("admin").roles("ADMIN")).with(r->{r.setLocalPort(10001);return r;}))
                 .andExpect(status().isNotFound());
         clients.remove("vibedock-a1b2c3d4e5f6");clients.configure("","",30);
     }
     @Test void anOwnBuildIsUploadedOnTheAdministrationPortOnly() throws Exception {
         byte[] app=new byte[4096];app[0]=(byte)0xE9;
         byte[] id="VIBEDOCK-FIRMWARE 0.9.9-test vibedock-m1".getBytes();System.arraycopy(id,0,app,100,id.length);
-        mvc.perform(post("/admin/firmware/upload").param("board","vibedock-m1").contentType("application/octet-stream").content(app)
+        mvc.perform(post("/internal/firmware/upload").param("board","vibedock-m1").contentType("application/octet-stream").content(app)
                 .with(user("admin").roles("ADMIN")).with(r->{r.setLocalPort(10001);return r;})).andExpect(status().isForbidden());
-        mvc.perform(post("/admin/firmware/upload").param("board","vibedock-m1").contentType("application/octet-stream").content(app)
+        mvc.perform(post("/internal/firmware/upload").param("board","vibedock-m1").contentType("application/octet-stream").content(app)
                 .with(user("admin").roles("ADMIN")).with(csrf()).with(r->{r.setLocalPort(8080);return r;})).andExpect(status().isNotFound());
-        mvc.perform(post("/admin/firmware/upload").param("board","esp32-cyd").contentType("application/octet-stream").content(app)
+        mvc.perform(post("/internal/firmware/upload").param("board","esp32-cyd").contentType("application/octet-stream").content(app)
                 .with(user("admin").roles("ADMIN")).with(csrf()).with(r->{r.setLocalPort(10001);return r;}))
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.error").value(org.hamcrest.Matchers.containsString("vibedock-m1")));
-        mvc.perform(post("/admin/firmware/upload").param("board","vibedock-m1").contentType("application/octet-stream").content(app)
+        mvc.perform(post("/internal/firmware/upload").param("board","vibedock-m1").contentType("application/octet-stream").content(app)
                 .with(user("admin").roles("ADMIN")).with(csrf()).with(r->{r.setLocalPort(10001);return r;}))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.version").value("0.9.9-test")).andExpect(jsonPath("$.complete").value(true));
-        mvc.perform(get("/admin/firmware").param("board","vibedock-m1").with(user("admin").roles("ADMIN")).with(r->{r.setLocalPort(10001);return r;}))
+        mvc.perform(get("/firmware.html").param("board","vibedock-m1").with(user("admin").roles("ADMIN")).with(r->{r.setLocalPort(10001);return r;}))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("vibedock-m1-0.9.9-test.bin")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("Use the released firmware")));
-        mvc.perform(post("/admin/firmware/upload/remove").param("board","vibedock-m1").with(user("admin").roles("ADMIN")).with(csrf())
-                .with(r->{r.setLocalPort(10001);return r;})).andExpect(redirectedUrl("/admin/firmware?board=vibedock-m1"));
-        mvc.perform(get("/admin/firmware").param("board","vibedock-m1").with(user("admin").roles("ADMIN")).with(r->{r.setLocalPort(10001);return r;}))
+        mvc.perform(post("/internal/firmware/upload/remove").param("board","vibedock-m1").with(user("admin").roles("ADMIN")).with(csrf())
+                .with(r->{r.setLocalPort(10001);return r;})).andExpect(redirectedUrl("/firmware.html?board=vibedock-m1"));
+        mvc.perform(get("/firmware.html").param("board","vibedock-m1").with(user("admin").roles("ADMIN")).with(r->{r.setLocalPort(10001);return r;}))
                 .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("0.9.9-test"))));
     }
     @Test void devicesUpdateOverWifiOnlyWithSignedFirmware() throws Exception {
@@ -1072,25 +1133,25 @@ class AccessTest {
                 .header("X-VibeDock-Firmware",version).header("X-VibeDock-Ota","1").with(r->{r.setLocalPort(8080);r.setRemoteAddr("192.168.1.30");return r;});
         // Firmware without update support cannot be updated over Wi-Fi.
         mvc.perform(get(path).header("Authorization","Bearer "+key).header("X-VibeDock-Firmware","0.1.0").with(r->{r.setLocalPort(8080);return r;}));
-        mvc.perform(post("/admin/clients/"+id+"/update").with(user("admin").roles("ADMIN")).with(csrf()).with(r->{r.setLocalPort(10001);return r;}))
+        mvc.perform(post("/internal/clients/"+id+"/update").with(user("admin").roles("ADMIN")).with(csrf()).with(r->{r.setLocalPort(10001);return r;}))
                 .andExpect(flash().attributeExists("deviceRemovalError"));
         mvc.perform(get(path).header("Authorization","Bearer "+key).header("X-VibeDock-Firmware","0.1.0").header("X-VibeDock-Ota","no-key").with(r->{r.setLocalPort(8080);return r;}));
-        mvc.perform(get("/admin/devices").with(user("admin").roles("ADMIN")).with(r->{r.setLocalPort(10001);return r;}))
+        mvc.perform(get("/devices.html").with(user("admin").roles("ADMIN")).with(r->{r.setLocalPort(10001);return r;}))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("Pair again to update to 0.2.0 over Wi-Fi")));
         mvc.perform(pull.apply("0.1.0")).andExpect(status().isOk()).andExpect(header().doesNotExist("X-VibeDock-Update"));
-        mvc.perform(get("/admin/devices").with(user("admin").roles("ADMIN")).with(r->{r.setLocalPort(10001);return r;}))
+        mvc.perform(get("/devices.html").with(user("admin").roles("ADMIN")).with(r->{r.setLocalPort(10001);return r;}))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("Update to 0.2.0")));
-        mvc.perform(post("/admin/clients/"+id+"/update").with(user("admin").roles("ADMIN")).with(r->{r.setLocalPort(10001);return r;})).andExpect(status().isForbidden());
-        mvc.perform(post("/admin/clients/"+id+"/update").with(user("admin").roles("ADMIN")).with(csrf()).with(r->{r.setLocalPort(10001);return r;}))
-                .andExpect(redirectedUrl("/admin/devices#device-"+id)).andExpect(flash().attributeExists("clientMessage"));
+        mvc.perform(post("/internal/clients/"+id+"/update").with(user("admin").roles("ADMIN")).with(r->{r.setLocalPort(10001);return r;})).andExpect(status().isForbidden());
+        mvc.perform(post("/internal/clients/"+id+"/update").with(user("admin").roles("ADMIN")).with(csrf()).with(r->{r.setLocalPort(10001);return r;}))
+                .andExpect(redirectedUrl("/devices.html#device-"+id)).andExpect(flash().attributeExists("clientMessage"));
         Assertions.assertTrue(clients.get(id).updating());
-        mvc.perform(post("/admin/clients/"+id+"/rename").param("name","Kitchen").with(user("admin").roles("ADMIN")).with(csrf())
+        mvc.perform(post("/internal/clients/"+id+"/rename").param("name","Kitchen").with(user("admin").roles("ADMIN")).with(csrf())
                 .with(r->{r.setLocalPort(10001);return r;})).andExpect(jsonPath("$.name").value("Kitchen"));
         Assertions.assertEquals("Kitchen",clients.get(id).name());
-        mvc.perform(post("/admin/clients/"+id+"/rename").param("name","x".repeat(41)).with(user("admin").roles("ADMIN")).with(csrf())
+        mvc.perform(post("/internal/clients/"+id+"/rename").param("name","x".repeat(41)).with(user("admin").roles("ADMIN")).with(csrf())
                 .with(r->{r.setLocalPort(10001);return r;})).andExpect(status().isBadRequest());
         mvc.perform(pull.apply("0.1.0")).andExpect(header().string("X-VibeDock-Update","0.2.0"));
-        mvc.perform(get("/admin/clients/state.json").with(user("admin").roles("ADMIN")).with(r->{r.setLocalPort(10001);return r;}))
+        mvc.perform(get("/internal/clients/state.json").with(user("admin").roles("ADMIN")).with(r->{r.setLocalPort(10001);return r;}))
                 .andExpect(jsonPath("$['"+id+"'].updating").value(true)).andExpect(jsonPath("$['"+id+"'].firmware").value("0.1.0"));
         // The download: only with the device key, only on the device port, signed with the key the device got when paired.
         String firmwarePath="/api/v1/clients/"+id+"/firmware";
@@ -1113,8 +1174,8 @@ class AccessTest {
         mvc.perform(pull.apply("0.1.0").header("X-VibeDock-Update-Error","0.2.0: Signature verification failed"))
                 .andExpect(header().doesNotExist("X-VibeDock-Update"));
         Assertions.assertEquals("0.2.0: Signature verification failed",clients.get(id).updateError());Assertions.assertFalse(clients.get(id).updating());
-        mvc.perform(post("/admin/clients/all/update").with(user("admin").roles("ADMIN")).with(csrf()).with(r->{r.setLocalPort(10001);return r;}))
-                .andExpect(redirectedUrl("/admin/devices"));
+        mvc.perform(post("/internal/clients/all/update").with(user("admin").roles("ADMIN")).with(csrf()).with(r->{r.setLocalPort(10001);return r;}))
+                .andExpect(redirectedUrl("/devices.html"));
         Assertions.assertNull(clients.get(id).updateError());
         mvc.perform(pull.apply("0.2.0")).andExpect(header().doesNotExist("X-VibeDock-Update"));
         Assertions.assertFalse(clients.get(id).updating());
@@ -1125,9 +1186,9 @@ class AccessTest {
         clients.remove(id);
     }
     @Test void invitingIsAdminOnly() throws Exception {
-        mvc.perform(post("/admin/clients/invite").param("ip","192.168.1.50").param("code","123456")
+        mvc.perform(post("/internal/clients/invite").param("ip","192.168.1.50").param("code","123456")
                 .with(r->{r.setLocalPort(8080);return r;})).andExpect(status().isNotFound());
-        mvc.perform(post("/admin/clients/invite").param("ip","192.168.1.50").param("code","123456").with(user("admin").roles("ADMIN"))
+        mvc.perform(post("/internal/clients/invite").param("ip","192.168.1.50").param("code","123456").with(user("admin").roles("ADMIN"))
                 .with(r->{r.setLocalPort(10001);return r;})).andExpect(status().isForbidden());
     }
     @Test void sharedDesignEditorAndPreviewAreAuthenticatedAdminOnlyAndPreviewDoesNotSave() throws Exception {
@@ -1135,23 +1196,23 @@ class AccessTest {
             {"mood":"-","scheme":"classic_mac","weatherLocation":"","layout":{"bands":[{"type":"usage","sources":["claude"]},{"type":"usage","sources":["codex","claude"]},{"type":"context","moodLeft":true}]},"inherit":false}
             """;
         var before=clients.defaultDesign();
-        mvc.perform(get("/admin/design").with(user("admin").roles("ADMIN")).with(r->{r.setLocalPort(10001);return r;}))
+        mvc.perform(get("/display.html").with(user("admin").roles("ADMIN")).with(r->{r.setLocalPort(10001);return r;}))
                 .andExpect(status().isOk()).andExpect(content().string(org.hamcrest.Matchers.containsString("layout-editor.js")));
-        mvc.perform(get("/admin/designs").with(user("admin").roles("ADMIN")).with(r->{r.setLocalPort(10001);return r;}))
+        mvc.perform(get("/internal/designs").with(user("admin").roles("ADMIN")).with(r->{r.setLocalPort(10001);return r;}))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.schemes.length()").value(ThemeCatalog.builtins().all().size()))
                 .andExpect(jsonPath("$.defaults.layout.bands[2].type").value("context"));
-        mvc.perform(post("/admin/design-preview.png").contentType("application/json").content(body).with(user("admin").roles("ADMIN")).with(csrf())
+        mvc.perform(post("/internal/design-preview.png").contentType("application/json").content(body).with(user("admin").roles("ADMIN")).with(csrf())
                 .with(r->{r.setLocalPort(10001);return r;})).andExpect(status().isOk()).andExpect(content().contentType("image/png"));
         Assertions.assertEquals(before,clients.defaultDesign());
-        mvc.perform(post("/admin/designs/default").contentType("application/json").content(body).with(user("admin").roles("ADMIN"))
+        mvc.perform(post("/internal/designs/default").contentType("application/json").content(body).with(user("admin").roles("ADMIN"))
                 .with(r->{r.setLocalPort(10001);return r;})).andExpect(status().isForbidden());
-        mvc.perform(get("/admin/designs").header("Accept","application/json").with(r->{r.setLocalPort(10001);return r;})).andExpect(status().isUnauthorized());
-        mvc.perform(post("/admin/design-preview.png").contentType("application/json").content(body).with(user("admin").roles("ADMIN")).with(csrf())
+        mvc.perform(get("/internal/designs").header("Accept","application/json").with(r->{r.setLocalPort(10001);return r;})).andExpect(status().isUnauthorized());
+        mvc.perform(post("/internal/design-preview.png").contentType("application/json").content(body).with(user("admin").roles("ADMIN")).with(csrf())
                 .with(r->{r.setLocalPort(8080);return r;})).andExpect(status().isNotFound());
-        mvc.perform(post("/admin/designs/default").contentType("application/json").content(body.replace("\"codex\",\"claude\"","\"unknown\""))
+        mvc.perform(post("/internal/designs/default").contentType("application/json").content(body.replace("\"codex\",\"claude\"","\"unknown\""))
                 .with(user("admin").roles("ADMIN")).with(csrf()).with(r->{r.setLocalPort(10001);return r;})).andExpect(status().isBadRequest());
         Assertions.assertEquals(before,clients.defaultDesign());
-        mvc.perform(post("/admin/designs/default").contentType("application/json").content(body).with(user("admin").roles("ADMIN")).with(csrf())
+        mvc.perform(post("/internal/designs/default").contentType("application/json").content(body).with(user("admin").roles("ADMIN")).with(csrf())
                 .with(r->{r.setLocalPort(10001);return r;})).andExpect(status().isOk());
         Assertions.assertEquals(new Layout.Usage(List.of("codex","claude")),clients.defaultDesign().layout().bands().get(1));
         Assertions.assertEquals(Scheme.CLASSIC_MAC,clients.defaultDesign().scheme());
@@ -1162,26 +1223,26 @@ class AccessTest {
         clients.paired(id,"Themes",key,"192.168.1.44",80);
         try{
             clients.configureDesign(previous.withScheme(Scheme.OCEAN));
-            mvc.perform(post("/admin/themes/ocean").contentType("application/json").content("{\"enabled\":false}")
+            mvc.perform(post("/internal/themes/ocean").contentType("application/json").content("{\"enabled\":false}")
                     .with(user("admin").roles("ADMIN")).with(csrf()).with(r->{r.setLocalPort(10001);return r;}))
                     .andExpect(status().isOk()).andExpect(jsonPath("$[1].enabled").value(false));
             Assertions.assertEquals(Scheme.OCEAN,clients.designFor(id).scheme());
             String body="""
                     {"scheme":"ocean","mood":"","weatherLocation":"","layout":{"bands":[{"type":"usage","sources":["codex"]},{"type":"usage","sources":["claude"]},{"type":"context","moodLeft":false}]}}
                     """;
-            mvc.perform(post("/admin/designs/default").contentType("application/json").content(body)
+            mvc.perform(post("/internal/designs/default").contentType("application/json").content(body)
                     .with(user("admin").roles("ADMIN")).with(csrf()).with(r->{r.setLocalPort(10001);return r;})).andExpect(status().isOk());
             clients.configureDesign(previous.withScheme(Scheme.MIDNIGHT));
-            mvc.perform(post("/admin/designs/default").contentType("application/json").content(body)
+            mvc.perform(post("/internal/designs/default").contentType("application/json").content(body)
                     .with(user("admin").roles("ADMIN")).with(csrf()).with(r->{r.setLocalPort(10001);return r;})).andExpect(status().isBadRequest());
             mvc.perform(get("/api/v1/clients/"+id+"/image").header("Authorization","Bearer "+key).header("X-VibeDock-Gesture","scheme-next")
                     .with(r->{r.setLocalPort(8080);return r;})).andExpect(status().isOk());
             Assertions.assertEquals(Scheme.FOREST,clients.designFor(id).scheme());
-            mvc.perform(post("/admin/themes/ocean").contentType("application/json").content("{\"enabled\":true}")
+            mvc.perform(post("/internal/themes/ocean").contentType("application/json").content("{\"enabled\":true}")
                     .with(user("admin").roles("ADMIN")).with(r->{r.setLocalPort(10001);return r;})).andExpect(status().isForbidden());
-            mvc.perform(get("/admin/themes/porcelain/preview.png").with(user("admin").roles("ADMIN")).with(r->{r.setLocalPort(8080);return r;}))
+            mvc.perform(get("/internal/themes/porcelain/preview.png").with(user("admin").roles("ADMIN")).with(r->{r.setLocalPort(8080);return r;}))
                     .andExpect(status().isNotFound());
-            mvc.perform(get("/admin/themes/porcelain/preview.png").with(user("admin").roles("ADMIN")).with(r->{r.setLocalPort(10001);return r;}))
+            mvc.perform(get("/internal/themes/porcelain/preview.png").with(user("admin").roles("ADMIN")).with(r->{r.setLocalPort(10001);return r;}))
                     .andExpect(status().isOk()).andExpect(content().contentType("image/png"));
         }finally{themes.setEnabled(Scheme.OCEAN,true);clients.remove(id);clients.configureDesign(previous);}
     }
@@ -1190,16 +1251,16 @@ class AccessTest {
         String body="""
             {"mood":"-","scheme":"paper","weatherLocation":"","layout":{"bands":[{"type":"usage","sources":["claude"]},{"type":"usage","sources":["codex","claude"]},{"type":"context","moodLeft":true}]},"inherit":false}
             """;
-        mvc.perform(post("/admin/designs/"+id).contentType("application/json").content(body).with(user("admin").roles("ADMIN")).with(csrf())
+        mvc.perform(post("/internal/designs/"+id).contentType("application/json").content(body).with(user("admin").roles("ADMIN")).with(csrf())
                 .with(r->{r.setLocalPort(10001);return r;})).andExpect(status().isOk());
         Assertions.assertTrue(clients.get(id).overridden());Assertions.assertEquals(Scheme.PAPER,clients.designFor(id).scheme());
-        byte[] preview=mvc.perform(post("/admin/design-preview.png").param("target",id).contentType("application/json").content(body)
+        byte[] preview=mvc.perform(post("/internal/design-preview.png").param("target",id).contentType("application/json").content(body)
                 .with(user("admin").roles("ADMIN")).with(csrf()).with(r->{r.setLocalPort(10001);return r;})).andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsByteArray();
-        byte[] saved=mvc.perform(get("/admin/clients/"+id+"/preview.png").with(user("admin").roles("ADMIN"))
+        byte[] saved=mvc.perform(get("/internal/clients/"+id+"/preview.png").with(user("admin").roles("ADMIN"))
                 .with(r->{r.setLocalPort(10001);return r;})).andExpect(status().isOk()).andReturn().getResponse().getContentAsByteArray();
         Assertions.assertArrayEquals(saved,preview);
-        mvc.perform(post("/admin/designs/"+id).contentType("application/json").content("{\"inherit\":true}")
+        mvc.perform(post("/internal/designs/"+id).contentType("application/json").content("{\"inherit\":true}")
                 .with(user("admin").roles("ADMIN")).with(csrf()).with(r->{r.setLocalPort(10001);return r;})).andExpect(status().isOk());
         Assertions.assertFalse(clients.get(id).overridden());Assertions.assertEquals(clients.defaultDesign(),clients.designFor(id));
     }
@@ -1218,7 +1279,7 @@ class AccessTest {
         }finally{clients.remove(view.identifier());}
     }
     @Test void webDisplaysServeTheirPageAndImageOnlyWithTheirSecretOnThePublicPort() throws Exception {
-        mvc.perform(post("/admin/clients/web").param("name","Kitchen tablet").param("display","240x320").param("reloadSeconds","30")
+        mvc.perform(post("/internal/clients/web").param("name","Kitchen tablet").param("display","240x320").param("reloadSeconds","30")
                 .with(user("admin").roles("ADMIN")).with(csrf()).with(r->{r.setLocalPort(10001);return r;})).andExpect(status().is3xxRedirection());
         var view=clients.views().stream().filter(v->v.web()!=null&&v.name().equals("Kitchen tablet")).findFirst().orElseThrow();
         String secret=view.web().secret();Assertions.assertEquals("240x320",view.display().id());
@@ -1262,16 +1323,16 @@ class AccessTest {
         mvc.perform(get("/web/"+secret).with(r->{r.setLocalPort(10001);return r;})).andExpect(status().isNotFound());
         mvc.perform(post("/web/"+secret).with(r->{r.setLocalPort(8080);return r;})).andExpect(status().isMethodNotAllowed());
         mvc.perform(get("/web/"+"0".repeat(64)+"/image.png").with(r->{r.setLocalPort(8080);return r;})).andExpect(status().isNotFound());
-        mvc.perform(get("/admin/devices").with(user("admin").roles("ADMIN")).with(r->{r.setLocalPort(10001);return r;}))
+        mvc.perform(get("/devices.html").with(user("admin").roles("ADMIN")).with(r->{r.setLocalPort(10001);return r;}))
                 .andExpect(status().isOk()).andExpect(content().string(org.hamcrest.Matchers.containsString("/web/"+secret+"/image.png")));
         // New links: the old secret stops working.
-        mvc.perform(post("/admin/clients/"+view.identifier()+"/web/renew").with(user("admin").roles("ADMIN")).with(csrf()).with(r->{r.setLocalPort(10001);return r;}))
+        mvc.perform(post("/internal/clients/"+view.identifier()+"/web/renew").with(user("admin").roles("ADMIN")).with(csrf()).with(r->{r.setLocalPort(10001);return r;}))
                 .andExpect(status().is3xxRedirection());
         mvc.perform(get("/web/"+secret).with(r->{r.setLocalPort(8080);return r;})).andExpect(status().isNotFound());
         String renewed=clients.get(view.identifier()).web().secret();Assertions.assertNotEquals(secret,renewed);
         mvc.perform(get("/web/"+renewed+"/image.png").with(r->{r.setLocalPort(8080);return r;})).andExpect(status().isOk());
         // Web displays have no firmware and are never asked to pull.
-        mvc.perform(get("/admin/firmware").with(user("admin").roles("ADMIN")).with(r->{r.setLocalPort(10001);return r;}))
+        mvc.perform(get("/firmware.html").with(user("admin").roles("ADMIN")).with(r->{r.setLocalPort(10001);return r;}))
                 .andExpect(status().isOk()).andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("Kitchen tablet"))));
         Assertions.assertEquals(ClientPairing.UNKNOWN_IP,clients.address(view.identifier()).ip());
         clients.remove(view.identifier());
@@ -1280,39 +1341,39 @@ class AccessTest {
         for(var client:clients.views())clients.remove(client.identifier());
         String key="a".repeat(64);
         clients.paired("vibedock-order-one","One",key,"192.168.1.11",80);clients.paired("vibedock-order-two","Two",key,"192.168.1.12",80);
-        mvc.perform(post("/admin/clients/order").contentType("application/json").content("{\"ids\":[\"vibedock-order-two\",\"unknown\"]}")
+        mvc.perform(post("/internal/clients/order").contentType("application/json").content("{\"ids\":[\"vibedock-order-two\",\"unknown\"]}")
                 .with(user("admin").roles("ADMIN")).with(csrf()).with(r->{r.setLocalPort(10001);return r;}))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.ids[0]").value("vibedock-order-two")).andExpect(jsonPath("$.ids[1]").value("vibedock-order-one"));
         Assertions.assertEquals(List.of("vibedock-order-two","vibedock-order-one"),clients.views().stream().map(ClientRegistry.View::identifier).toList());
-        mvc.perform(post("/admin/clients/order").contentType("application/json").content("{\"ids\":[]}")
+        mvc.perform(post("/internal/clients/order").contentType("application/json").content("{\"ids\":[]}")
                 .with(user("admin").roles("ADMIN")).with(r->{r.setLocalPort(10001);return r;})).andExpect(status().isForbidden());
-        mvc.perform(post("/admin/sources/order").contentType("application/json").content("{\"ids\":[\"claude\",\"codex\"]}")
+        mvc.perform(post("/internal/sources/order").contentType("application/json").content("{\"ids\":[\"claude\",\"codex\"]}")
                 .with(user("admin").roles("ADMIN")).with(csrf()).with(r->{r.setLocalPort(10001);return r;}))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.ids[0]").value("claude"));
         Assertions.assertEquals(List.of("claude","codex"),store.get().accounts().stream().map(SettingsStore.Account::id).toList());
         clients.remove("vibedock-order-one");clients.remove("vibedock-order-two");
     }
     @org.junit.jupiter.api.Test void themeIconCatalogAndRastersStayOnTheAuthenticatedAdminListener() throws Exception {
-        mvc.perform(get("/admin/designs").with(user("admin").roles("ADMIN")).with(r->{r.setLocalPort(10001);return r;}))
+        mvc.perform(get("/internal/designs").with(user("admin").roles("ADMIN")).with(r->{r.setLocalPort(10001);return r;}))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.icons.length()").value(79));
-        mvc.perform(get("/admin/themes/debugger/icons/theme.png").with(user("admin").roles("ADMIN")).with(r->{r.setLocalPort(10001);return r;}))
+        mvc.perform(get("/internal/themes/debugger/icons/theme.png").with(user("admin").roles("ADMIN")).with(r->{r.setLocalPort(10001);return r;}))
                 .andExpect(status().isOk()).andExpect(content().contentType("image/png"));
-        mvc.perform(get("/admin/themes/debugger/icons/theme.png").with(user("admin").roles("ADMIN")).with(r->{r.setLocalPort(10002);return r;}))
+        mvc.perform(get("/internal/themes/debugger/icons/theme.png").with(user("admin").roles("ADMIN")).with(r->{r.setLocalPort(10002);return r;}))
                 .andExpect(status().isNotFound());
-        mvc.perform(get("/admin/themes/debugger/icons/absent.png").with(user("admin").roles("ADMIN")).with(r->{r.setLocalPort(10001);return r;}))
+        mvc.perform(get("/internal/themes/debugger/icons/absent.png").with(user("admin").roles("ADMIN")).with(r->{r.setLocalPort(10001);return r;}))
                 .andExpect(status().isNotFound());
-        mvc.perform(get("/admin/themes/debugger/icons/theme.png").header("Accept","application/json").with(r->{r.setLocalPort(10001);return r;}))
+        mvc.perform(get("/internal/themes/debugger/icons/theme.png").header("Accept","application/json").with(r->{r.setLocalPort(10001);return r;}))
                 .andExpect(status().isUnauthorized());
     }
 
     @Test void theFirmwareRequestIsAnsweredWithAPackageAndRefusesWrongAnswers() throws Exception {
-        mvc.perform(get("/admin/firmware/request").with(user("admin").roles("ADMIN")).with(r->{r.setLocalPort(10001);return r;}))
+        mvc.perform(get("/firmware-request.html").with(user("admin").roles("ADMIN")).with(r->{r.setLocalPort(10001);return r;}))
                 .andExpect(status().isOk()).andExpect(content().string(org.hamcrest.Matchers.containsString("data-firmware-request")));
         String ok="{\"answers\":{\"board.label\":\"Acme\",\"board.chip\":\"ESP32\",\"maker.productUrl\":\"https://example.com/acme\"}}";
-        mvc.perform(post("/admin/firmware/request").with(user("admin").roles("ADMIN")).with(csrf()).with(r->{r.setLocalPort(10001);return r;})
+        mvc.perform(post("/internal/firmware/request").with(user("admin").roles("ADMIN")).with(csrf()).with(r->{r.setLocalPort(10001);return r;})
                 .contentType("application/json").content(ok)).andExpect(status().isOk()).andExpect(content().contentType("application/zip"))
                 .andExpect(header().string("Content-Disposition",org.hamcrest.Matchers.containsString("firmware-request-acme.zip")));
-        mvc.perform(post("/admin/firmware/request").with(user("admin").roles("ADMIN")).with(csrf()).with(r->{r.setLocalPort(10001);return r;})
+        mvc.perform(post("/internal/firmware/request").with(user("admin").roles("ADMIN")).with(csrf()).with(r->{r.setLocalPort(10001);return r;})
                 .contentType("application/json").content(ok.replace("ESP32","z80"))).andExpect(status().isBadRequest());
     }
 }

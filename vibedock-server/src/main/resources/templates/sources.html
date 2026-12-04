@@ -12,20 +12,20 @@
     <button type="button" data-create-open="add-source" aria-controls="add-source" aria-expanded="false"><svg th:replace="~{fragments :: icon('plus')}"></svg>Add data source</button></div></div>
 <p class="notice" th:if="${importMessage}" th:text="${importMessage}"></p>
 <section class="card create-panel" id="export-sources" data-create-panel th:attr="data-create-error=${exportError != null}" th:unless="${#lists.isEmpty(sources)}">
-  <div class="card-head"><h3>Export data sources</h3></div>
+  <div class="card-head"><span class="icon"><svg th:replace="~{fragments :: icon('download')}"></svg></span><h3>Export data sources</h3></div>
   <p class="notice error" th:if="${exportError}" th:text="${exportError}" role="alert"></p>
   <p>The file contains every data source with its stored sign-in and tokens, encrypted with this password. Without the password it cannot be restored.</p>
-  <form th:action="@{/admin/sources/export}" method="post" autocomplete="off" class="source-create-form">
+  <form th:action="@{/internal/sources/export}" method="post" autocomplete="off" class="source-create-form">
     <div><label for="export-password">Password (at least 10 characters)</label><input id="export-password" name="password" type="password" minlength="10" required autocomplete="new-password"></div>
     <div><label for="export-confirm">Repeat password</label><input id="export-confirm" name="confirm" type="password" minlength="10" required autocomplete="new-password" data-same-as="export-password"></div>
     <div class="form-actions"><button type="button" class="secondary" data-create-close="export-sources">Cancel</button><button>Download export</button></div>
   </form>
 </section>
 <section class="card create-panel" id="import-sources" data-create-panel th:attr="data-create-error=${importError != null}" th:unless="${importEntries != null}">
-  <div class="card-head"><h3>Import data sources</h3></div>
+  <div class="card-head"><span class="icon"><svg th:replace="~{fragments :: icon('upload')}"></svg></span><h3>Import data sources</h3></div>
   <p class="notice error" th:if="${importError}" th:text="${importError}" role="alert"></p>
   <p>Choose a VibeDock export and enter its password. You review the contained sources before anything changes.</p>
-  <form th:action="@{/admin/sources/import}" method="post" autocomplete="off" class="source-create-form">
+  <form th:action="@{/internal/sources/import}" method="post" autocomplete="off" class="source-create-form">
     <div><label for="import-file">Export file</label><input id="import-file" type="file" accept=".json,application/json" required data-file-into="import-content">
       <textarea id="import-content" name="content" hidden></textarea></div>
     <div><label for="import-password">Password</label><input id="import-password" name="password" type="password" required autocomplete="off"></div>
@@ -33,9 +33,9 @@
   </form>
 </section>
 <section class="card create-panel import-review" id="import-review" th:if="${importEntries != null}">
-  <div class="card-head"><h3>Import data sources</h3></div>
+  <div class="card-head"><span class="icon"><svg th:replace="~{fragments :: icon('upload')}"></svg></span><h3>Import data sources</h3></div>
   <p class="notice error" th:if="${importReviewError}" th:text="${importReviewError}" role="alert"></p>
-  <form th:action="@{/admin/sources/import/apply}" method="post">
+  <form th:action="@{/internal/sources/import/apply}" method="post">
     <fieldset class="import-mode"><legend>How to import</legend>
       <label><input type="radio" name="mode" value="add" checked> Add to the current sources</label>
       <label><input type="radio" name="mode" value="replace"> Replace all current sources</label></fieldset>
@@ -46,13 +46,13 @@
         <strong th:text="${entry.label}"></strong> <span class="meta" th:text="${entry.typeLabel + ' · ' + (entry.signedIn ? 'with credentials' : 'without credentials') + (entry.exists ? ' · already here' : '')}"></span></label></li>
     </ul>
     <p class="meta">Replacing removes the current sources and their sign-ins; the imported ones keep their ids, so designs from the exporting server show them again. Added sources get their own sign-in, sources that are already here are added as copies.</p>
-    <div class="form-actions"><button class="secondary" th:formaction="@{/admin/sources/import/cancel}" formnovalidate>Cancel</button><button>Import</button></div>
+    <div class="form-actions"><button class="secondary" th:formaction="@{/internal/sources/import/cancel}" formnovalidate>Cancel</button><button>Import</button></div>
   </form>
 </section>
 <section class="card create-panel" id="add-source" data-create-panel th:attr="data-create-error=${sourceCreateError != null}">
-  <div class="card-head"><h3>Add data source</h3></div>
+  <div class="card-head"><span class="icon"><svg th:replace="~{fragments :: icon('plus')}"></svg></span><h3>Add data source</h3></div>
   <p class="notice error" th:if="${sourceCreateError}" th:text="${sourceCreateError}" role="alert"></p>
-  <form th:action="@{/admin/sources/add}" method="post" autocomplete="off" class="source-create-form">
+  <form th:action="@{/internal/sources/add}" method="post" autocomplete="off" class="source-create-form">
     <div><label for="add-type">Type</label>
       <select id="add-type" name="type"><option th:each="type:${types}" th:value="${type}" th:text="${type == 'codex' ? 'Codex' : (type == 'claude' ? 'Claude' : (type == 'grok' ? 'Grok (SuperGrok / X Premium+)' : (type == 'gemini' ? 'Gemini (Gemini CLI / Code Assist)' : 'Cursor (team Admin API)')))}"></option></select></div>
     <div><label for="add-label">Name on the display</label><input id="add-label" name="label" maxlength="24" required placeholder="e.g. Work account"></div>
@@ -60,13 +60,13 @@
   </form>
   <p class="meta">Codex, Claude, Grok and Gemini: sign in after adding. Cursor: enter the team's Admin API key and the member's e-mail. Each account is independent and can be assigned in Display.</p>
 </section>
-<form th:action="@{/admin/settings}" method="post" autocomplete="off" data-dirty-form><input type="hidden" name="page" value="sources">
+<form th:action="@{/internal/settings}" method="post" autocomplete="off" data-dirty-form><input type="hidden" name="page" value="sources">
 <p th:if="${#lists.isEmpty(sources)}"><em>No data source yet.</em> Add one above.</p>
-<div class="grid-2" data-sortable="/admin/sources/order">
+<div class="grid-2" data-sortable="/internal/sources/order">
 <section class="card source" th:each="source:${sources}" th:id="${'source-'+source.id}" th:attr="data-sort-id=${source.id}">
   <div class="card-head"><span class="card-grip" data-sort-grip role="button" tabindex="0" title="Drag the card to reorder it (or use the arrow keys here)" aria-label="Reorder">⠿</span>
     <span th:replace="~{fragments :: sourceTile(${source.type})}"></span>
-    <div class="grow rename" th:attr="data-rename=@{/admin/sources/{id}/rename(id=${source.id})},data-rename-max=24,data-rename-field=${'label-'+source.id}">
+    <div class="grow rename" th:attr="data-rename=@{/internal/sources/{id}/rename(id=${source.id})},data-rename-max=24,data-rename-field=${'label-'+source.id}">
       <h2 class="source-name"><span data-name th:text="${source.label}">Codex Work</span><small th:text="${source.typeLabel}">Codex</small></h2><button type="button" class="icon-button rename-button" data-rename-start title="Rename" aria-label="Rename"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4"/></svg></button></div>
     <span class="badge" th:if="${source.suspended}">Paused</span>
     <span class="badge" th:unless="${source.suspended}" th:with="reading=${sourceStates.get(source.id)}" th:attr="data-source-badge=${source.id},data-status=${reading == null ? 'waiting' : reading.status}" th:classappend="${reading != null and reading.status == 'ok'} ? 'ok'" th:text="${reading == null ? 'Waiting' : badges.get(source.id)}"></span></div>
@@ -79,7 +79,7 @@
   <dialog class="source-dialog" th:id="${'manage-'+source.id}" th:attr="aria-labelledby=${'manage-title-'+source.id}">
   <div class="dialog-head"><span th:replace="~{fragments :: sourceTile(${source.type})}"></span>
     <h3 class="source-name grow" th:id="${'manage-title-'+source.id}"><span data-name th:text="${source.label}">Codex Work</span><small th:text="${source.typeLabel}">Codex</small></h3>
-    <button type="button" class="ghost dialog-close" data-dialog-close aria-label="Close">×</button></div>
+    <button type="button" class="icon-button dialog-close" data-dialog-close aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <div class="login-panel" th:if="${source.type != 'cursor'}" th:attr="data-provider=${source.id}">
     <button type="button" data-action="start" th:text="${'Sign in with ' + source.typeLabel}">Sign in</button>
     <button type="button" data-action="cancel" hidden>Cancel</button>
@@ -107,9 +107,9 @@
       <input th:id="${'account-'+source.id}" th:name="${'accountId_'+source.id}" th:value="${source.accountId}"></th:block>
   </details>
   <div class="source-actions">
-  <button class="secondary small" name="suspend" th:value="${!source.suspended}" th:formaction="@{/admin/sources/{id}/suspend(id=${source.id})}" formnovalidate
+  <button class="secondary small" name="suspend" th:value="${!source.suspended}" th:formaction="@{/internal/sources/{id}/suspend(id=${source.id})}" formnovalidate
           th:text="${source.suspended ? 'Resume data source' : 'Pause data source'}">Pause data source</button>
-  <button class="ghost small" th:formaction="@{/admin/sources/{id}/remove(id=${source.id})}" formnovalidate
+  <button class="ghost small" th:formaction="@{/internal/sources/{id}/remove(id=${source.id})}" formnovalidate
           onclick="return confirm('Remove this data source and its stored sign-in?')">Remove data source</button>
   <span class="grow"></span><button type="button" class="secondary small" data-dialog-close>Close</button><button class="small">Save</button></div>
   </dialog>
@@ -120,8 +120,8 @@
 </form>
 
 <section class="card" id="update-interval">
-  <div class="card-head"><h2 class="grow">Update interval</h2><span class="badge" th:text="${polling.dynamic ? 'Dynamic' : 'Fixed'}">Dynamic</span></div>
-  <form th:action="@{/admin/sources/polling}" method="post" autocomplete="off" data-dirty-form>
+  <div class="card-head"><span class="icon"><svg th:replace="~{fragments :: icon('clock')}"></svg></span><h2 class="grow">Update interval</h2><span class="badge" th:text="${polling.dynamic ? 'Dynamic' : 'Fixed'}">Dynamic</span></div>
+  <form th:action="@{/internal/sources/polling}" method="post" autocomplete="off" data-dirty-form>
     <div class="polling-fields">
       <div><label for="polling-mode">Mode</label>
         <select id="polling-mode" name="mode"><option value="dynamic" th:selected="${polling.dynamic}">Dynamic</option><option value="fixed" th:selected="${!polling.dynamic}">Fixed</option></select></div>

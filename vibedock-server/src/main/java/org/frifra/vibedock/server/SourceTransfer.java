@@ -102,7 +102,7 @@ class SourceTransfer {
             var target=account;
             if(!replace){
                 String id=old.account(account.id()).isPresent()?UUID.randomUUID().toString():account.id();
-                target=new SettingsStore.Account(id,account.type(),account.label(),account.manual(),"accounts/"+id,account.suspended());
+                target=new SettingsStore.Account(id,account.type(),account.label(),account.manual(),account.suspended());
             }
             next.add(target);
             if(bundle.files().containsKey(account.id()))content.put(target,bundle.files().get(account.id()));
@@ -182,10 +182,9 @@ class SourceTransfer {
             deleteTree(aside);
         }
     }
-    /** What a replacement removes: the whole sign-in folder, or only the credential file of an earlier default source. */
+    /** What a replacement removes: the source's whole sign-in folder. */
     private Path signIn(SettingsStore.Account account){
-        Path dir=store.authDirectory(account);
-        return account.folder().equals(account.type())&&account.credentialFile()!=null?dir.resolve(account.credentialFile()):dir;
+        return store.authDirectory(account);
     }
     private static void deleteTree(Path root) throws IOException {
         if(!Files.exists(root,LinkOption.NOFOLLOW_LINKS))return;

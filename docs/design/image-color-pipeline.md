@@ -117,7 +117,7 @@ it retains the original PNG. This does not apply the hardware's RGB565 conversio
 
 ## Transport format and decoder contract
 
-See [CLIENT-PROTOCOL.md](../../vibedock-server/CLIENT-PROTOCOL.md#optional-indexed-images-and-deltas-palette-v1)
+See [CLIENT-PROTOCOL.md](../reference/CLIENT-PROTOCOL.md#optional-indexed-images-and-deltas-palette-v1)
 for the normative protocol context. Hardware opts in with `X-VibeDock-Palette: 1`; old firmware keeps RGB565.
 Previews and web clients bypass lossy hardware rules even if the capability is supplied.
 
@@ -190,7 +190,7 @@ The separate existing delta/frame state keeps the information needed for the cli
 | Lossless web PNG candidate | `LosslessPng.java` |
 | Capability, candidate selection, ETags and logs | `DeviceApiController.java`, `ImageDelta.java` |
 | Streaming full/delta decoder | client `palette_image.h`, `delta_image.h`, `main.cpp` |
-| Interactive experiment | `/admin/color-preview`, `ImageColorPreviewController.java` |
+| Interactive experiment | `/color-preview.html`, `ImageColorPreviewController.java` |
 
 When extending this implementation:
 

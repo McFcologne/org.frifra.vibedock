@@ -2,11 +2,11 @@
 (() => {
   const nativeFetch = window.fetch.bind(window);
   let refreshing;
-  const admin = url => url.origin === location.origin && (url.pathname === '/admin' || url.pathname.startsWith('/admin/'));
+  const admin = url => url.origin === location.origin && (url.pathname.endsWith('.html') || url.pathname.startsWith('/internal/'));
   const unsafe = method => !['GET', 'HEAD', 'OPTIONS', 'TRACE'].includes(method.toUpperCase());
   function csrf() {
     if (!refreshing) refreshing = (async () => {
-      const response = await nativeFetch('/admin/csrf', {credentials: 'same-origin', cache: 'no-store', headers: {Accept: 'application/json'}});
+      const response = await nativeFetch('/internal/csrf', {credentials: 'same-origin', cache: 'no-store', headers: {Accept: 'application/json'}});
       if (!response.ok || !response.headers.get('Content-Type')?.includes('application/json'))
         throw new Error('Your session has expired. Sign in in another tab, then try again.');
       const current = await response.json();

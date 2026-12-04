@@ -25,12 +25,12 @@ class TestModesTest {
     @Autowired ClientRegistry clients;
 
     @Test void administrationOpensWithoutSignInOnItsPortOnly() throws Exception {
-        mvc.perform(get("/admin").with(r->{r.setLocalPort(10001);return r;})).andExpect(status().isOk())
+        mvc.perform(get("/index.html").with(r->{r.setLocalPort(10001);return r;})).andExpect(status().isOk())
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("Test mode: no sign-in, made-up usage")));
         // The public port still offers no administration.
-        mvc.perform(get("/admin").with(r->{r.setLocalPort(8080);return r;})).andExpect(status().isNotFound());
-        mvc.perform(get("/login").with(r->{r.setLocalPort(10001);return r;})).andExpect(redirectedUrl("/admin"));
-        mvc.perform(get("/admin/events").with(r->{r.setLocalPort(10001);return r;})).andExpect(request().asyncStarted());
+        mvc.perform(get("/index.html").with(r->{r.setLocalPort(8080);return r;})).andExpect(status().isNotFound());
+        mvc.perform(get("/login").with(r->{r.setLocalPort(10001);return r;})).andExpect(redirectedUrl("/index.html"));
+        mvc.perform(get("/internal/events").with(r->{r.setLocalPort(10001);return r;})).andExpect(request().asyncStarted());
     }
     @Test void displaysWithoutReportedWifiShowMadeUpValues() throws Exception {
         String id="vibedock-demo-wifi";
@@ -38,7 +38,7 @@ class TestModesTest {
         try{
             var net=DemoUsage.network(id);
             Assertions.assertTrue(net.rssi()<=-45&&net.rssi()>=-85&&List.of("lan","external").contains(net.route()),net.toString());
-            for(var page:List.of("/admin","/admin/devices"))
+            for(var page:List.of("/index.html","/devices.html"))
                 mvc.perform(get(page).with(r->{r.setLocalPort(10001);return r;})).andExpect(status().isOk())
                         .andExpect(content().string(org.hamcrest.Matchers.containsString("Demo Wi-Fi</span>")))
                         .andExpect(content().string(org.hamcrest.Matchers.containsString("−"+(-net.rssi())+" dBm")));

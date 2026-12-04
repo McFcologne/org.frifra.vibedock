@@ -88,7 +88,7 @@ jobs:
           # Straight from the build to the registry: no image file. Without provenance and SBOM the stage is a plain
           # image manifest, as the pushed images were before, which publish-image joins into one tag.
           # The labels link the image to this repository on ghcr.io (also for tags built before they were added).
-          docker buildx build --platform "linux/${{ matrix.arch }}" --build-context git=../.git --build-context twemoji=../third-party/twemoji \
+          docker buildx build --platform "linux/${{ matrix.arch }}" --build-context git=../.git --build-context twemoji=../third-party/twemoji --build-context htmlstyle=../docs/manual/style-html --build-context fonts=../third-party/fonts \
             --label "org.opencontainers.image.source=https://github.com/${{ github.repository }}" \
             --label "org.opencontainers.image.description=VibeDock server: AI usage on small desk displays" \
             --label "org.opencontainers.image.licenses=Apache-2.0" --label "org.opencontainers.image.version=$v" \

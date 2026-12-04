@@ -24,7 +24,7 @@ import java.util.stream.Stream;
 @Service
 public class FirmwareReleases {
     private static final Logger log=LoggerFactory.getLogger(FirmwareReleases.class);
-    /** The protocol version of the client firmware this server speaks (CLIENT-PROTOCOL.md). */
+    /** The protocol version of the client firmware this server speaks (docs/reference/CLIENT-PROTOCOL.md). */
     public static final int PROTOCOL=2;
     static final int KEEP=2,LOOK=KEEP;
     /** The files of one board of one release; trusted: updates over Wi-Fi are allowed. */

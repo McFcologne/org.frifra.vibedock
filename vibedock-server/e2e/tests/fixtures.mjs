@@ -19,8 +19,43 @@ async function freePort() {
   return port;
 }
 
+// The suite deliberately changes real administration data.  Restore that data through the same authenticated
+// endpoints the UI uses, so one server can safely serve every test without adding a test-only production endpoint.
+async function restoreBaseline(page, app) {
+  if (!app.baseline) {
+    const catalog = await page.evaluate(async () => (await fetch('/internal/designs')).json());
+    const input = design => ({mood:design.mood||'',scheme:design.scheme,weatherLocation:design.weather?.name||'',layout:design.layout,inherit:false,photos:design.photos||null,icon:design.icon||null});
+    app.baseline = {defaultDesign:input(catalog.defaults)};
+  }
+  await page.evaluate(async baseline => {
+    const token = document.querySelector('meta[name="csrf-token"]').content;
+    const header = document.querySelector('meta[name="csrf-header"]').content;
+    const json = async (url, body) => {
+      const response = await fetch(url,{method:'POST',headers:{'Content-Type':'application/json',[header]:token},body:JSON.stringify(body)});
+      if (!response.ok) throw new Error(`Could not reset ${url}: ${response.status} ${await response.text()}`);
+    };
+    await json('/internal/designs/default',baseline);
+    for (const identifier of ['vibedock-e2e-shelf','vibedock-e2e-desk']) await json('/internal/designs/'+identifier,{inherit:true});
+    for (const photo of await (await fetch('/internal/photos')).json()) {
+      const response = await fetch('/internal/photos/'+encodeURIComponent(photo.id)+'/delete',{method:'POST',headers:{[header]:token}});
+      if (!response.ok) throw new Error(`Could not remove test photo: ${response.status}`);
+    }
+    const catalog = await (await fetch('/internal/designs')).json();
+    for (const scheme of catalog.schemes) {
+      if (!scheme.builtin) await json('/internal/themes/'+encodeURIComponent(scheme.id)+'/delete',null);
+      else await json('/internal/themes/'+encodeURIComponent(scheme.id),{enabled:true});
+    }
+    const response = await fetch('/internal/ui-theme',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded',[header]:token},body:'dark=false'});
+    if (!response.ok) throw new Error(`Could not reset appearance: ${response.status}`);
+  },app.baseline.defaultDesign);
+  await page.evaluate(() => localStorage.removeItem('vibedock-theme'));
+  await page.reload();
+}
+
 export const test = base.extend({
-  app: async ({}, use, testInfo) => {
+  // One isolated server serves the whole browser suite. Each test still receives a fresh browser context and signs in
+  // again, while the expensive Spring Boot start happens once instead of once for every test.
+  app: [async ({}, use) => {
     const dir = await mkdtemp(path.join(tmpdir(), 'vibedock-browser-'));
     const port = await freePort();
     const design = {scheme:'midnight',mood:'',weather:null,layout:{bands:[{type:'usage',sources:['codex']},{type:'usage',sources:['claude']},{type:'context',moodLeft:false}]}};
@@ -39,33 +74,37 @@ export const test = base.extend({
         if (processHandle.exitCode !== null) throw new Error(`Test server exited: ${output}`);
         try {return (await fetch(baseURL+'/login')).status;} catch {return 0;}
       },{timeout:25_000,message:'Isolated server starts from the packaged JAR'}).toBe(200);
-      await use({baseURL,password,dir});
+      await use({baseURL,password,dir,baseline:null,serverLog:()=>output});
     } finally {
       const exited = once(processHandle,'exit').catch(()=>{});
       if (processHandle.exitCode===null) processHandle.kill('SIGTERM');
       await Promise.race([exited,new Promise(resolve=>setTimeout(resolve,4000))]);
       if (processHandle.exitCode===null) {processHandle.kill('SIGKILL');await exited;}
-      if (testInfo.status!==testInfo.expectedStatus) await testInfo.attach('isolated-server.log',{body:output,contentType:'text/plain'});
       await rm(dir,{recursive:true,force:true});
     }
-  },
-  page: async ({page,app},use) => {
-    // Browsers cannot contact provider sign-in, weather services or real devices in this suite.
-    await page.context().route('**/*', route => {
-      const url = new URL(route.request().url());
-      return url.origin===app.baseURL||['data:','blob:'].includes(url.protocol) ? route.continue() : route.abort();
-    });
-    await page.goto(app.baseURL+'/login');
-    await page.getByLabel('Username',{exact:true}).fill('admin');
-    await page.getByLabel('Password',{exact:true}).fill(app.password);
-    await page.getByRole('button',{name:'Sign in',exact:true}).click();
-    await expect(page).toHaveURL(app.baseURL+'/admin');
-    await use(page);
+  }, {scope:'worker'}],
+  page: async ({page,app},use,testInfo) => {
+    try {
+      // Browsers cannot contact provider sign-in, weather services or real devices in this suite.
+      await page.context().route('**/*', route => {
+        const url = new URL(route.request().url());
+        return url.origin===app.baseURL||['data:','blob:'].includes(url.protocol) ? route.continue() : route.abort();
+      });
+      await page.goto(app.baseURL+'/login');
+      await page.getByLabel('Username',{exact:true}).fill('admin');
+      await page.getByLabel('Password',{exact:true}).fill(app.password);
+      await page.getByRole('button',{name:'Sign in',exact:true}).click();
+      await expect(page).toHaveURL(app.baseURL+'/index.html');
+      await restoreBaseline(page,app);
+      await use(page);
+    } finally {
+      if (testInfo.status!==testInfo.expectedStatus) await testInfo.attach('isolated-server.log',{body:app.serverLog(),contentType:'text/plain'});
+    }
   }
 });
 export {expect};
 export async function editor(page,app) {
-  await page.goto(app.baseURL+'/admin/design');
+  await page.goto(app.baseURL+'/display.html');
   await expect(page.locator('#design-scheme')).toBeEnabled();
   await expect(page.locator('#preview-status')).toContainText('device renderer');
 }

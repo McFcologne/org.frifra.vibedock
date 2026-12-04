@@ -23,13 +23,13 @@ class DeviceMetricsController {
     private static final int TABLE_ROWS=200;
     /** The popup of a device card: 6 h when the last 6 h hold enough samples to show a course, otherwise 24 h. */
     static final int POPUP_MIN_SAMPLES=12;
-    @GetMapping("/admin/clients/{identifier}/metrics/popup") String popup(@PathVariable String identifier,Model model) {
+    @GetMapping("/internal/clients/{identifier}/metrics/popup") String popup(@PathVariable String identifier,Model model) {
         long now=clock.millis();
         int period=metrics.samples(identifier,now-6*3_600_000L,now+1).size()>=POPUP_MIN_SAMPLES?6:24;
         fill(identifier,period,0,model);
         return "device-metrics-popup :: div.metrics-popup";
     }
-    @GetMapping("/admin/clients/{identifier}/metrics") String page(@PathVariable String identifier,@RequestParam(defaultValue="24") int hours,@RequestParam(defaultValue="0") int back,Model model) {
+    @GetMapping("/metrics.html") String page(@RequestParam("device") String identifier,@RequestParam(defaultValue="24") int hours,@RequestParam(defaultValue="0") int back,Model model) {
         fill(identifier,PERIODS.contains(hours)?hours:24,Math.max(0,Math.min(back,100_000)),model);
         return "device-metrics";
     }
@@ -71,7 +71,7 @@ class DeviceMetricsController {
      * displays); from and to (a date yyyy-MM-dd in server time, or an instant; to a date includes that day) limit the
      * period; raw adds the header as received.
      */
-    @GetMapping(value="/admin/metrics.csv",produces="text/csv") ResponseEntity<byte[]> csv(@RequestParam(required=false) String device,
+    @GetMapping(value="/internal/metrics.csv",produces="text/csv") ResponseEntity<byte[]> csv(@RequestParam(required=false) String device,
             @RequestParam(required=false) String from,@RequestParam(required=false) String to,@RequestParam(defaultValue="false") boolean raw) throws IOException {
         ZoneId zone=ZoneId.systemDefault();
         var out=new StringBuilder(MetricsCsv.header(raw));
@@ -81,7 +81,7 @@ class DeviceMetricsController {
                 .contentType(new MediaType("text","csv",StandardCharsets.UTF_8)).body(out.toString().getBytes(StandardCharsets.UTF_8));
     }
     /** The same samples as an Excel workbook (MetricsXlsx), one sheet per display; same parameters as the CSV. */
-    @GetMapping(value="/admin/metrics.xlsx",produces=MetricsXlsx.CONTENT_TYPE) ResponseEntity<byte[]> xlsx(@RequestParam(required=false) String device,
+    @GetMapping(value="/internal/metrics.xlsx",produces=MetricsXlsx.CONTENT_TYPE) ResponseEntity<byte[]> xlsx(@RequestParam(required=false) String device,
             @RequestParam(required=false) String from,@RequestParam(required=false) String to,@RequestParam(defaultValue="false") boolean raw) throws IOException {
         ZoneId zone=ZoneId.systemDefault();
         String period=(from==null||from.isBlank()?"first kept sample":from)+" to "+(to==null||to.isBlank()?"now":to);

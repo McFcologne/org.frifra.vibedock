@@ -4,6 +4,10 @@ ARG MANUAL=full
 # The version comes from the Git tag of the sources (scripts/version.sh). Compose and scripts/image.sh pass the
 # repository's .git as the build context "git"; a plain "docker build" gets this empty stage and builds 0.0.0-SNAPSHOT.
 FROM scratch AS git
+# The HTML design of the manual and its fonts come from the working tree as build contexts "htmlstyle" and "fonts"
+# (compose.yaml), so they need no commit; without the contexts these stages are empty and the manual cannot be made.
+FROM scratch AS htmlstyle
+FROM scratch AS fonts
 FROM --platform=$BUILDPLATFORM alpine:3.22 AS version
 RUN apk add --no-cache git
 RUN --mount=type=bind,from=git,target=/repo.git --mount=type=bind,target=/w/vibedock-server \
@@ -54,6 +58,8 @@ RUN ln -s /usr/local/lib/node_modules/@openai/codex/bin/codex.js /usr/local/bin/
     && ln -s /usr/local/lib/node_modules/@google/gemini-cli/bundle/gemini.js /usr/local/bin/gemini \
     && mkdir -p /app /data && chown -R 10001:10001 /app /data
 COPY --from=twemoji / /app/twemoji
+# The fonts of the manual (third-party/fonts): only their licenses are listed by the inventory below.
+COPY --from=fonts / /app/fonts
 COPY scripts/license-inventory.mjs /app/license-inventory.mjs
 RUN node /app/license-inventory.mjs
 
@@ -62,8 +68,9 @@ RUN node /app/license-inventory.mjs
 # licenses of the runtime stage's inventory. The text comes from the "git" context; without it the image has no
 # manual. Built natively, also when building for another platform.
 FROM build AS manual-full
-RUN apt-get update && apt-get install -y --no-install-recommends git pandoc texlive-xetex texlive-latex-recommended \
-      texlive-latex-extra texlive-fonts-recommended lmodern fonts-dejavu-core && rm -rf /var/lib/apt/lists/* \
+# The manual is made in the HTML design (docs/manual/style-html, fonts in third-party/fonts, both from the build contexts
+# htmlstyle and fonts): pandoc 3 makes HTML, the Chromium of the screenshots prints it.
+RUN apt-get update && apt-get install -y --no-install-recommends git pandoc fonts-dejavu-core && rm -rf /var/lib/apt/lists/* \
     && git config --global safe.directory '*'
 COPY --from=node /usr/local/bin/node /usr/local/bin/node
 COPY --from=node /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/npm
@@ -74,14 +81,25 @@ RUN cd e2e && npm ci --silent && npx playwright install --with-deps chromium
 COPY scripts ./scripts
 COPY e2e/docs ./e2e/docs
 COPY --from=runtime /app/legal/components.json /legal/components.json
+COPY --from=htmlstyle / /docs/manual/style-html
+COPY --from=fonts / /third-party/fonts
 RUN --mount=type=bind,from=git,target=/repo.git mkdir -p /out && if git --git-dir=/repo.git rev-parse -q --verify HEAD >/dev/null; then \
-      git --git-dir=/repo.git archive HEAD docs/manual docs/logo.svg | tar -x -C / \
-      && DOCS_COMMIT=$(git --git-dir=/repo.git rev-parse HEAD) DOCS_STAMP=$(git --git-dir=/repo.git show -s --format=%ct HEAD) \
-         DOCS_VERSION="$(cat /version)" DOCS_PDF=/out/vibedock-manual.pdf LICENSE_INVENTORY=/legal/components.json sh scripts/docs.sh; \
+      git --git-dir=/repo.git archive HEAD docs/manual docs/development docs/design docs/reference docs/logo.svg | tar -x -C / \
+      && env DOCS_PDF=/out/vibedock-manual.pdf DOCS_COMMIT=$(git --git-dir=/repo.git rev-parse HEAD) DOCS_STAMP=$(git --git-dir=/repo.git show -s --format=%ct HEAD) \
+         DOCS_VERSION="$(cat /version)" LICENSE_INVENTORY=/legal/components.json sh scripts/docs.sh; \
     fi
 
 FROM alpine:3.22 AS manual-skip
 RUN mkdir /out
+
+# The project documents (README, AGENTS, protocol, ...) with their pictures as committed, shown by the administration
+# (/readme.html). Independent of MANUAL: only the "git" context is needed; without it the image has none and the
+# footer links GitHub.
+FROM alpine:3.22 AS readme
+RUN apk add --no-cache git tar && git config --global safe.directory '*'
+RUN --mount=type=bind,from=git,target=/repo.git mkdir -p /out/readme && if git --git-dir=/repo.git rev-parse -q --verify HEAD >/dev/null; then \
+      git --git-dir=/repo.git archive HEAD README.md AGENTS.md CHANGELOG.md SECURITY.md LICENSE NOTICE vibedock-server/README.md vibedock-server/DEPENDENCIES.md vibedock-client/README.md vibedock-client/FLASHING.md vibedock-client/TLS.md vibedock-client/DEPENDENCIES.md docs/manual docs/development docs/design docs/reference docs/logo.svg | tar -x -C /out/readme; \
+    fi
 
 FROM manual-${MANUAL} AS manual
 
@@ -89,6 +107,7 @@ FROM runtime
 WORKDIR /app
 COPY --from=build --chown=10001:10001 /build/target/vibedock-server.jar /app/app.jar
 COPY --from=manual /out /app/manual
+COPY --from=readme /out/readme /app/manual/readme
 # No display firmware in the image: the server downloads it from the client releases (firmware-sources.yaml) into the
 # data directory. Only the browser flasher's library lives here.
 COPY --from=login-clients /usr/local/lib/node_modules/esptool-js/bundle.js /app/firmware/esptool.js

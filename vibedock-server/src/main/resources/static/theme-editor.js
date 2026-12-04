@@ -26,7 +26,7 @@
     if(!draft||!form.checkValidity()){$('te-status').textContent='Complete the highlighted fields to preview.';return;}
     const current=revision,controller=new AbortController();previewRequest=controller;
     try{
-      const r=await response('/admin/theme-editor/preview.png?display='+encodeURIComponent($('te-display').value),draft,controller.signal);
+      const r=await response('/internal/theme-editor/preview.png?display='+encodeURIComponent($('te-display').value),draft,controller.signal);
       const blob=await r.blob();if(current!==revision||controller.signal.aborted)return;
       if(previewURL)URL.revokeObjectURL(previewURL);previewURL=URL.createObjectURL(blob);$('te-image').src=previewURL;$('te-image').hidden=false;
       $('te-status').textContent='Current draft · device renderer';fail('');
@@ -91,7 +91,7 @@
     try{
       const ext=file.name.toLowerCase().endsWith('.svg')?'.svg':file.name.toLowerCase().endsWith('.png')?'.png':null;
       if(!ext||file.size>128*1024)throw new Error('Choose a PNG or safe SVG of at most 128 KiB.');
-      const response=await fetch('/admin/theme-editor/icon?format='+ext.slice(1),{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/octet-stream',[csrfHeader]:csrf},body:file});
+      const response=await fetch('/internal/theme-editor/icon?format='+ext.slice(1),{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/octet-stream',[csrfHeader]:csrf},body:file});
       const converted=await response.json();if(!response.ok)throw new Error(converted.error||'Could not prepare the icon.');
       const data=converted.data;
       $('te-upload-status').textContent=converted.vector?'SVG cleaned; vector format retained'+(converted.removed?' · '+converted.removed+' unsupported items removed. Check the preview; details may have changed.':'. Check the preview.'):'PNG validated.';
@@ -108,8 +108,8 @@
     if(!artworkSources.has(icon)){
       const original=originalIcons.get(icon.file);
       artworkSources.set(icon,(async()=>{
-        if(icon.data){const r=await fetch('/admin/theme-editor/icon?format='+(icon.file.endsWith('.svg')?'svg':'png'),{method:'POST',credentials:'same-origin',headers:{[csrfHeader]:csrf},body:Uint8Array.from(atob(icon.data),c=>c.charCodeAt(0))});const info=await r.json();if(!r.ok)throw new Error(info.error||'Could not inspect artwork.');return info;}
-        return (await response('/admin/themes/'+encodeURIComponent(draft.sourceId)+'/editor-icons/'+encodeURIComponent(original))).json();
+        if(icon.data){const r=await fetch('/internal/theme-editor/icon?format='+(icon.file.endsWith('.svg')?'svg':'png'),{method:'POST',credentials:'same-origin',headers:{[csrfHeader]:csrf},body:Uint8Array.from(atob(icon.data),c=>c.charCodeAt(0))});const info=await r.json();if(!r.ok)throw new Error(info.error||'Could not inspect artwork.');return info;}
+        return (await response('/internal/themes/'+encodeURIComponent(draft.sourceId)+'/editor-icons/'+encodeURIComponent(original))).json();
       })());
     }
     return artworkSources.get(icon);
@@ -130,7 +130,7 @@
       try{
         const source=await artworkSource(icon);let data=source.data;
         if(toggle.checked){
-          const r=await fetch('/admin/theme-editor/icon?format='+format+'&color='+encodeURIComponent(picker.value),{method:'POST',credentials:'same-origin',headers:{[csrfHeader]:csrf},body:Uint8Array.from(atob(source.data),c=>c.charCodeAt(0))});
+          const r=await fetch('/internal/theme-editor/icon?format='+format+'&color='+encodeURIComponent(picker.value),{method:'POST',credentials:'same-origin',headers:{[csrfHeader]:csrf},body:Uint8Array.from(atob(source.data),c=>c.charCodeAt(0))});
           const info=await r.json();if(!r.ok)throw new Error(info.error||'Could not recolor artwork.');data=info.data;
         }
         icon.data=data;tints.set(icon,{enabled:toggle.checked,color:picker.value});busy=false;icons();changed();
@@ -154,7 +154,7 @@
       if(!creator.readOnly){const remember=button('Remember creator',async()=>{try{await rememberContributor(creator.value);$('te-upload-status').textContent='Contributor remembered for future uploads.';}catch(e){fail(e.message);}});row.append(remember);}
       const license=input(icon.license||'',value=>icon.license=value);license.maxLength=160;license.readOnly=creator.readOnly;fields.append(label('Icon license (optional)',license));
       const original=originalIcons.get(icon.file);
-      if(!icon.data&&original){const image=document.createElement('img');image.src='/admin/themes/'+encodeURIComponent(draft.sourceId)+'/icons/'+encodeURIComponent(original)+'.png';image.alt=icon.label;image.width=56;image.height=56;row.append(image);}
+      if(!icon.data&&original){const image=document.createElement('img');image.src='/internal/themes/'+encodeURIComponent(draft.sourceId)+'/icons/'+encodeURIComponent(original)+'.png';image.alt=icon.label;image.width=56;image.height=56;row.append(image);}
       if(icon.data){const image=document.createElement('img');image.src='data:image/'+(icon.file.endsWith('.svg')?'svg+xml':'png')+';base64,'+icon.data;image.alt=icon.label;image.width=56;image.height=56;row.append(image);}
       const advanced=el('details');advanced.append(el('summary','Artwork details and credits'),fields);row.append(advanced);
       const tools=el('div',null,'te-actions'),replace=document.createElement('input');replace.type='file';replace.accept='.png,.svg';replace.hidden=true;replace.setAttribute('aria-label','Replace '+icon.label);
@@ -184,7 +184,7 @@
     if(draft.drawing.preset!=='windows')$('te-window-extra').append(label('Shadow opacity',number(values.shadowAlpha,0,255,v=>set('shadowAlpha',v),'1')));
   }
   async function open(id,copy=false){
-    controls.disabled=true;const [state,preference]=await Promise.all([response('/admin/themes/'+encodeURIComponent(id)+'/editor?copy='+copy).then(r=>r.json()),response('/admin/theme-editor/contributor').then(r=>r.json())]);
+    controls.disabled=true;const [state,preference]=await Promise.all([response('/internal/themes/'+encodeURIComponent(id)+'/editor?copy='+copy).then(r=>r.json()),response('/internal/theme-editor/contributor').then(r=>r.json())]);
     rememberedContributor=preference.name;contributorNote();openedState=structuredClone(state);showDraft(state);
   }
   function showDraft(state,keepIcons=false){
@@ -208,7 +208,7 @@
   $('te-restore-template').addEventListener('click',async()=>{
     if(busy||!$('te-reset-template').value)return;busy=true;controls.disabled=true;
     try{
-      const template=await response('/admin/themes/'+encodeURIComponent($('te-reset-template').value)+'/editor').then(r=>r.json());
+      const template=await response('/internal/themes/'+encodeURIComponent($('te-reset-template').value)+'/editor').then(r=>r.json());
       const kept=draft;kept.drawing=structuredClone(template.draft.drawing);
       showDraft({...openedState,draft:kept},true);busy=false;changed();$('te-saved').textContent='Appearance restored from '+template.draft.sourceId+'. Save to apply.';
     }catch(e){fail(e.message);}finally{busy=false;controls.disabled=false;}
@@ -234,10 +234,10 @@
   }
   async function rememberContributor(name){
     if(!name.trim())throw new Error('Enter a contributor name first.');
-    const saved=await(await response('/admin/theme-editor/contributor',{name})).json();rememberedContributor=saved.name;contributorNote();
+    const saved=await(await response('/internal/theme-editor/contributor',{name})).json();rememberedContributor=saved.name;contributorNote();
   }
   $('te-forget-contributor').addEventListener('click',async()=>{
-    try{await response('/admin/theme-editor/contributor',{name:''});rememberedContributor='';contributorNote();}catch(e){fail(e.message);}
+    try{await response('/internal/theme-editor/contributor',{name:''});rememberedContributor='';contributorNote();}catch(e){fail(e.message);}
   });
   async function resolveContributors(){
     const missing=draft.icons.filter(icon=>!icon.author?.trim());if(!missing.length)return true;
@@ -270,10 +270,10 @@
   async function perform(save){
     if(busy||!form.reportValidity()||!await resolveContributors())return;busy=true;clearTimeout(timer);previewRequest?.abort();revision++;controls.disabled=true;fail('');
     try{
-      const result=await response('/admin/theme-editor/'+(save?'save':'export?agent='+$('te-agent').checked),draft);
+      const result=await response('/internal/theme-editor/'+(save?'save':'export?agent='+$('te-agent').checked),draft);
       if(save){
         const installed=await result.json();dirty=false;
-        history.replaceState(null,'','/admin/themes/'+encodeURIComponent(installed.id)+'/edit');
+        history.replaceState(null,'','/theme-editor.html?theme='+encodeURIComponent(installed.id));
         await open(installed.id);$('te-saved').textContent=installed.name+' v'+installed.version+' saved. Available in All themes.';
       }else{
         const url=URL.createObjectURL(await result.blob()),a=document.createElement('a');a.href=url;a.download=draft.id+'.vibetheme';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
@@ -283,5 +283,5 @@
   }
   form.addEventListener('submit',e=>{e.preventDefault();perform(true);});$('te-export').addEventListener('click',()=>perform(false));
   window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue='';}});
-  const id=decodeURIComponent(location.pathname.split('/')[3]);open(id,new URLSearchParams(location.search).get('copy')==='true').catch(e=>fail(e.message));
+  const id=new URLSearchParams(location.search).get('theme');if(!id){fail('Choose a theme first.');return;}open(id,new URLSearchParams(location.search).get('copy')==='true').catch(e=>fail(e.message));
 })();

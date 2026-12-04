@@ -17,14 +17,14 @@ class TlsPinControllerTest {
         when(trust.recentInspection(anyString())).thenReturn(new TlsTrust.Inspection(new byte[]{1},"ab".repeat(20),false,"public-dns","203.0.113.5:443",certificate))
                 .thenThrow(new IllegalArgumentException("not reachable"));
         var mvc=MockMvcBuilders.standaloneSetup(new TlsPinController(trust,addresses)).build();
-        mvc.perform(get("/admin/tls-pin")).andExpect(status().isOk()).andExpect(header().string("Cache-Control","no-store"))
+        mvc.perform(get("/internal/tls-pin")).andExpect(status().isOk()).andExpect(header().string("Cache-Control","no-store"))
                 .andExpect(jsonPath("$.known").value(true)).andExpect(jsonPath("$.fingerprint").value("ab".repeat(20)))
                 .andExpect(jsonPath("$.route").value("public-dns")).andExpect(jsonPath("$.target").value("203.0.113.5:443"))
                 .andExpect(jsonPath("$.cached").value(true)).andExpect(jsonPath("$.certificate.issuer").value("CN=Test issuer"));
-        mvc.perform(get("/admin/tls-pin")).andExpect(jsonPath("$.known").value(false)).andExpect(jsonPath("$.fingerprint").isEmpty())
+        mvc.perform(get("/internal/tls-pin")).andExpect(jsonPath("$.known").value(false)).andExpect(jsonPath("$.fingerprint").isEmpty())
                 .andExpect(jsonPath("$.certificate").isEmpty()).andExpect(jsonPath("$.route").isEmpty());
         when(addresses.external()).thenReturn("");
-        mvc.perform(get("/admin/tls-pin")).andExpect(jsonPath("$.known").value(false));
+        mvc.perform(get("/internal/tls-pin")).andExpect(jsonPath("$.known").value(false));
         verify(trust,times(2)).recentInspection(anyString());
     }
     @Test void bothPairingEndpointsDefaultToSendingPinAndAllowExplicitOptOut() throws Exception {
@@ -39,14 +39,14 @@ class TlsPinControllerTest {
         var mvc=MockMvcBuilders.standaloneSetup(new DeviceAdminController(null,pairing,null,addresses,null,null,null,null,null,null,null),
                 new FirmwareController(null,null,pairing,addresses,"UTC"))
                 .setMessageConverters(new org.springframework.http.converter.json.JacksonJsonHttpMessageConverter(JsonCompatibility.mapper())).build();
-        mvc.perform(post("/admin/clients/invite").param("ip","192.168.1.20").param("code","123456")).andExpect(status().is3xxRedirection());
-        mvc.perform(post("/admin/clients/invite").param("ip","192.168.1.20").param("code","123456").param("omitTlsPin","on")).andExpect(status().is3xxRedirection());
+        mvc.perform(post("/internal/clients/invite").param("ip","192.168.1.20").param("code","123456")).andExpect(status().is3xxRedirection());
+        mvc.perform(post("/internal/clients/invite").param("ip","192.168.1.20").param("code","123456").param("omitTlsPin","on")).andExpect(status().is3xxRedirection());
         verify(pairing).invite("192.168.1.20",80,"123456","","",servers,true);
         verify(pairing).invite("192.168.1.20",80,"123456","","",servers,false);
-        mvc.perform(post("/admin/firmware/setup").contentType(MediaType.APPLICATION_JSON)
+        mvc.perform(post("/internal/firmware/setup").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"identifier\":\"vibedock-123456789abc\",\"name\":\"Test\",\"board\":\"vibedock-m1\"}"))
                 .andExpect(status().isOk());
-        mvc.perform(post("/admin/firmware/setup").contentType(MediaType.APPLICATION_JSON)
+        mvc.perform(post("/internal/firmware/setup").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"identifier\":\"vibedock-123456789abc\",\"name\":\"Test\",\"board\":\"vibedock-m1\",\"omitTlsPin\":true}"))
                 .andExpect(status().isOk());
         verify(pairing).setUp("vibedock-123456789abc","Test","vibedock-m1",servers,true);

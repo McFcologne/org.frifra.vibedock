@@ -6,7 +6,7 @@ Turn a compatible VibeDock display into a small Wi-Fi dashboard for your provide
 
 The firmware targets the **VibeTV M1: ESP8266EX with 4 MB flash and a 240×240 ST7789 display**, the desk display sold by Vibe TV ([vibetv.shop](https://vibetv.shop/); not affiliated with this project). Wi-Fi setup, pairing, image pulls and colour calibration are in use on real hardware.
 
-The same sources also build for ESP32 boards with a display: Cheap Yellow Display (ESP32-2432S028R), LilyGO T-Display, LilyGO T-Display-S3, Waveshare ESP32-S3-LCD-1.69, Waveshare ESP32-S3-Touch-LCD-1.47, Waveshare ESP32-S3-Touch-LCD-1.54, Waveshare ESP32-C6-Touch-LCD-1.69, Waveshare ESP32-S3-ePaper-1.54 (V2, black-and-white e-paper) an ESP32-C3 with a 240×240 ST7789 and, on a different chip, the Raspberry Pi Pico 2 W (RP2350) with a Waveshare Pico-LCD-1.3 (`rpi-pico2w-lcd-13`, Arduino-Pico core; installed by copying `firmware.uf2` in BOOTSEL mode, https over BearSSL with TLS 1.2, no updates over Wi-Fi yet; its four keys and joystick: A redraw the picture (twice: slideshow on or off), B brightness round, X next colour scheme, Y turn the picture, joystick left/right colour scheme, joystick up/down brightness, joystick press status) (wiring and display types in [CLIENT-PROTOCOL.md](../vibedock-server/CLIENT-PROTOCOL.md#boards)). Each is a PlatformIO environment in `firmware/platformio.ini`; `firmware/src/platform.h` holds what differs between the chips. Tested on hardware: the VibeTV M1, the Waveshare ESP32-S3-Touch-LCD-1.47, ESP32-S3-Touch-LCD-1.54 and ESP32-C6-Touch-LCD-1.69. The other boards are prepared: they build and use what the tested boards showed, but have not run on hardware (status per board in [CLIENT-PROTOCOL.md](../vibedock-server/CLIENT-PROTOCOL.md#boards), tests in [VALIDATION.md](../vibedock-server/VALIDATION.md)).
+The same sources also build for ESP32 boards with a display: Cheap Yellow Display (ESP32-2432S028R), LilyGO T-Display, LilyGO T-Display-S3, Waveshare ESP32-S3-LCD-1.69, Waveshare ESP32-S3-Touch-LCD-1.47, Waveshare ESP32-S3-Touch-LCD-1.54, Waveshare ESP32-C6-Touch-LCD-1.69, Waveshare ESP32-S3-ePaper-1.54 (V2, black-and-white e-paper) an ESP32-C3 with a 240×240 ST7789 and, on a different chip, the Raspberry Pi Pico 2 W (RP2350) with a Waveshare Pico-LCD-1.3 (`rpi-pico2w-lcd-13`, Arduino-Pico core; installed by copying `firmware.uf2` in BOOTSEL mode, https over BearSSL with TLS 1.2, no updates over Wi-Fi yet; its four keys and joystick: A redraw the picture (twice: slideshow on or off), B brightness round, X next colour scheme, Y turn the picture, joystick left/right colour scheme, joystick up/down brightness, joystick press status) (wiring and display types in [CLIENT-PROTOCOL.md](../docs/reference/CLIENT-PROTOCOL.md#boards)). Each is a PlatformIO environment in `firmware/platformio.ini`; `firmware/src/platform.h` holds what differs between the chips. Tested on hardware: the VibeTV M1, the Waveshare ESP32-S3-Touch-LCD-1.47, ESP32-S3-Touch-LCD-1.54 and ESP32-C6-Touch-LCD-1.69. The other boards are prepared: they build and use what the tested boards showed, but have not run on hardware (status per board in [CLIENT-PROTOCOL.md](../docs/reference/CLIENT-PROTOCOL.md#boards), tests in [VALIDATION.md](../docs/reference/VALIDATION.md)).
 
 <p align="center"><img src="../docs/manual/images/62-image-test-bench.png" width="320" alt="Example of the VibeDock status display with usage bands, weather, mood, update time and IP address"></p>
 
@@ -93,12 +93,12 @@ partial ones and when much of the picture changed. A picture that did not change
 own screens (setup, pairing, messages) are drawn dark on light and without animation. The wiring is in `firmware/platformio.ini`
 and follows the [manufacturer's V2 example](https://github.com/waveshareteam/ESP32-S3-ePaper-1.54/tree/main/02_Example/ESP-IDF/V2/07_BATT_PWR_Test)
 (SPI on GPIO 10-13, RST 9, BUSY 8, panel supply GPIO 6). With `-D VIBEDOCK_EPAPER_PARTIAL=0` every refresh is a full one.
-Run on the real board (picture, partial and full refresh, battery voltage); contrast thresholds and ghosting are still being tuned.
+Run on the real board (picture, partial and full refresh, battery voltage, about 24 hours on one charge with power saving on); contrast thresholds and ghosting are still being tuned.
 
 **Battery.** A 3.7 V lithium cell on the MX1.25 connector powers the board. The firmware holds the battery supply on
 (GPIO 17, as the manufacturer's example) and measures the voltage on GPIO 4 (ADC1 channel 3, divider of 2); the status
 page, `VIBEDOCK-BATTERY` and the metrics report it. The board has no known charging signal, and the power-saving mode of the
-LCD boards (which dims the backlight) does not apply. The PWR button is not used yet.
+LCD boards (which dims the backlight) does not apply. With battery power saving on the display sleeps between two pulls (at least five minutes apart) when the server allows it (`X-VibeDock-Sleep`, see CLIENT-PROTOCOL 3g); it wakes for the next pull and connects again. A measured run with a pull every five minutes lasted 24 h 15 min on one charge, from 4010 mV down to 2970 mV (docs/design/epaper-battery-measurements.md). Holding PWR for about 1.2 s wakes the display from its sleep or switches it off (the picture stays, with an *OFF* mark in the middle); a short touch does neither. The BOOT key advances to the next colour scheme of the server.
 
 ### Battery readings on the Waveshare ESP32-S3-Touch-LCD-1.54
 
@@ -181,8 +181,8 @@ announced time, a fixed step of its own for every display and round, so they do 
 `pending`, slideshows, a single display or times under 20 s). With every pull the display also sends what it measures
 (memory, Wi-Fi signal, picture time, battery, in the short header `X-VibeDock-Metrics`); the server shows it under
 *Logs → Metrics*. See the protocol,
-[3h](../vibedock-server/CLIENT-PROTOCOL.md#3h-next-pull-server--device) and
-[3i](../vibedock-server/CLIENT-PROTOCOL.md#3i-metrics-device--server).
+[3h](../docs/reference/CLIENT-PROTOCOL.md#3h-next-pull-server--device) and
+[3i](../docs/reference/CLIENT-PROTOCOL.md#3i-metrics-device--server).
 
 ## Image transfer
 
@@ -198,7 +198,7 @@ it locally instead of loading it again. Force refresh, slideshow photos,
 scaled images and the status-page preview use full images. The server keeps a bounded, temporary image history;
 there is no configuration or data migration. Its log compares payload bytes with the full image; the device log
 notes failed deltas only. These byte savings do not establish battery or airtime savings on
-hardware. See [the wire format and recovery rules](../vibedock-server/CLIENT-PROTOCOL.md#optional-delta-images-v1).
+hardware. See [the wire format and recovery rules](../docs/reference/CLIENT-PROTOCOL.md#optional-delta-images-v1).
 
 ## Change what a device displays
 
@@ -217,7 +217,7 @@ The server renders the preview and the device image with the same renderer. Chan
 | **Force refresh** | Requests an immediate pull and a complete redraw, even if the image has not changed. If the device cannot be reached directly, the redraw happens on its next regular poll. |
 | **Remove device** | Revokes the registration. On its next pull, the device receives HTTP 401, clears its key and returns to pairing. Wi-Fi stays configured. |
 
-Colour calibration is stored locally on the device, independently of its server theme. See the [administration guide](../vibedock-server/README.md#administration-at-a-glance) for all data-source and design controls.
+Colour calibration is stored locally on the device, independently of its server theme. See the [administration guide](../docs/manual/MANUAL.md) for all data-source and design controls.
 
 ## Open the local device page
 
@@ -397,7 +397,7 @@ A successful test exits with code 0 and produces no output. It checks registrati
 
 Generated firmware, `firmware/.pio/`, and `.venv/` are excluded from Git. Builds embed neither Wi-Fi credentials nor provider tokens.
 
-Images are drawn one row at a time using one input row (two bytes per pixel, at most 960 bytes) and one row of 16-bit pixels, instead of storing the whole image in RAM (115,200 bytes at 240 × 240). The format is RGB565, most significant byte first, 16 to 480 pixels per side; the image is scaled to fill the whole screen. The device pulls the image with its key and accepts only complete images with the expected format header (the size comes from that header, so a reverse proxy may drop `Content-Length`). With current servers it usually receives only the changed rows (delta images, see [CLIENT-PROTOCOL.md](../vibedock-server/CLIENT-PROTOCOL.md)), checked against a hash over all rows; any doubt makes the next pull fetch the complete image. Reads abort after 8 seconds without data (15 seconds over https).
+Images are drawn one row at a time using one input row (two bytes per pixel, at most 960 bytes) and one row of 16-bit pixels, instead of storing the whole image in RAM (115,200 bytes at 240 × 240). The format is RGB565, most significant byte first, 16 to 480 pixels per side; the image is scaled to fill the whole screen. The device pulls the image with its key and accepts only complete images with the expected format header (the size comes from that header, so a reverse proxy may drop `Content-Length`). With current servers it usually receives only the changed rows (delta images, see [CLIENT-PROTOCOL.md](../docs/reference/CLIENT-PROTOCOL.md)), checked against a hash over all rows; any doubt makes the next pull fetch the complete image. Reads abort after 8 seconds without data (15 seconds over https).
 
 References: [PlatformIO installation](https://docs.platformio.org/en/latest/core/installation/methods/pypi.html), [PlatformIO build command](https://docs.platformio.org/en/latest/core/userguide/cmd_run.html), [IntelliJ terminal](https://www.jetbrains.com/help/idea/terminal-emulator.html), [IntelliJ external tools](https://www.jetbrains.com/help/idea/configuring-third-party-tools.html).
 
@@ -414,7 +414,7 @@ several are connected. Enumeration is passive; only the selected port is queried
 
 | Area | Implementation |
 | --- | --- |
-| Protocol | [Version 2](../vibedock-server/CLIENT-PROTOCOL.md): the server invites once; the device then pulls images. The server can request a pull with `POST /pull`, rate-limited to once every five seconds. |
+| Protocol | [Version 2](../docs/reference/CLIENT-PROTOCOL.md): the server invites once; the device then pulls images. The server can request a pull with `POST /pull`, rate-limited to once every five seconds. |
 | Image | RGB565, most significant byte first, 16–480 px per side as named in the format header (240 × 240: 115,200 bytes), scaled to the screen. Delta images (`rgb565-delta-be-WxH`) carry only changed row spans and are checked by length, payload hash and a hash over all rows. Invalid transfers are rejected and the next pull gets the complete image; a transfer cut off on the way resumes with the rest. |
 | Memory and redraw | One input row (at most 960 bytes) plus one row of 16-bit pixels. ESP32 boards keep a copy of the picture when PSRAM or enough heap is free (for turns and colour correction); the M1 does not. Row hashes avoid redrawing unchanged rows and are the basis for delta images. |
 | IP footer | Current server images carry the IP reported by the device (`X-VibeDock-Footer: server`). On its own status screens, the device draws the footer itself. |
@@ -424,13 +424,13 @@ several are connected. Enumeration is passive; only the selected port is queried
 | HTTPS | Pairing supplies a trusted root and certificate fingerprint. Normal requests check the fingerprint; after certificate renewal, root/hostname/validity verification allows learning a new fingerprint. Certificate checks require time from NTP (`pool.ntp.org`). Verification fails closed. The VibeTV M1 speaks TLS 1.3 (Mbed TLS; the full check once, then the pinned certificate) and TLS 1.2 only for servers that refuse 1.3; the ESP32 boards TLS 1.2. See [TLS.md](TLS.md). |
 | Credentials | The device receives only its own access key. Provider credentials stay on the server. Builds embed no Wi-Fi credentials or provider tokens. |
 
-The complete HTTP contract is in [CLIENT-PROTOCOL.md](../vibedock-server/CLIENT-PROTOCOL.md). PlatformIO downloads dependencies at build time; they are not vendored in this repository.
+The complete HTTP contract is in [CLIENT-PROTOCOL.md](../docs/reference/CLIENT-PROTOCOL.md). PlatformIO downloads dependencies at build time; they are not vendored in this repository.
 
 ## Validation limits
 
 Native tests cover polling and retry timing, stale detection, clock rollover, address fallback, pairing lock, RGB565 decoding, row hashes and colour correction. Server tests also exercise the protocol with a simulated device. These checks do not replace hardware validation.
 
-Wi-Fi setup, pairing, image pulls, display output and colour calibration have been used on real devices. The redesigned startup/progress screens have been compiled but still need visual verification on the physical panel. See [server validation notes](../vibedock-server/VALIDATION.md) for further evidence and limits.
+Wi-Fi setup, pairing, image pulls, display output and colour calibration have been used on real devices. The redesigned startup/progress screens have been compiled but still need visual verification on the physical panel. See [server validation notes](../docs/reference/VALIDATION.md) for further evidence and limits.
 
 The device's setup and status web pages inherit the server administration's Light/Dark choice through the next
 authenticated image response (including HTTP 304). Reachable devices also receive an appearance-only push
@@ -438,7 +438,7 @@ over the existing `/pull` callback, independently of image updates. Open pages a
 complete image; hidden tabs pause polling. The picture on the status page comes from the server, not from the display:
 every pull answer carries `X-VibeDock-Preview-Token`, the page loads `/api/v1/clients/<id>/preview.png?t=<token>`, tries
 the second server address when the first does not load and offers *Retry* (see
-[the protocol](../vibedock-server/CLIENT-PROTOCOL.md#3j-picture-on-the-displays-page-server--device--browser)). The page
+[the protocol](../docs/reference/CLIENT-PROTOCOL.md#3j-picture-on-the-displays-page-server--device--browser)). The page
 is built in slices of 256 bytes, and its *Memory* row shows the free memory and the largest free block.
 The last choice persists across restarts; an unpaired device defaults to dark. The image colour scheme is separate.
 

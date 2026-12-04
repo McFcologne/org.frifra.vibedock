@@ -20,7 +20,7 @@
     });
     pending = (async () => {
       try {
-        const response = await fetch('/admin/tls-pin', {credentials: 'same-origin', cache: 'no-store', headers: {Accept: 'application/json'}});
+        const response = await fetch('/internal/tls-pin', {credentials: 'same-origin', cache: 'no-store', headers: {Accept: 'application/json'}});
         if (!response.ok) throw new Error('Could not check the TLS pin. Sign in again or retry.');
         const status = await response.json();
         panels.forEach(panel => {

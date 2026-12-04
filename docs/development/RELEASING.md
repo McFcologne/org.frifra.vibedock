@@ -1,4 +1,4 @@
-[VibeDock](README.md) › **Releasing**
+[VibeDock](../../README.md) › **Releasing**
 
 # Releases, registries and repository settings
 
@@ -13,8 +13,8 @@ are never written down here or anywhere in the repository.
 | Releases (server JAR; the firmware has releases of its own) | <https://github.com/McFcologne/org.frifra.vibedock/releases> |
 | Docker image on GitHub | `ghcr.io/mcfcologne/vibedock-server` – <https://github.com/McFcologne/org.frifra.vibedock/pkgs/container/vibedock-server> |
 | Docker image on Docker Hub | `mcfcologne/vibedock-server` – <https://hub.docker.com/r/mcfcologne/vibedock-server> |
-| Release notes | [`CHANGELOG.md`](CHANGELOG.md), the section `## Server <version>` or `## Client <version>` (`## <version>` up to 0.5.1); until the release, one file per pull request in [`changelog.d/`](changelog.d/README.md) |
-| Docker Hub description | [`docs/DOCKERHUB.md`](docs/DOCKERHUB.md), sent with every image publication |
+| Release notes | [`CHANGELOG.md`](../../CHANGELOG.md), the section `## Server <version>` or `## Client <version>` (`## <version>` up to 0.5.1); until the release, one file per pull request in [`changelog.d/`](../../changelog.d/README.md) |
+| Docker Hub description | [`docs/DOCKERHUB.md`](../DOCKERHUB.md), sent with every image publication |
 
 Both registries carry the same images: `<version>` and `latest` (only for a plain `x.y.z`) as one image for `amd64` and
 `arm64`. On ghcr.io the single-architecture stages `<version>-amd64` and `<version>-arm64` are visible as well.
@@ -96,7 +96,7 @@ The firmware has its own releases and versions, independent of the server's. A s
 
 The release carries, per board, `vibedock-<board>-<version>.bin` (USB image), `.app.bin` (update over Wi-Fi) and
 `.manifest.json`, and `index.json`: the client version, the protocol version the firmware speaks (the heading of
-[`CLIENT-PROTOCOL.md`](vibedock-server/CLIENT-PROTOCOL.md)) and the SHA-256 and size of every file. A server finds the
+[`CLIENT-PROTOCOL.md`](../reference/CLIENT-PROTOCOL.md)) and the SHA-256 and size of every file. A server finds the
 release by its `client-v` tag and checks the files against `index.json` (`vibedock-client/scripts/release-index.py`).
 Change the protocol version in that heading when the wire format changes incompatibly; servers take only firmware whose
 protocol they understand. Until the first client tag exists, the firmware version is taken from the plain version tags.
@@ -114,3 +114,22 @@ downloaded a client release; a server without network access gets its firmware b
   `docker compose pull && docker compose up -d`.
 - Synology Container Manager: *Registry* finds `mcfcologne/vibedock-server` on Docker Hub; *Image* then shows when a new
   version is available. Images from ghcr.io are not searched there and show no updates.
+
+## Version and license information
+
+The version comes from the Git tag. Tag a release on `main` with `git tag server-v0.6.0 && git push origin server-v0.6.0`: the *Release VibeDock server* workflow builds and tests that version and creates a GitHub release with the version's section of [CHANGELOG.md](../../CHANGELOG.md) (`## Server 0.6.0`) and notes from the commits since the last tag and the server JAR to download. The firmware has its own releases (tag `client-v0.6.0`, workflow *Release VibeDock client*) with the firmware of every board (flash after a backup, see the client README); a running server downloads them itself. Up to 0.5.1 the plain tags (`0.5.1`, `v0.5.1`) released both. The Docker image is not a release file (releases up to 0.3.0 carried it as `vibedock-server-<version>-<arch>.tar.gz`); it is published as `ghcr.io/<owner>/vibedock-server:<version>` (and `:latest` for a plain `x.y.z`) for both platforms, and with the repository secrets `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN` also as `<username>/vibedock-server` on Docker Hub. *Actions › Release VibeDock server › Run workflow* with an existing tag publishes only that tag's image and leaves its release alone, e.g. when the release is already published and locked. A release created on GitHub (*Releases › Draft a new release* with a new tag) gets the same files. The server and its Docker image read the version from the Git tag of the sources they are built from, the firmware from its `client-v` tag; it cannot be set by hand. `scripts/version.sh` prints the server's for the current checkout (`0.6.0` on the tag `server-v0.6.0`, `0.6.0-3-g503ce5c` three commits later, `-dirty` with uncommitted changes of the server, `0.0.0-g<commit>` before the first tag; the plain tags of the earlier releases apply until the first `server-v` tag). `docker compose up -d --build`, the IntelliJ Docker configuration with `compose.yaml` and `scripts/image.sh` hand the repository's `.git` to the Docker build as the build context `git`; Maven builds from the checkout (`mvn verify`, IntelliJ) read it directly. A plain `docker build .` without that context builds `0.0.0-SNAPSHOT`.
+
+```sh
+docker compose up -d --build
+scripts/image.sh amd64   # image file for another machine, see below
+```
+
+`scripts/image.sh` (in IntelliJ the run configuration *VibeDock images (amd64 + arm64)*) builds both platforms and saves them as `target/vibedock-server-<version>-amd64.tar` and `target/vibedock-server-<version>-arm64.tar`, each with the single tag `vibedock-server:<arch>`, ready for `docker load -i` or the Synology import. `mvn clean` deletes them with the rest of `target/`.
+
+The administration footer shows the Maven project version from Spring Boot's generated build information and links to the repository README and `/licenses.html`. Without generated build metadata, local IDE runs show `development`.
+
+Every Maven build generates `MAVEN-THIRD-PARTY.txt` from the resolved Java runtime dependencies, including transitive dependencies and excluding test/provided dependencies. It is bundled in the JAR; missing upstream license declarations are reported rather than guessed. The report is dependency metadata, not a replacement for the upstream license texts.
+
+Every Docker image build also runs `scripts/license-inventory.mjs` against the installed image. It inventories the login clients and their npm dependencies, bundled license/notice files, Twemoji's graphics license, Java runtime legal files and system package copyright files (including fonts). The result is `/app/legal/components.json`. The administration page lists these components and serves their bundled notices as plain text. Node.js links to the notices for its installed version. No provider credentials or runtime data are read, and the page makes no external requests.
+
+For another packaging system, generate the same inventory and set `vibedock.license-inventory` to its JSON path. An installation without an inventory explicitly shows that it is unavailable. The endpoints remain on the authenticated administration port. VibeDock itself is licensed under the Apache License 2.0 (`LICENSE` in the repository root).

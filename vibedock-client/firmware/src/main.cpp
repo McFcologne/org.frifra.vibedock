@@ -1,5 +1,5 @@
 // VibeDock standalone client, protocol v2: the server invites the device once (POST /pair with the code shown on the
-// screen), afterwards the device pulls its RGB565 image. See vibedock-server/CLIENT-PROTOCOL.md.
+// screen), afterwards the device pulls its RGB565 image. See docs/reference/CLIENT-PROTOCOL.md.
 #include <Arduino.h>
 #include "platform.h"
 #include <time.h>
@@ -26,6 +26,7 @@
 #include <qrcode.h>
 #if defined(ESP32)
 #include <esp_heap_caps.h>
+#include <esp_sleep.h>
 #endif
 
 #ifndef VIBEDOCK_VERSION
@@ -73,6 +74,8 @@ bool applyOrientation(uint8_t next);
 bool powerSavingAllowed = false, powerSaving = false, dimmed = false;
 client_policy::PowerSource powerSource;
 uint32_t lastActivity = 0, lastPowerCheck = 0;
+bool sleepAnnounced = false;  // the last answer allowed sleeping until the next pull (X-VibeDock-Sleep: 1), e-paper only
+uint32_t wokeAt = 0;  // millis() when the last sleep between pulls ended
 int batteryLevel = -1;  // the estimate of the last power check (1.54 and C6 1.69, steps of 20 %), -1 unknown
 client_policy::ToneSettings toneSettings;  // colour correction of the panel, set on the status page
 client_policy::Tone panelTone;
@@ -645,22 +648,22 @@ bool loadConfig() {
 // ---- web pages (setup portal and status page share the look) ----
 const char PAGE_HEAD[] PROGMEM = R"HTML(<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>
 :root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;background:#000;color:#e8edf5;font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;-webkit-font-smoothing:antialiased}
-main{max-width:420px;margin:0 auto;padding:24px 16px 40px}header{display:flex;align-items:center;gap:12px;margin-bottom:20px}header svg{width:48px;height:48px;flex:none}
-h1{font-size:22px;font-weight:650;letter-spacing:-.01em;margin:0}header p{margin:0;color:#8b97a8;font-size:14px}
+main{max-width:420px;margin:0 auto;padding:24px 16px 40px}header{display:flex;align-items:center;gap:12px;margin-bottom:20px}header img{width:48px;height:48px;flex:none}.word{display:block;height:22px;margin:0 0 2px}header p{margin:0;color:#8b97a8;font-size:14px}
 .card{background:#0c1219;border:1px solid #1d2633;border-radius:14px;padding:16px;margin-bottom:14px}h2{font-size:12px;text-transform:uppercase;letter-spacing:.07em;color:#8b97a8;margin:0 0 8px;font-weight:600}
 .net{display:flex;align-items:center;gap:10px;padding:11px 2px;border-top:1px solid #1d2633;cursor:pointer}.net:first-of-type{border-top:0}.net span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-input[type=radio]{accent-color:#6d5cff;width:18px;height:18px;margin:0}input[type=range]{width:100%;accent-color:#6d5cff;margin:0}.f{display:block;font-size:13px;color:#8b97a8;margin:12px 0 5px}.f:first-child{margin-top:0}
-input[type=text],input[type=password]{width:100%;padding:11px 12px;border-radius:10px;border:1px solid #2a3546;background:#05080d;color:inherit;font:inherit}input:focus{outline:2px solid #6d5cff;border-color:transparent}
-button{width:100%;margin-top:16px;padding:12px;border:0;border-radius:10px;background:linear-gradient(135deg,#3b5bfd,#7c3aed);color:#fff;font:inherit;font-weight:600;cursor:pointer}
+input[type=radio]{accent-color:#a59aff;width:18px;height:18px;margin:0}input[type=range]{width:100%;accent-color:#a59aff;margin:0}.f{display:block;font-size:13px;color:#8b97a8;margin:12px 0 5px}.f:first-child{margin-top:0}
+input[type=text],input[type=password]{width:100%;padding:11px 12px;border-radius:10px;border:1px solid #2a3546;background:#05080d;color:inherit;font:inherit}input:focus{outline:2px solid #a59aff;border-color:transparent}
+button{width:100%;margin-top:16px;padding:12px;border:0;border-radius:10px;background:linear-gradient(135deg,#5146d8,#8b7eff);color:#fff;font:inherit;font-weight:600;cursor:pointer}
 .sig{display:inline-flex;gap:2px;align-items:flex-end;height:14px}.sig i{width:4px;background:#2a3546;border-radius:1px}.sig i:nth-child(1){height:5px}.sig i:nth-child(2){height:9px}.sig i:nth-child(3){height:14px}
 .l1 i:nth-child(-n+1),.l2 i:nth-child(-n+2),.l3 i{background:#34c759}.lock{font-size:12px;opacity:.7}
 .problem{background:#2a1a05;border:1px solid #6b4310;color:#ffcf8a;border-radius:10px;padding:10px 12px;font-size:14px;margin:0 0 14px}
-.hint{font-size:13px;color:#9aa6b8;border-left:3px solid #7c3aed;padding:2px 0 2px 10px;margin:18px 0 0}.muted{color:#8b97a8;font-size:13px;margin:10px 0 0}a{color:#9fb0ff}
+.hint{font-size:13px;color:#9aa6b8;border-left:3px solid #8b7eff;padding:2px 0 2px 10px;margin:18px 0 0}.muted{color:#8b97a8;font-size:13px;margin:10px 0 0}a{color:#a59aff}
 dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:0}dt{color:#8b97a8}dd{margin:0;overflow-wrap:anywhere}
 .state{font-weight:600;margin:0 0 12px}.state:before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:8px;background:currentColor}.ok{color:#34c759}.warn{color:#ff9f0a}.bad{color:#ff453a}
 .screen{display:block;width:100%;max-width:240px;aspect-ratio:1;margin:0 auto;border-radius:6px;image-rendering:pixelated;background:#000}
 </style>)HTML";
 const char PAGE_LOGO[] PROGMEM = R"SVG(<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><defs><linearGradient id="case" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#e6e7e2"/></linearGradient><linearGradient id="screen" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#14254d"/><stop offset="1" stop-color="#0a1633"/></linearGradient></defs><rect x="5" y="5" width="54" height="56" rx="11" fill="#b9bcb4"/><rect x="5" y="3" width="54" height="55" rx="11" fill="url(#case)" stroke="#b9bcb4" stroke-width="1.2"/><rect x="11" y="9" width="42" height="35" rx="2.5" fill="url(#screen)"/><rect x="15" y="13" width="11" height="3" rx="1" fill="#7fd6ff"/><rect x="15" y="19.5" width="27" height="3" rx="1.5" fill="#2a4373"/><rect x="15" y="19.5" width="27" height="3" rx="1.5" fill="#34c759"/><rect x="15" y="25.5" width="27" height="3" rx="1.5" fill="#2a4373"/><rect x="15" y="25.5" width="20" height="3" rx="1.5" fill="#34c759"/><rect x="15" y="31.5" width="27" height="3" rx="1.5" fill="#2a4373"/><rect x="15" y="31.5" width="8" height="3" rx="1.5" fill="#ff9f0a"/><circle cx="46.5" cy="37.5" r="3.2" fill="#ffcc4d"/></svg>)SVG";
+const char PAGE_WORD[] PROGMEM = R"WORD(<svg class="word" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 4527 984"><path fill="#c8ff4a" d="M196 984 18 284h136l148 615h14l148-615h136L422 984Zm492 0V488h126v496Zm63-554q-34 0-57.5-22T670 350t23.5-58 57.5-22q35 0 58 22t23 58-23 58-58 22m501 568q-67 0-103-23t-53-51h-18v60H954V284h126v261h18q11-18 29.5-34t49-26.5T1252 474q60 0 111 29.5t82 86.5 31 138v16q0 81-31 138t-82 86.5-111 29.5m-38-110q58 0 97-37.5t39-109.5v-10q0-72-38.5-109.5T1214 584q-58 0-97 37.5T1078 731v10q0 72 39 109.5t97 37.5m604 110q-74 0-130.5-31.5t-88-89T1568 742v-12q0-78 31-135.5t87-89 130-31.5q73 0 127 32.5t84 90 30 133.5v43h-361q2 51 38 83t88 32q53 0 78-23t38-51l103 54q-14 26-40.5 56.5t-70.5 52-112 21.5m-121-319h232q-4-43-34.5-69t-79.5-26q-51 0-81 26t-37 69"/><path fill="#f4f4fb" d="M2145 984V868h92V400h-92V284h288q141 0 214.5 71.5T2721 568v132q0 141-73.5 212.5T2433 984Zm224-120h66q80 0 117-42t37-118V564q0-77-37-118.5T2435 404h-66Zm702 134q-74 0-133-30t-93-87-34-137v-16q0-80 34-137t93-87 133-30 133 30 93 87 34 137v16q0 80-34 137t-93 87-133 30m0-112q58 0 96-37.5t38-107.5v-10q0-70-37.5-107.5T3071 586q-58 0-96 37.5T2937 731v10q0 70 38 107.5t96 37.5m609 112q-72 0-130.5-30t-92.5-87-34-138v-14q0-81 34-138t92.5-87 130.5-30q71 0 122 25t82.5 68.5T3926 666l-122 26q-4-30-18-54t-39.5-38-63.5-14-68.5 16.5-48 49T3549 731v10q0 47 17.5 79.5t48 49T3683 886q57 0 86.5-29.5T3807 779l122 29q-13 53-44.5 96.5T3802 973t-122 25m353-14V284h126v387h18l164-183h164l-229 240 237 256h-162l-174-197h-18v197Z"/></svg>)WORD";
 const char PAGE_HINT[] PROGMEM = R"HTML(<p class="hint">VibeDock displays need a running <b>VibeDock server</b> (Docker container) in your network. Invite the display in the VibeDock administration with the IP address and the pairing code shown on its screen.</p>)HTML";
 
 String html(const String &value) {
@@ -694,13 +697,14 @@ void pageStart(const String &subtitle) {
   web.sendContent(F(":root{color-scheme:light}body{background:#f3f5fa;color:#162030}"
       ".card{background:#fff;border-color:#dce2ed}.net{border-color:#dce2ed}"
       "header p,h2,.f,.muted,dt,.hint{color:#586b87}input[type=text],input[type=password]{background:#fff;border-color:#ccd5e4}"
-      "a{color:#5145d9}.problem{background:#fff3d6;border-color:#eed49c;color:#855000}"
+      "a{color:#5146d8}.problem{background:#fff3d6;border-color:#eed49c;color:#855000}"
       ".sig:not(.l1):not(.l2):not(.l3) i{background:#ccd5e4}.ok{color:#167344}.warn{color:#965600}.bad{color:#b52230}</style>"));
   web.sendContent(String(F("<title>VibeDock - ")) + subtitle + F("</title><link rel=\"icon\" href=\"/favicon.ico\" sizes=\"32x32\">"
       "<link rel=\"icon\" href=\"/favicon.svg\" type=\"image/svg+xml\"><link rel=\"apple-touch-icon\" href=\"/apple-touch-icon.png\">"
       "</head><body><main><header>"));
-  sendProgmem(PAGE_LOGO, strlen_P(PAGE_LOGO));
-  web.sendContent(String(F("<div><h1>VibeDock</h1><p>")) + subtitle + F("</p></div></header>"));
+  web.sendContent(F("<img src=\"/favicon.svg\" width=\"48\" height=\"48\" alt=\"\"><div>"));
+  sendProgmem(PAGE_WORD, strlen_P(PAGE_WORD));
+  web.sendContent(String(F("<p>")) + subtitle + F("</p></div></header>"));
 }
 // A tiny live status for open browser pages; no image buffer or persistent socket on the device.
 const char PAGE_LIVE[] PROGMEM = R"JS((()=>{
@@ -1248,7 +1252,7 @@ int sendImageRequest(ImageRequest &r, const String &url, bool conditional) {
       , "X-VibeDock-Quota"
 #endif
 #ifdef VIBEDOCK_BATTERY
-      , "X-VibeDock-Power-Saving"
+      , "X-VibeDock-Power-Saving", "X-VibeDock-Sleep"
 #endif
   };
   r.http.collectHeaders(wanted, sizeof(wanted)/sizeof(wanted[0]));
@@ -1559,6 +1563,8 @@ void pull() {
       logEvent(allowed ? F("Battery power saving allowed (experimental)") : F("Battery power saving switched off"), true);
     }
   }
+  // Sleep until the next pull: the server allows it for this answer only (nothing is offered or requested meanwhile).
+  sleepAnnounced = (code == 200 || code == 304) && http.header("X-VibeDock-Sleep") == "1" && offered.isEmpty();
 #endif
   client_policy::ImageSize size;
   if (code == 200) {
@@ -2101,6 +2107,12 @@ void setup() {
   keys::begin();
 #endif
   battery::begin();
+#ifdef VIBEDOCK_POWER_BUTTON
+  pinMode(VIBEDOCK_POWER_BUTTON, INPUT_PULLUP);
+#endif
+#ifdef VIBEDOCK_THEME_BUTTON
+  pinMode(VIBEDOCK_THEME_BUTTON, INPUT_PULLUP);
+#endif
   BOOT_TRACE("wifi");
   WiFi.persistent(false); WiFi.mode(WIFI_STA);
   // No modem sleep: with it the access point holds incoming packets until the next beacon, and phone hotspots drop
@@ -2328,6 +2340,109 @@ bool applyOrientation(uint8_t next) {
   return false;
 }
 
+#if defined(VIBEDOCK_EPAPER) && defined(VIBEDOCK_BATTERY)
+// Wait only while the physical PWR key stays down. The input is active-low on
+// the Waveshare board; keeping the confirmation local means a tap does not
+// bring the Wi-Fi radio up merely because it interrupted light sleep.
+#ifdef VIBEDOCK_POWER_BUTTON
+bool powerButtonHeld() {
+  uint32_t began = millis();
+  while (digitalRead(VIBEDOCK_POWER_BUTTON) == LOW) {
+    if (millis() - began >= client_policy::powerButtonHoldMs) return true;
+    delay(10);
+  }
+  return false;
+}
+
+void showPowerOff() {
+  // E-paper retains this overlay without power. It intentionally covers only
+  // the centre, so the last server picture is still recognisable underneath.
+  panel.powerOffOverlay();
+  uint32_t deadline = millis() + 6000;
+  while (panel.pending() && int32_t(millis() - deadline) < 0) {
+    panel.service(true);
+    delay(20);
+  }
+}
+
+void powerOff() {
+  logEvent(F("Power off requested"), true);
+  if (logDirty) saveLog();
+  showPowerOff();
+  // On battery, dropping the latch removes power completely. On USB the board
+  // remains powered, so deep sleep provides the same visible off state and
+  // the PWR key is its explicit wake source.
+  pinMode(VIBEDOCK_POWER_BUTTON, INPUT_PULLUP);
+  esp_sleep_enable_ext0_wakeup(static_cast<gpio_num_t>(VIBEDOCK_POWER_BUTTON), 0);
+#ifdef VIBEDOCK_POWER_PIN
+  digitalWrite(VIBEDOCK_POWER_PIN, LOW);
+#endif
+  esp_deep_sleep_start();
+}
+
+void powerButtonPoll() {
+  static uint32_t pressedAt = 0;
+  if (digitalRead(VIBEDOCK_POWER_BUTTON) != LOW) { pressedAt = 0; return; }
+  if (!pressedAt) { pressedAt = millis(); return; }
+  if (millis() - pressedAt >= client_policy::powerButtonHoldMs) powerOff();
+}
+#endif
+
+#ifdef VIBEDOCK_THEME_BUTTON
+void themeButtonPoll() {
+  static client_policy::PadDebounce button;
+  if (!button.pressed(digitalRead(VIBEDOCK_THEME_BUTTON) == LOW, millis()) || mode != Mode::Paired) return;
+  pendingGesture = "scheme-next";
+  logEvent(F("BOOT button: scheme-next"), true);
+  pullSoon();
+}
+#endif
+
+// Between two pulls on battery the e-paper display sleeps (light sleep: memory, picture and clock stay, radio and processor
+// stop). It wakes for the next pull, connects again and pulls; the rules are client_policy::sleepAllowed.
+void sleepBetweenPulls() {
+  if (mode != Mode::Paired) return;
+  uint32_t interval = pullIntervalMs(), since = millis() - lastPull;
+  if (since >= interval) return;
+  uint32_t remaining = interval - since;
+  if (!client_policy::sleepAllowed(powerSaving, powerSource.battery, sleepAnnounced, lastStatus, millis(), millis() - wokeAt, remaining, panel.pending())) return;
+  // Make the energy-saving decision observable in the normal device log. This
+  // is deliberately saved before sleeping: while asleep the board cannot send
+  // or persist anything, and a later wake-up may fail to reconnect.
+  logEvent(String(F("Light sleep for ")) + String((remaining + 500) / 1000) + F(" s"), true);
+  if (logDirty) saveLog();
+  if (configDirty) { configDirty = false; saveConfig(); }
+  WiFi.disconnect(true); WiFi.mode(WIFI_OFF);  // the radio must be off for a light sleep
+  uint32_t before = millis();
+  bool wokeByPowerKey = false;
+  do {
+    esp_sleep_enable_timer_wakeup(uint64_t(remaining) * 1000ull);
+#ifdef VIBEDOCK_POWER_BUTTON
+    pinMode(VIBEDOCK_POWER_BUTTON, INPUT_PULLUP);
+    esp_sleep_enable_ext0_wakeup(static_cast<gpio_num_t>(VIBEDOCK_POWER_BUTTON), 0);
+#endif
+    esp_light_sleep_start();
+#ifdef VIBEDOCK_POWER_BUTTON
+    wokeByPowerKey = esp_sleep_get_wakeup_cause() == ESP_SLEEP_WAKEUP_EXT0;
+#endif
+  } while (wokeByPowerKey && !powerButtonHeld());  // a tap immediately goes back to sleep
+  uint32_t advanced = millis() - before;
+  uint32_t missed = client_policy::missedSleepMs(remaining, advanced);
+  lastPull -= missed;  // millis() stood still: the pull is due now
+  wokeAt = millis();
+  WiFi.mode(WIFI_STA); WiFi.setSleep(true); WiFi.begin(ssid.c_str(), password.c_str());
+  uint32_t began = millis();
+  while (WiFi.status() != WL_CONNECTED && millis() - began < 15000) delay(50);
+  uint32_t slept = advanced + missed;
+  logEvent(String(F("Woke after ")) + String((slept + 500) / 1000) + F(" s; Wi-Fi ")
+      + (WiFi.status() == WL_CONNECTED ? F("connected") : F("not connected")), true);
+#ifdef VIBEDOCK_POWER_BUTTON
+  if (wokeByPowerKey) logEvent(F("Light sleep interrupted by PWR hold"), true);
+#endif
+  lastReconnect = millis(); lastPowerCheck = millis() - client_policy::powerCheckMs;  // the battery is read again at once
+}
+#endif
+
 void loop() {
 #if defined(VIBEDOCK_EPAPER)
   panel.service();  // sends the frame once it has been quiet
@@ -2335,6 +2450,12 @@ void loop() {
   serialPoll();
   if (audio::takeVolumeChange()) { saveLater(); powerWake(); }
   powerPoll();
+#if defined(VIBEDOCK_EPAPER) && defined(VIBEDOCK_BATTERY) && defined(VIBEDOCK_POWER_BUTTON)
+  powerButtonPoll();
+#endif
+#if defined(VIBEDOCK_EPAPER) && defined(VIBEDOCK_THEME_BUTTON)
+  themeButtonPoll();
+#endif
   volumeFeedback();
   savePending();
 #ifdef VIBEDOCK_AUDIO_ES8311
@@ -2384,5 +2505,8 @@ void loop() {
       if (WiFi.status() == WL_CONNECTED) message("Updates missing", Step::Server, true); else showWaiting();
     }
   }
+#if defined(VIBEDOCK_EPAPER) && defined(VIBEDOCK_BATTERY)
+  sleepBetweenPulls();
+#endif
   if (powerSaving) delay(dimmed ? client_policy::powerSaveDimmedIdleMs : client_policy::powerSaveIdleMs); else yield();
 }

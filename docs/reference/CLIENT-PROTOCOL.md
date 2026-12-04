@@ -1,4 +1,4 @@
-[VibeDock](../README.md) › [Server](README.md) › **Client protocol**
+[VibeDock](../../README.md) › [Server](../../vibedock-server/README.md) › **Client protocol**
 
 # VibeDock image client protocol, version 2
 
@@ -38,7 +38,7 @@ Content-Type: application/json
 - `servers` are the addresses the device may pull from, in order of preference: the **internal** address (LAN) first, then the optional **external** address (for example a public host name behind a reverse proxy). Both are set in the administration UI under *Server addresses and poll interval*; `INTERNAL_URL` and `EXTERNAL_URL` provide defaults. Without any setting the internal address is derived from the host used to open the administration UI and the public port. The UI warns when that would be `localhost`.
 - Addresses have the form `http(s)://HOST[:PORT]` without path, query or credentials.
 - **https:** the device has no certificate store. The server validates the HTTPS chain and hostname against the Java trust store and sends the root as `anchor`; a successful live inspection can also supply the leaf certificate's `pin`. The device never falls back to unchecked TLS. The server's lookup routes and root-only certificate-log fallback are described under [Server-side certificate inspection](#server-side-certificate-inspection). Every configured address is announced. If no suitable root is available (unreachable, untrusted certificate or wrong hostname), the administration warns and the device cannot use that HTTPS address. One HTTPS root per device.
-- **TLS versions:** the VibeTV M1 connects with TLS 1.3 (Mbed TLS) and falls back to TLS 1.2 only when the server refuses 1.3; the ESP32 boards use TLS 1.2 so far. Details, memory layout and diagnostics: [vibedock-client/TLS.md](../vibedock-client/TLS.md).
+- **TLS versions:** the VibeTV M1 connects with TLS 1.3 (Mbed TLS) and falls back to TLS 1.2 only when the server refuses 1.3; the ESP32 boards use TLS 1.2 so far. Details, memory layout and diagnostics: [vibedock-client/TLS.md](../../vibedock-client/TLS.md).
 - **Simple and full check:** normally the device only compares the server certificate with `pin` (no clock needed). When that fails, typically after the certificate was renewed, it does one full check against `anchor` (chain, host name, validity) and sends `X-VibeDock-Tls-Check: full`. Only on such a request the server adds `X-VibeDock-Tls-Pin` with the fingerprint of the current certificate of the external address, and the device only accepts that header over a fully verified connection. The server never makes the answer wait for its own check of that address: it sends the pin of a successful check from the last ten minutes (none after a failed refresh), refreshes it in the background, and after a failed check (address not reachable from the server) tries again only after ten minutes. A renewed leaf or intermediate certificate therefore needs no new invitation; a change of root does. On the M1 (TLS 1.3) the simple check requires exactly the pinned certificate and the server's proof of its key (CertificateVerify) and skips chain, root and validity; the ESP32 boards accept the pinned certificate without chain check (`WiFiClientSecure`, the handshake proves the key). After a full check every board takes `X-VibeDock-Tls-Pin` when it matches the certificate it has just verified, otherwise the verified one (log line *Server pin differs from the verified certificate, pinned the verified one*); without the header it pins the verified certificate. Firmware before 0.3.1 took the header as it was, which could carry the pin from before a renewal.
 - `key` is the device's secret. The server stores only its SHA-256 hash in `/data/clients.json` (permissions 0600).
 
@@ -84,7 +84,7 @@ entirely keeps the password the display has saved for that network, and is refus
 one (`ERROR no saved password for this network`). This moves a display to another server without the Wi-Fi password.
 A `password` that is there is used as it is, an empty one meaning an open network. Only a display that answered
 `ssid` to HELLO understands a request without the field, so a sender that asks for it where HELLO named no network is
-talking to firmware that would store an empty password instead. The server creates it with `POST /admin/firmware/setup` (`{"identifier","name","board"}`, CSRF-protected; `board` is what the device reported, or the board chosen on the page for firmware that reports none): it registers the device with a new key and returns `{"pairing":{…},"warnings":[…]}`; the browser adds the Wi-Fi, which never reaches the server. Addresses on the administration's own machine (localhost) are left out; with nothing else configured the setup is refused. The device appears under *Devices* as *Waiting for first pull* and reports its address with the first authenticated pull. That contact fixes its callback origin: `X-VibeDock-Device-IP` takes precedence over the socket peer so Docker/NAT does not supply the gateway address. With no valid header, the socket peer is used. IPv4 callbacks initially use that origin's `/24`, until a newer client supplies its mask once (see below); IPv6 stays at the original IP. The origin is persisted and cannot be changed by later reports; `GET /admin/firmware/setup/{identifier}` reports that. The browser sends a line in pieces of 128 bytes with 40 ms pauses, because the device keeps a 1 kB receive buffer, and repeats a line that got no answer. The commands are only reachable over the cable, which can rewrite the whole flash anyway.
+talking to firmware that would store an empty password instead. The server creates it with `POST /internal/firmware/setup` (`{"identifier","name","board"}`, CSRF-protected; `board` is what the device reported, or the board chosen on the page for firmware that reports none): it registers the device with a new key and returns `{"pairing":{…},"warnings":[…]}`; the browser adds the Wi-Fi, which never reaches the server. Addresses on the administration's own machine (localhost) are left out; with nothing else configured the setup is refused. The device appears under *Devices* as *Waiting for first pull* and reports its address with the first authenticated pull. That contact fixes its callback origin: `X-VibeDock-Device-IP` takes precedence over the socket peer so Docker/NAT does not supply the gateway address. With no valid header, the socket peer is used. IPv4 callbacks initially use that origin's `/24`, until a newer client supplies its mask once (see below); IPv6 stays at the original IP. The origin is persisted and cannot be changed by later reports; `GET /internal/firmware/setup/{identifier}` reports that. The browser sends a line in pieces of 128 bytes with 40 ms pauses, because the device keeps a 1 kB receive buffer, and repeats a line that got no answer. The commands are only reachable over the cable, which can rewrite the whole flash anyway.
 
 ### Optional sound metadata
 
@@ -300,7 +300,7 @@ The server keeps one sample per display every 5 minutes, and one at every new st
 `device-logs/<id>/metrics-YYYY-MM-DD.jsonl` (one file per day) for the retention period, 90 days by default. A kept sample carries the header as received and the lowest free heap
 of all pulls since the sample before it, so a dip between two samples is not lost. *Devices → Logs → Metrics* shows
 curves (memory, Wi-Fi signal, battery voltage) and a table; the key figures of a log also count the samples in its time;
-the support file has them as `samples` (rows with named columns). `GET /admin/metrics.csv` exports them: comma as
+the support file has them as `samples` (rows with named columns). `GET /internal/metrics.csv` exports them: comma as
 separator, dot as decimal mark, the unit in each column name, an empty cell for a value that was not measured, time in
 UTC and local; parameters `device` (default all paired displays), `from` and `to` (`yyyy-MM-dd` or an instant) and
 `raw=true` (adds the header as received).
@@ -338,6 +338,16 @@ as does `off`. A charger without data lines counts as battery operation. The sta
 On its battery such a display also sends `X-VibeDock-Power: battery` with its pulls, on the 1.54 and the C6 1.69
 with its level (`battery;level=60`, the voltage estimate in steps of 20), whether power saving is on or not; on USB it
 sends nothing.
+
+**Sleep between pulls (e-paper, `Board.sleepsBetweenPulls`).** The picture of an e-paper panel stays without power, so
+the server answers `X-VibeDock-Sleep: 1` to such a display while power saving is on and the display reports `X-VibeDock-Power:
+battery`, unless the same answer offers an update (`X-VibeDock-Update`) or asks for a log (`X-VibeDock-Send-Log`): those
+need the display awake. The answer is valid for the next wait only. The display then sleeps (light sleep: memory, picture and
+clock stay, radio and processor stop) until the announced `X-VibeDock-Next-Pull` and connects again to pull. It never sleeps
+on USB or while charging, in the first 90 s after a start, within 6 s after a wake (two power checks), after a pull that did
+not end with 200 or 304, or when the next pull is less than two minutes away. A sleeping display cannot be reached: a pull
+requested by the server (`POST /pull`), the log and a restart wait for the next wake. A display on its battery with power
+saving waits at least five minutes between pulls (`PullSchedule.BATTERY_SECONDS`), whatever its picture could change to.
 The server then draws a battery icon at the top right of the first usage band (left of a status, in the title bar of
 window themes), filled to the level, red below 20 %; without a level it shows three dots (unknown) instead of an empty battery. It keeps the report in memory until the next pull, so the
 preview on the device card shows the same. The display pulls right away when its power source changes.
@@ -598,7 +608,7 @@ remain RGB565 because a palette would cost more.
 Palette selection, pixel-change metrics and encoded bodies are reused by an in-memory fingerprint cache keyed
 by original pixels, dimensions, artwork/bar bounds and effective policy. Changed weather pixels or policy cause
 a cache miss; unchanged pulls reuse the result. The cache retains at most 64 entries and 8 MiB of image payloads.
-Eviction or restart causes a fresh calculation. The live admin comparison at `/admin/color-preview` uses the same
+Eviction or restart causes a fresh calculation. The live admin comparison at `/color-preview.html` uses the same
 renderer/encoder and exposes actual palette counts, bit widths, payload bytes and changed-pixel metrics.
 
 Protected theme colors are converted to their exact RGB565 values and reserved before allocating gradient shades.
@@ -614,4 +624,4 @@ Rendered bar regions also contribute their opaque flat paints, preserving rare y
 alongside the dominant active/track colors. These paints share the finite global budget with icons and theme paints.
 
 For calibration details, exact body-size examples, cache invalidation and implementation/extension guidance, see the
-[technical image-pipeline reference](../docs/design/image-color-pipeline.md).
+[technical image-pipeline reference](../design/image-color-pipeline.md).
