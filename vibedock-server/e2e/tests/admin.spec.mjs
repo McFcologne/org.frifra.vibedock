@@ -567,6 +567,51 @@ test('a rescan with the network list open adds new networks and keeps missed one
   await expect(form.locator('[data-net-value]')).toHaveText('Home');  // still chosen
 });
 
+test('the network saved on the display is offered, preselected and kept without its password',async ({page,app}) => {
+  await page.addInitScript(() => {
+    const port = { buffer: '', getInfo: () => ({ usbVendorId: 0x303a, usbProductId: 0x1001 }), async setSignals() {},
+      async open() {
+        const self = this;
+        this.readable = new ReadableStream({ start(controller) { self.controller = controller; } });
+        this.writable = new WritableStream({ write(chunk) {
+          self.buffer += new TextDecoder().decode(chunk);
+          for (let i; (i = self.buffer.indexOf('\n')) >= 0; self.buffer = self.buffer.slice(i + 1)) {
+            const line = self.buffer.slice(0, i), say = text => self.controller.enqueue(new TextEncoder().encode(text + '\n'));
+            // The display already runs on "Home"; the scan sees only another network.
+            if (line === 'VIBEDOCK-HELLO') say('VIBEDOCK-READY ' + JSON.stringify({ identifier: 'vibedock-e2e-moved', name: 'Kitchen', version: '0.6.4', board: 'waveshare-s3-touch-lcd-154', paired: true, ssid: 'Home' }));
+            if (line === 'VIBEDOCK-SCAN') say('VIBEDOCK-NETWORKS [{"ssid":"Garden","rssi":-60,"open":true}]');
+            if (line.startsWith('VIBEDOCK-SETUP ')) { window.sentSetup = line.slice('VIBEDOCK-SETUP '.length); say('VIBEDOCK-SETUP OK'); }
+          }
+        } });
+      },
+      async close() { try { this.controller.close(); } catch { /* closed */ } } };
+    Object.defineProperty(navigator, 'serial', { configurable: true, value: { getPorts: async () => [port], requestPort: async () => port } });
+  });
+  await page.route('**/internal/firmware/setup',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({pairing:{servers:['http://server'],key:'k'}})}));
+  await page.route('**/internal/firmware/setup/*',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({status:'Connected',name:'Kitchen',ip:'192.0.2.7'})}));
+  await page.goto(app.baseURL+'/devices.html');
+  const panel=page.locator('#invite'),form=panel.locator('[data-pair-form]');
+  await page.getByRole('button',{name:'Pair device'}).click();await panel.locator('.pair-method label',{hasText:'USB'}).click();
+  await panel.getByRole('button',{name:'Pair now'}).click();
+  await page.locator('dialog.port-dialog').getByRole('button',{name:/Kitchen/}).click();
+  await expect(form).toBeVisible();
+  // Preselected although this scan did not see it, and marked in the list.
+  await expect(form.locator('[data-net-value]')).toHaveText('Home');
+  await expect(form.locator('[data-pair-keep]')).toBeVisible();
+  await form.locator('.net-pick-button').click();
+  const list=form.locator('.net-pick-pop [role=option]');
+  await expect(list.filter({hasText:'Home'})).toContainText('saved on the display');
+  // Another network asks for its password as before.
+  await list.filter({hasText:'Garden'}).click();
+  await expect(form.locator('[data-pair-keep]')).toBeHidden();
+  await form.locator('.net-pick-button').click();await list.filter({hasText:'Home'}).click();
+  await expect(form.locator('[data-pair-keep]')).toBeVisible();
+  // No password typed: the display keeps the one it has, so only the server changes.
+  await form.getByRole('button',{name:'Send to the display'}).click();
+  await expect.poll(()=>page.evaluate(()=>window.sentSetup && JSON.parse(window.sentSetup).ssid)).toBe('Home');
+  expect(await page.evaluate(()=>Object.hasOwn(JSON.parse(window.sentSetup),'password'))).toBe(false);
+});
+
 test('leaving USB pairing frees the port and starts the form again, also with Escape',async ({page,app}) => {
   await page.addInitScript(() => {
     const port = { buffer: '', getInfo: () => ({ usbVendorId: 0x303a, usbProductId: 0x1001 }), async setSignals() {},
