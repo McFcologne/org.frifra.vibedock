@@ -4,6 +4,9 @@
 import os
 Import("env")
 
+# C++ files retain their framework-selected standard; only C files must explicitly use the C23 keywords below.
+env.Append(CFLAGS=["-std=gnu23"])
+
 lib = os.path.join(env.subst("$PROJECT_LIBDEPS_DIR"), env.subst("$PIOENV"), "QRCode", "src", "qrcode.h")
 legacy = """#ifndef __cplusplus
 typedef unsigned char bool;
