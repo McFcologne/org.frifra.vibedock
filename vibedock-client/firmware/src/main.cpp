@@ -1964,10 +1964,11 @@ void serialSetup(const String &body) {
   String newSsid = doc["ssid"] | "";
   // No password field: keep the one saved for this network, so moving a display to another server changes only the
   // server. An empty password field still means an open network, and a typed password always replaces the saved one.
+  if (newSsid.isEmpty() || newSsid.length() > 32) { reply.println(F("VIBEDOCK-SETUP ERROR invalid Wi-Fi")); return; }
   bool keepPassword = !doc["password"].is<const char *>();
-  if (keepPassword && (newSsid.isEmpty() || newSsid != ssid)) { reply.println(F("VIBEDOCK-SETUP ERROR no saved password for this network")); return; }
+  if (keepPassword && newSsid != ssid) { reply.println(F("VIBEDOCK-SETUP ERROR no saved password for this network")); return; }
   String newPassword = keepPassword ? password : String(doc["password"] | "");
-  if (newSsid.isEmpty() || newSsid.length() > 32 || newPassword.length() > 64) { reply.println(F("VIBEDOCK-SETUP ERROR invalid Wi-Fi")); return; }
+  if (newPassword.length() > 64) { reply.println(F("VIBEDOCK-SETUP ERROR invalid Wi-Fi")); return; }
   int status = applyPairing(doc);
   if (status == 400) { reply.println(F("VIBEDOCK-SETUP ERROR no usable server address or invalid key")); return; }
   ssid = newSsid; password = newPassword; networkVerified = false;
