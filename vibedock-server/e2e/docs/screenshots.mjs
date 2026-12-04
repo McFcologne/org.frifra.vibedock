@@ -155,7 +155,11 @@ try {
     // with inset:0, so it needs .appbar to stay a positioned ancestor or it blows up to the size of the whole
     // page instead of just the header strip. The footer's version is left out, so the pictures do not show one
     // release's number.
-    const go = async url => { await page.goto(B + url); await page.waitForLoadState('networkidle'); await page.evaluate(() => document.fonts.ready);
+    const go = async url => {
+      const response = await page.goto(B + url);
+      if (!response?.ok()) throw new Error(`Screenshot page ${url} returned HTTP ${response?.status() ?? 'unknown'}`);
+      await expect(page).toHaveURL(B + url); // Never photograph a login redirect as a successful administration page.
+      await page.waitForLoadState('networkidle'); await page.evaluate(() => document.fonts.ready);
       // The administration deliberately pins its gradients, dot raster and rings to the browser viewport. A manual
       // figure is a full-page image instead: pinning makes Chromium paint those motifs only for the first viewport,
       // leaving cut-off colour fields further down the image. Let the decorative layers belong to this capture's
@@ -176,7 +180,13 @@ try {
     await expect(page.getByRole('checkbox', {name: 'Stay signed in'})).toBeChecked();
     await shot('01-login');
     await page.getByLabel('Username', {exact: true}).fill('admin'); await page.getByLabel('Password', {exact: true}).fill(password);
-    await page.getByRole('button', {name: 'Sign in', exact: true}).click(); await page.waitForLoadState('networkidle');
+    // login-recovery.js submits with fetch and navigates only after that response. Network idle on the login
+    // document is not a successful sign-in: wait for the real destination before starting another navigation.
+    await Promise.all([
+      page.waitForURL(B + '/index.html'),
+      page.getByRole('button', {name: 'Sign in', exact: true}).click()
+    ]);
+    await page.waitForLoadState('networkidle');
 
     // Overview
     await go('/index.html'); await shot('02-overview', page, {fullPage: true});

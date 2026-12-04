@@ -1806,6 +1806,7 @@ DOCS_PDF=../docs/manual/vibedock-manual.pdf ./scripts/docs.sh   # screenshots an
 ```
 
 - `DOCS_VERSION` sets the version shown in the pictures and the PDF (default: the version of the checkout).
+- The screenshot run waits for the completed sign-in redirect and checks each page's HTTP status and destination before capture; a login or error page is not accepted as a manual figure.
 - `DOCS_PDF` also makes the PDF: pandoc 3 writes HTML with the template and filter of `docs/manual/style-html`,
   Playwright's Chromium prints it with the versioned MIT Paged.js browser distribution
   (`e2e/docs/manual-pdf.mjs`, `e2e/vendor/pagedjs`). It is deliberately not installed through npm, avoiding its retired
