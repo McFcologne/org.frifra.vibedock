@@ -72,6 +72,10 @@ replace the secret.
 
 A workflow that uses a new third-party action fails until that action is added to the allowed list.
 
+## Version numbering
+
+Server and Client share one version number. A release that changes the server always carries the Client version up to match, even when the Client itself has not changed. A Client-only release in between may move the Client ahead on its own (`client-vX.Y.Z` newer than the last `server-vX.Y.Z`); the next Server release then catches the Server up to the same number, bringing both back level.
+
 ## Making a release
 
 1. Merge everything into `main`. Then add a section `## Server X.Y.Z` to `CHANGELOG.md`: a short introduction (what changed,
@@ -87,7 +91,7 @@ and publishes that tag's image to the registries and leaves its release alone, f
 
 ## Client releases (firmware)
 
-The firmware has its own releases and versions, independent of the server's. A server downloads the firmware from there.
+The firmware has its own releases and tags (see *Version numbering* above for how the two numbers stay in step). A server downloads the firmware from there.
 
 1. Merge everything into `main`. Add a section `## Client X.Y.Z` to `CHANGELOG.md` (bullets of the firmware-related
    files in `changelog.d/`, as for a server release).
