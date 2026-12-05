@@ -615,6 +615,7 @@ body:has(.app-footer){display:flex;flex-direction:column}body:has(.app-footer)>m
 .samples-scroll thead th{position:sticky;top:0;background:var(--card);z-index:1}
 .metric-chart .offline{fill:var(--muted);fill-opacity:.14;stroke:none}
 .metric-chart .offline-label{fill:var(--muted);font-size:10px}
+.metric-chart .discharge-used{fill:var(--ok);fill-opacity:.12;stroke:none}
 .metrics-dialog{width:min(760px,calc(100vw - 32px))}
 .metrics-dialog .card{margin:0 0 12px;box-shadow:none}
 

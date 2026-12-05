@@ -124,11 +124,22 @@
           <label class="switch" title="On battery (no computer on USB) the display uses Wi-Fi modem sleep, runs at 80 MHz and, where there is a backlight, dims it after a minute without touch. USB power switches it back.">
             <input type="checkbox" name="enabled" value="true" th:checked="${client.powerSaving}" data-power-saving>
             <span>Battery power saving</span></label></form>
-        <form th:if="${client.board.batteryPowerSaving()}" class="power-saving" th:action="@{/internal/clients/{id}/battery-level(id=${client.identifier})}" method="post">
+        <form th:if="${client.board.batteryPowerSaving()}" class="power-saving battery-level-form" th:action="@{/internal/clients/{id}/battery-level(id=${client.identifier})}" method="post">
           <label class="switch" title="Shows a battery percentage learned from this display's own measurements: only after a discharge down to the limit range that ended in a failure or reached it. Nothing is taken from other displays.">
             <input type="checkbox" name="enabled" value="true" th:checked="${batteryOn.contains(client.identifier)}" data-battery-level>
             <span>Battery level (learned)</span></label>
-          <p class="meta" th:if="${batteryText[client.identifier] != null and !batteryText[client.identifier].isEmpty()}" th:text="${batteryText[client.identifier]}"></p></form></div>
+          <p class="meta">Voltage-based estimate · this display only. 1S Li-ion/LiPo cells only; not battery management.</p>
+          <p class="meta" th:if="${batteryText[client.identifier] != null and !batteryText[client.identifier].isEmpty()}">
+            <span class="badge" th:classappend="${batteryState[client.identifier] == 'established' ? 'ok' : ''}"
+                  th:text="${batteryState[client.identifier] == 'established' ? 'Established' : (batteryState[client.identifier] == 'learning' ? 'Learning' : (batteryState[client.identifier] == 'contact-lost' ? 'Empty' : (batteryState[client.identifier] == 'offline' ? 'Offline' : 'External power')))}"></span>
+            <span th:text="${batteryText[client.identifier]}"></span></p></form>
+        <details class="battery-calibration" th:if="${batteryState[client.identifier] == 'established' or batteryState[client.identifier] == 'offline' or batteryState[client.identifier] == 'contact-lost'}">
+          <summary>Calibration</summary>
+          <p class="meta">The voltage curve and the discharges it rests on are on this display's
+            <a th:href="@{/metrics.html(device=${client.identifier})}">metrics page</a>.</p>
+          <form th:action="@{/internal/clients/{id}/battery-level/reset(id=${client.identifier})}" method="post">
+            <button type="submit" class="link-button" data-confirm="Reset the learned level for this display? Confirmed discharges from before now will no longer count.">Reset learning</button></form>
+        </details></div>
       <p class="notice error" th:if="${failedClient == client.identifier}" th:text="${failedClientMessage}"></p>
     </div>
   </div>

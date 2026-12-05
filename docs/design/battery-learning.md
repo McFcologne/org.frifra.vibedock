@@ -2,8 +2,7 @@
 
 # Battery level learned by the server
 
-Status: implemented in server 0.6.2 (steps 1 to 4 below); taking over reference values (`seeded`) and the firmware
-point of the open list are not built yet.
+Status: implemented in server 0.6.2 (steps 1 to 4 below), extended in a later release with a weighted curve of several discharges, a confidence level, a reset and the display icon (see *Percentage in the administration* and *Values in the implementation*); taking over reference values (`seeded`) is not built yet.
 
 Goal: a battery percentage in the administration that is earned from the measurements of each display itself. The
 firmware only measures the cell voltage (`battery_mV` in the device metrics) and estimates a coarse step from a fixed
@@ -51,13 +50,27 @@ without losing data):
 
 ## Percentage in the administration
 
-- Shown only when enough is learned: at least one confirmed discharge. Until then `unknown`, even when switched on.
-- The value comes from the learned curve of this device and is marked `learned` (or `seeded`).
+- Two states while switched on: **learning** (no usable discharge yet: a confirmed discharge spanning at least 0.3 V) and
+  **established** (at least one). `unknown` is shown only while learning.
+- The curve is the weighted mean of the last four usable discharges, newest first, weighted 4, 3, 2, 1; older ones are
+  ignored. One curve per discharge first (100 % at its start, 0 % at a failure, 10 % at the end of one that only reached
+  the limit range, made monotone), interpolated onto a common 10 mV grid; at each grid voltage the weighted mean over the
+  curves that cover it (weights renormalised; no extrapolation per curve; a voltage no curve covers takes the mean of its
+  covered neighbours). Above the highest voltage any used discharge covers the percentage is 100 %; below the lowest it
+  is 0 % if a used discharge ended in a failure, else the lowest merged value. Monotone once more.
+- **Confidence:** low with only limit-range discharges among those used, medium with one that ended in a failure, high
+  with two or more. Shown next to the percentage, with how many confirmed discharges the curve rests on.
+- The value is marked `learned` (or `seeded`).
+- **Reset:** an administrator can start a device's learning over; a cut-off time is kept per device (`battery-level.json`)
+  and discharges that ended before it no longer count, applied before the last four are chosen. Nothing measured is
+  deleted; the switch itself is unaffected by a reset.
 - **Contact lost at a low level:** a device that stops contacting the server while its last value lies in the limit range
   shows 0 % once the loss is confirmed (no pull for about three expected intervals). If it comes back with a clearly
   higher voltage, the 0 % was an empty cell that was charged; the value follows the new voltage on its own.
 - Contact lost at a higher level is shown as offline with the last value and its age, never as 0 %.
-- Later: the server draws the battery icon of the display; it can use this level instead of the firmware's step of 20 %.
+- **Display icon:** once established and current (not offline), the display's own image uses this percentage instead of
+  the firmware's step of 20 %; a stale (offline) or not yet established value leaves the firmware's own report.
+- The administration's metrics page shades the discharges a device's current curve rests on over the voltage chart.
 
 ## Reference data
 
@@ -83,14 +96,17 @@ charged. That decline is confirmed, the rise after it is not classified.
   counts. Failure: the last smoothed value of the run is in the limit range and the next sample belongs to a start of
   kind `power-on` or `brownout`.
 - Percentage: the time since the start of the decline stands for the charge used (steady load): 100 % at the start, 0 %
-  at a failure, 10 % at the end of a discharge that only reached the limit range. The most recent discharge with a
-  failure is used, else the most recent one. The value comes from the latest smoothed voltage.
+  at a failure, 10 % at the end of a discharge that only reached the limit range, per discharge. Usable: spans at least
+  0.3 V (narrower ones are skipped, not counted). The curve is the weighted mean of the last four usable discharges
+  (newest first, weighted 4, 3, 2, 1) on a common 10 mV grid (`BatteryCurve`); the value comes from the latest smoothed
+  voltage on that curve.
+- Confidence: low (only limit-range discharges used), medium (one failure among those used), high (two or more).
 - Contact lost: no sample for 15 minutes (three intervals). The learned discharges are kept for five minutes.
-- Switch per device: `battery-level.json` in the data directory; nothing else is stored.
+- Switch and reset cut-off per device: `battery-level.json` in the data directory; nothing else is stored.
 
 ## Open points
 
-- How the upper anchor is refined when several confirmed discharges exist; whether a load that changes (a display with a
-  backlight) needs more than the time axis.
+- Whether a load that changes (a display with a backlight) needs more than the time axis per discharge.
 - Whether the firmware should report the last voltage in its next start line (`previousMillivolts`), which would confirm a
   failure without an own reading shortly before it.
+- Taking over reference values (`seeded`) is not built yet.

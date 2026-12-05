@@ -17,6 +17,7 @@ class DeviceMetricsController {
     /** Periods the page offers, in hours. */
     static final List<Integer> PERIODS=List.of(6,24,72,168,720);
     private final ClientRegistry registry;private final DeviceMetrics metrics;private final DeviceDiagnostics diagnostics;private final Clock clock;
+    @org.springframework.beans.factory.annotation.Autowired(required=false) private BatteryLevels batteryLevels;
     DeviceMetricsController(ClientRegistry registry,DeviceMetrics metrics,DeviceDiagnostics diagnostics,Clock clock){
         this.registry=registry;this.metrics=metrics;this.diagnostics=diagnostics;this.clock=clock;
     }
@@ -52,8 +53,10 @@ class DeviceMetricsController {
         model.addAttribute("wifi",MetricsChart.svg(samples,from,to,List.of(new MetricsChart.Series("Signal",DeviceMetrics.Sample::rssi)),1,false,"dBm",zone));
         var smoothed=new HashMap<Long,Double>();
         for(var p:BatterySeries.of(samples))if(p.smoothed()!=null)smoothed.put(p.at(),p.smoothed());
+        var markedDischarges=batteryLevels!=null&&batteryLevels.enabled(identifier)?batteryLevels.markedDischarges(identifier):List.<long[]>of();
         model.addAttribute("battery",MetricsChart.svg(samples,from,to,List.of(new MetricsChart.Series("Voltage",DeviceMetrics.Sample::millivolts),
-                new MetricsChart.Series("Smoothed",sample->smoothed.get(sample.at()))),1,false,"mV",zone));
+                new MetricsChart.Series("Smoothed",sample->smoothed.get(sample.at()))),1,false,"mV",zone,markedDischarges));
+        model.addAttribute("batteryLearning",!markedDischarges.isEmpty());
         var newest=new ArrayList<>(samples);Collections.reverse(newest);
         var rows=new ArrayList<List<String>>();
         for(var s:newest.subList(0,Math.min(TABLE_ROWS,newest.size()))){

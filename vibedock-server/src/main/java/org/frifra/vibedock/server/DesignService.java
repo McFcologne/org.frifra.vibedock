@@ -15,6 +15,7 @@ class DesignService {
     }
     private final UsageService usage;private final StatusImage renderer;private final Twemoji twemoji;private final WeatherService weather;
     private final PhotoLibrary photos;private final java.time.Clock clock;private final ThemeSettings themes;private final DevicePower power;
+    private final BatteryLevels levels;
     /** Swipes in a slideshow: photos skipped per display, in memory only. */
     private final java.util.Map<String,Integer> skipped=new java.util.concurrent.ConcurrentHashMap<>();
     /**
@@ -23,8 +24,12 @@ class DesignService {
      */
     private final java.util.Map<String,Boolean> forced=new java.util.concurrent.ConcurrentHashMap<>();
     @org.springframework.beans.factory.annotation.Autowired
+    DesignService(UsageService usage,StatusImage renderer,Twemoji twemoji,WeatherService weather,PhotoLibrary photos,java.time.Clock clock,ThemeSettings themes,DevicePower power,
+            @org.springframework.beans.factory.annotation.Autowired(required=false) BatteryLevels levels){
+        this.usage=usage;this.renderer=renderer;this.twemoji=twemoji;this.weather=weather;this.photos=photos;this.clock=clock;this.themes=themes;this.power=power;this.levels=levels;
+    }
     DesignService(UsageService usage,StatusImage renderer,Twemoji twemoji,WeatherService weather,PhotoLibrary photos,java.time.Clock clock,ThemeSettings themes,DevicePower power){
-        this.usage=usage;this.renderer=renderer;this.twemoji=twemoji;this.weather=weather;this.photos=photos;this.clock=clock;this.themes=themes;this.power=power;
+        this(usage,renderer,twemoji,weather,photos,clock,themes,power,null);
     }
     DesignService(UsageService usage,StatusImage renderer,Twemoji twemoji,WeatherService weather,PhotoLibrary photos,java.time.Clock clock,ThemeSettings themes){
         this(usage,renderer,twemoji,weather,photos,clock,themes,new DevicePower());
@@ -71,7 +76,18 @@ class DesignService {
     StatusImage.Image render(Design design,String ip,DisplayType type,String display,double scale,StatusImage.Battery simulated) throws IOException {
         var photo=currentPhoto(design,display);
         if(photo.isPresent()){var image=photos.render(photo.get(),type,scale);if(image.isPresent())return image.get();}
-        return render(design,ip,type,scale,simulated!=null?simulated:power.battery(display));
+        return render(design,ip,type,scale,simulated!=null?simulated:battery(display));
+    }
+    /**
+     * The display's battery icon: its own learned percentage once the estimate is established and current (not offline),
+     * else what it reported itself (in the firmware's steps of 20 %, or none).
+     */
+    private StatusImage.Battery battery(String display){
+        if(levels!=null&&display!=null){
+            var learned=levels.currentPercent(display);
+            if(learned.isPresent())return new StatusImage.Battery(learned.get());
+        }
+        return power.battery(display);
     }
     /** The photos of the design's slideshow that still exist, if it is active now. */
     java.util.List<String> activePhotos(Design design){return activePhotos(design,null);}
