@@ -143,9 +143,10 @@ public class UsageMonitor {
     static String line(SettingsStore.Account account,UsageService.Provider p){
         StringBuilder out=new StringBuilder(MEASUREMENT)
                 .append(",source=").append(tag(account.id()));
-        if(p.fiveHour()!=null)out.append(",five_hour_percent=").append(p.fiveHour().usedPercent());
-        if(p.week()!=null)out.append(",week_percent=").append(p.week().usedPercent());
-        if(p.period()!=null&&!p.period().isBlank())out.append(",period=\"").append(text(p.period())).append('"');
+        char sep=' ';
+        if(p.fiveHour()!=null){out.append(sep).append("five_hour_percent=").append(p.fiveHour().usedPercent());sep=',';}
+        if(p.week()!=null){out.append(sep).append("week_percent=").append(p.week().usedPercent());sep=',';}
+        if(p.period()!=null&&!p.period().isBlank()){out.append(sep).append("period=\"").append(text(p.period())).append('"');sep=',';}
         long time=p.observedAt()==null?Instant.now().getEpochSecond():p.observedAt();
         return out.append(' ').append(time*1_000_000_000L).toString();
     }
