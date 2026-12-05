@@ -60,4 +60,13 @@ final class IpNetworks {
     static boolean allows(List<String> ranges,String peer) {
         return ranges.stream().map(IpNetworks::parse).anyMatch(n -> n.matches(peer));
     }
+    /** Ranges a pairing target may legitimately sit in: this host and the private LAN, never the IPv4 link-local/metadata range (169.254.0.0/16, used by cloud metadata services) or a public address. */
+    private static final List<String> PAIRABLE=List.of(
+            "127.0.0.0/8","::1/128",
+            "10.0.0.0/8","172.16.0.0/12","192.168.0.0/16",
+            "fc00::/7","fe80::/10");
+    /** Whether an administrator-entered pairing target is this host or a private network address, never a public one. */
+    static boolean pairable(String ip) {
+        return allows(PAIRABLE,ip);
+    }
 }
