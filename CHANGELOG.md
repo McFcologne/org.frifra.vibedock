@@ -12,6 +12,7 @@ Security hardening, no behavior change for existing setups.
   it now also rejects public addresses (and the IPv4 link-local/metadata range), closing a path where a pairing
   request could be aimed outside the local network.
 - **The support-file redactor's e-mail and hostname patterns no longer risk pathological run time** on crafted input.
+- **The SVG theme-icon `transform` attribute validator no longer risks pathological run time** on crafted input.
 
 ## Server 0.8.1
 
