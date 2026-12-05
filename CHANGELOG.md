@@ -2,6 +2,20 @@
 
 The release workflows publish the section of the tagged version above the list of commits that GitHub generates: `## Server 0.6.1` for the tag `server-v0.6.1`, `## Client 0.6.2` for `client-v0.6.2` (up to 0.5.1, one section `## 0.5.1` for the common tag `v0.5.1` or `0.5.1`).
 
+## Server 0.8.1
+
+Influx quota series now contain real quota observations only. Update the server image; the existing Influx target and
+credentials stay unchanged. Replace any earlier Grafana query with the generated query in *Settings → Monitoring*.
+
+### Monitoring
+
+- **Quota events and sign-in heartbeats are separate.** `vibedock_usage` writes a quota point only when a quota changes;
+  the new `vibedock_source_heartbeat` writes only the sign-in state on the configured heartbeat. Charts no longer get
+  periodic duplicate quota values.
+- **The source id is the only series identity.** `source` remains the sole tag of quota points. Type and display name
+  are fields on the heartbeat, so renaming a source cannot start another quota curve. The Monitoring tab supplies a
+  ready-to-paste Flux query that groups by id and uses the current name only for the legend.
+
 ## Server 0.6.0
 
 The server no longer ships the display firmware: it downloads it from the client releases (tag `client-vX.Y.Z`, see

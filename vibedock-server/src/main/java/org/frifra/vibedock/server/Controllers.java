@@ -270,6 +270,7 @@ class Controllers {
         model.addAttribute("adminUser",admin.name());model.addAttribute("ownPassword",admin.overridden());
         model.addAttribute("retention",store.retention());model.addAttribute("retentionMin",SettingsStore.Retention.MIN_DAYS);model.addAttribute("retentionMax",SettingsStore.Retention.MAX_DAYS);
         model.addAttribute("influx",monitor.config());model.addAttribute("influxDelivery",monitor.delivery());
+        model.addAttribute("influxFlux",UsageMonitor.fluxScript(monitor.config().bucket().isBlank()?"vibedock":monitor.config().bucket()));
         return "server";
     }
     /** The usage report to InfluxDB; an empty token keeps the stored one. */
@@ -278,7 +279,7 @@ class Controllers {
             @RequestParam int heartbeatMinutes,RedirectAttributes flash) throws Exception {
         try{
             monitor.save(new UsageMonitor.Config(enabled,url,org,bucket,token,heartbeatMinutes));
-            flash.addFlashAttribute("influxMessage",enabled?"Saved. Every source is reported on a change and after the heartbeat.":"Saved. The report is off.");
+            flash.addFlashAttribute("influxMessage",enabled?"Saved. Quota points are written on a change; the heartbeat reports sign-in state.":"Saved. The report is off.");
         }catch(IllegalArgumentException e){flash.addFlashAttribute("influxError",e.getMessage());}
         return "redirect:/settings.html#influx";
     }

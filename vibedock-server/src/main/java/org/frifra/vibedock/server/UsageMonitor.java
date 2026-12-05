@@ -21,17 +21,20 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Reports the usage of every connected source to InfluxDB v2, the same way PlcDock reports its PLCs (see
- * {@code HealthMonitor} there): a point whenever a reading changes, and a heartbeat for an unchanged one, so Influx
- * draws clean curves without counting anything here. A source keeps its id as the tag, so a rename does not start a
- * new series. Settings in {@code influx.json} of the data directory; suspended sources are left out.
- * <p>Measurement {@code vibedock_usage}, tags {@code source} (the id), {@code type} and {@code name}, fields
- * {@code five_hour_percent}, {@code week_percent}, {@code status}, {@code period} and {@code changed}.
+ * Reports the usage of every connected source to InfluxDB v2. Quota points are written only when a quota really
+ * changes; the separate heartbeat contains only whether the source is signed in. This leaves the quota series as
+ * genuine observations, without periodic duplicate values. The source id is the sole Influx tag and therefore the
+ * sole series identity; type and display name are fields and may change without splitting a series. Settings in
+ * {@code influx.json} of the data directory; suspended sources are left out.
+ * <p>Measurement {@code vibedock_usage}: tag {@code source}, fields {@code five_hour_percent},
+ * {@code week_percent} and {@code period}. Measurement {@code vibedock_source_heartbeat}: tag {@code source},
+ * fields {@code signed_in}, {@code type} and {@code name}.
  */
 @Service
 public class UsageMonitor {
     private static final Logger LOG=LoggerFactory.getLogger(UsageMonitor.class);
     static final String MEASUREMENT="vibedock_usage";
+    static final String HEARTBEAT_MEASUREMENT="vibedock_source_heartbeat";
     private static final int MAX_PENDING_POINTS=5000;
 
     /** The Influx target and how often an unchanged source is reported again. An empty token keeps the stored one. */
@@ -47,8 +50,8 @@ public class UsageMonitor {
         public static final Config DISABLED=new Config(false,"","","","",5);
     }
 
-    /** The last reported reading of a source and when it was reported, to report changes and heartbeats only. */
-    private record Seen(String reading,long reportedAt) {}
+    /** Last quota observation plus the small, independent sign-in heartbeat of a source. */
+    private record Seen(String reading,boolean signedIn,long heartbeatAt) {}
 
     /** The result of the last write, for the settings page. */
     public record Delivery(boolean ok,String time,String error,int points,int status) {}
@@ -85,14 +88,14 @@ public class UsageMonitor {
         LOG.info("Influx reporting {} (heartbeat every {} min)",next.enabled()?"on":"off",next.heartbeatMinutes());
     }
 
-    /** Looks at every source once a minute: a changed reading becomes a point, an unchanged one after the heartbeat. */
+    /** Looks at every source once a minute: quota changes become points, sign-in state gets its own heartbeat. */
     @Scheduled(fixedDelay=60_000,initialDelay=20_000)
     public void sample(){
         if(!settings.influx().enabled())return;
         collect(false);
     }
 
-    /** Writes every source now, whether it changed or not (the Check now button). */
+    /** Writes one current quota observation and sign-in heartbeat per source (the Check now button). */
     public void runNow(){
         collect(true);
         flushPoints();
@@ -108,37 +111,76 @@ public class UsageMonitor {
             var provider=snapshot.providers().get(account.id());
             if(provider==null)continue;
             String reading=fingerprint(provider);
-            boolean changed;
+            boolean signedIn=signedIn(provider);
+            boolean writeUsage,writeHeartbeat;
             synchronized(seen){
                 Seen last=seen.get(account.id());
-                changed=last==null||!last.reading().equals(reading);
-                if(!all&&!changed&&last!=null&&now-last.reportedAt()<heartbeat)continue;
-                seen.put(account.id(),new Seen(reading,now));
+                writeUsage=hasQuota(provider)&&(all||last==null||!last.reading().equals(reading));
+                writeHeartbeat=all||last==null||last.signedIn()!=signedIn||now-last.heartbeatAt()>=heartbeat;
+                seen.put(account.id(),new Seen(reading,signedIn,writeHeartbeat?now:last.heartbeatAt()));
             }
-            queue(line(account,provider,changed));
+            if(writeUsage)queue(line(account,provider));
+            if(writeHeartbeat)queue(heartbeatLine(account,signedIn));
         }
     }
 
     private static String fingerprint(UsageService.Provider p){
-        return p.status()+"|"+percent(p.fiveHour())+"|"+percent(p.week())+"|"+(p.observedAt()==null?"":p.observedAt());
+        return percent(p.fiveHour())+"|"+percent(p.week())+"|"+(p.period()==null?"":p.period());
+    }
+
+    private static boolean signedIn(UsageService.Provider provider){
+        return !switch(provider.status()){case "authentication_required","unconfigured","suspended"->true;default->false;};
     }
 
     private static double percent(ProviderClient.Window window){
         return window==null?-1:window.usedPercent();
     }
 
-    static String line(SettingsStore.Account account,UsageService.Provider p,boolean changed){
+    static boolean hasQuota(UsageService.Provider provider){
+        return provider.fiveHour()!=null||provider.week()!=null;
+    }
+
+    static String line(SettingsStore.Account account,UsageService.Provider p){
         StringBuilder out=new StringBuilder(MEASUREMENT)
-                .append(",source=").append(tag(account.id()))
-                .append(",type=").append(tag(account.type()))
-                .append(",name=").append(tag(account.label()))
-                .append(" status=\"").append(text(account.suspended()?"suspended":p.status())).append('"');
+                .append(",source=").append(tag(account.id()));
         if(p.fiveHour()!=null)out.append(",five_hour_percent=").append(p.fiveHour().usedPercent());
         if(p.week()!=null)out.append(",week_percent=").append(p.week().usedPercent());
         if(p.period()!=null&&!p.period().isBlank())out.append(",period=\"").append(text(p.period())).append('"');
-        out.append(",changed=").append(changed);
         long time=p.observedAt()==null?Instant.now().getEpochSecond():p.observedAt();
         return out.append(' ').append(time*1_000_000_000L).toString();
+    }
+
+    static String heartbeatLine(SettingsStore.Account account,boolean signedIn){
+        return HEARTBEAT_MEASUREMENT+",source="+tag(account.id())+" signed_in="+signedIn
+                +",type=\""+text(account.type())+"\",name=\""+text(account.label())+'"'
+                +" "+Instant.now().getEpochSecond()*1_000_000_000L;
+    }
+
+    /** A ready-to-paste Flux query: ids group the data, the latest heartbeat supplies display names only. */
+    static String fluxScript(String bucket){
+        String quoted=bucket.replace("\\","\\\\").replace("\"","\\\"");
+        return """
+                names = from(bucket: "%s")
+                  |> range(start: 0, stop: v.timeRangeStop)
+                  |> filter(fn: (r) => r._measurement == "vibedock_source_heartbeat" and r._field == "name")
+                  |> group(columns: ["source"])
+                  |> last()
+                  |> keep(columns: ["source", "_value"])
+                  |> rename(columns: {_value: "name"})
+
+                usage = from(bucket: "%s")
+                  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)
+                  |> filter(fn: (r) => r._measurement == "vibedock_usage")
+                  |> filter(fn: (r) => r._field == "five_hour_percent" or r._field == "week_percent")
+                  |> group(columns: ["source", "_field"])
+
+                join(tables: {usage: usage, names: names}, on: ["source"])
+                  |> map(fn: (r) => ({r with _value: 100.0 - r._value,
+                    _field: r.name + " · " + (if r._field == "five_hour_percent" then "5 h free" else "Week free")}))
+                  |> keep(columns: ["_time", "_value", "_field"])
+                  |> group(columns: ["_field"])
+                  |> yield(name: "remaining")
+                """.formatted(quoted,quoted);
     }
 
     private void queue(String line){
