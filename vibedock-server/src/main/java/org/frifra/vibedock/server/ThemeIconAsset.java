@@ -206,7 +206,7 @@ final class ThemeIconAsset {
                 numbers(value.replaceAll("[MmLlHhVvCcSsQqTtAaZz]"," "));
             }
             case "transform" -> {
-                if(!value.matches("(?:\\s*(?:matrix|translate|scale|rotate|skewX|skewY)\\s*\\([-+0-9eE.,\\s]+\\)\\s*)+"))throw invalid();
+                if(!value.matches("(?:\\s*+(?:matrix|translate|scale|rotate|skewX|skewY)\\s*+\\([-+0-9eE.,\\s]++\\)\\s*+){1,20}+"))throw invalid();
                 numbers(value.replaceAll("[A-Za-z]+\\("," ").replace(')',' '));
             }
             default -> numbers(value);
