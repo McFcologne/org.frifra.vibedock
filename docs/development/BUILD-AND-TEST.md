@@ -4,20 +4,20 @@ The commands run in the folder `vibedock-server/`.
 
 ## Build locally
 
-Use Java 21 or newer and Maven 3.6.3 or newer:
+Use Java 27 or newer and Maven 3.6.3 or newer:
 
 ```sh
 mvn verify
 ADMIN_PASSWORD='YOUR-OWN-PASSWORD' java -jar target/vibedock-server.jar
 ```
 
-Direct Java execution binds administration to `127.0.0.1` by default and the public port to all interfaces. Settings are stored under `./data`. Docker also uses Java 21. Spring Boot 4.1.2 is pinned (Jackson 3.1.4); the JSON compatibility settings retain omitted primitive defaults in older settings and device requests. See [dependency upgrades](../../vibedock-server/DEPENDENCIES.md).
+Direct Java execution binds administration to `127.0.0.1` by default and the public port to all interfaces. Settings are stored under `./data`. Docker also uses Java 27. Spring Boot 4.1.2 is pinned (Jackson 3.1.4); the JSON compatibility settings retain omitted primitive defaults in older settings and device requests. See [dependency upgrades](../../vibedock-server/DEPENDENCIES.md).
 
 **Emoji graphics.** The JAR does not contain the Twemoji graphics. Started from the repository (its root or `vibedock-server`), the server finds `third-party/twemoji/svg` by itself. To run the JAR elsewhere, copy the folder `third-party/twemoji` next to it as `twemoji` (the server looks for `twemoji/svg` in its working directory), or set `EMOJI_DIR` to the `svg` folder; an explicitly set `EMOJI_DIR` always wins. The start log names the folder in use (`emoji set …`), or says that it is missing. Keep `LICENSE-GRAPHICS` and `README.md` with the graphics.
 
 ## Automated regression checks
 
-Run `./scripts/verify.sh` from the server folder to run Maven verification, the license-inventory test, and the Chromium browser suite. Java 21+, Maven, Node.js 22+ and npm are required. Set `MVN_BIN` to an absolute Maven executable if it is not on the path. The first run installs the pinned browser-test dependencies and Chromium. On Linux, `./scripts/verify.sh --with-deps` also installs the browser's system libraries.
+Run `./scripts/verify.sh` from the server folder to run Maven verification, the license-inventory test, and the Chromium browser suite. Java 27+, Maven, Node.js 22+ and npm are required. Set `MVN_BIN` to an absolute Maven executable if it is not on the path. The first run installs the pinned browser-test dependencies and Chromium. On Linux, `./scripts/verify.sh --with-deps` also installs the browser's system libraries.
 
 Browser tests start a fresh, loopback-only server for every test with temporary settings, a synthetic device, dummy authentication and polling disabled. They never reuse the review or production server, never sign into a provider and never pair or flash physical hardware. Temporary state and server processes are removed afterwards. Build `target/vibedock-server.jar` first if running `npm --prefix e2e test` alone.
 
