@@ -90,6 +90,20 @@ The administration has a redesigned portal shared with PlcDock, speaks German an
 - **Can it play Doom?** The device card of the Raspberry Pi Pico 2 W with the Pico-LCD-1.3 has a small "can it play doom?" link. Its dialog says where the game data comes from and what is packed. On download the server fetches the shareware `DOOM1.WAD` itself (SHA-1 checked), converts it and appends it to the Doom program, so no game data is part of the repository, the image or a release.
 - **Device card and design preview match the Pico-LCD-1.3 board.** The Raspberry Pi Pico 2 W with Waveshare Pico-LCD-1.3 is drawn in a case like the real board: blue PCB, joystick above the screen, the four keys below (measured on a photo of the board). The case turns with the board and follows the turn animation; no behaviour change, only the preview.
 
+## Server 0.8.0
+
+The learned battery level gets a weighted curve, a confidence and a reset.
+
+### Battery
+
+- **Learned battery level: weighted curve, confidence and a reset.** The learned percentage now comes from the
+  weighted mean of a display's last four confirmed discharges (newest counts most), not only its latest one. A
+  confidence (low, medium, high) is shown next to the percentage with how many discharges it rests on; "learning"
+  and "established" replace the earlier always-on single curve. An administrator can reset a display's learning
+  (a cut-off time, nothing measured is deleted), and the device's metrics page shades the discharges the current
+  curve rests on over its voltage chart. Once established and current, the display's own image uses this
+  percentage instead of the firmware's step of 20 %.
+
 ## Client 0.7.0
 
 The Waveshare ESP32-S3-ePaper-1.54 now sleeps between pulls on its battery, which takes it to about 24 hours on one charge (measured on the real board with a pull every five minutes, starting from a cell that was not quite full; see docs/design/epaper-battery-measurements.md), and gets a PWR hold gesture and a theme key. Pairing over USB also keeps a display's saved Wi-Fi network. Updating is recommended for e-paper displays on a battery and for re-pairing a display; the others can stay on 0.6.3.
