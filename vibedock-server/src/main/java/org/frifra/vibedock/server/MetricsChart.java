@@ -22,6 +22,10 @@ final class MetricsChart {
      * (1000 for bytes shown as kB), zeroBased starts the axis at 0. Empty when no sample has a value.
      */
     static String svg(List<DeviceMetrics.Sample> samples,long from,long to,List<Series> series,double scale,boolean zeroBased,String unit,ZoneId zone){
+        return svg(samples,from,to,series,scale,zeroBased,unit,zone,List.of());
+    }
+    /** The same, with the discharges the battery curve rests on shaded (start, end epoch milliseconds), marked "Learned from". */
+    static String svg(List<DeviceMetrics.Sample> samples,long from,long to,List<Series> series,double scale,boolean zeroBased,String unit,ZoneId zone,List<long[]> markedDischarges){
         double min=Double.MAX_VALUE,max=-Double.MAX_VALUE;boolean any=false;
         for(var s:samples)for(var curve:series){
             Number n=curve.value().apply(s);if(n==null)continue;
@@ -51,6 +55,7 @@ final class MetricsChart {
             last=s;
         }
         if(last!=null&&to-last.at()>gap)offline(out,last.at(),to,from,span,plotW,plotH);
+        for(var range:markedDischarges)discharge(out,range[0],range[1],from,span,plotW,plotH);
         String boot=null;
         for(var s:samples){
             if(s.boot()!=null&&boot!=null&&!s.boot().equals(boot)){
@@ -79,6 +84,11 @@ final class MetricsChart {
         if(x2-x1<1)return;
         out.append("<rect class=\"offline\" x=\"").append(f(x1)).append("\" y=\"").append(TOP).append("\" width=\"").append(f(x2-x1)).append("\" height=\"").append(f(plotH)).append("\"><title>Offline</title></rect>");
         if(x2-x1>=44)out.append("<text class=\"offline-label\" x=\"").append(f((x1+x2)/2)).append("\" y=\"").append(f(TOP+plotH/2+4)).append("\" text-anchor=\"middle\">Offline</text>");
+    }
+    private static void discharge(StringBuilder out,long start,long end,long from,long span,double plotW,double plotH){
+        double x1=LEFT+plotW*Math.max(0,start-from)/span,x2=LEFT+plotW*Math.min(span,end-from)/span;
+        if(x2-x1<1)return;
+        out.append("<rect class=\"discharge-used\" x=\"").append(f(x1)).append("\" y=\"").append(TOP).append("\" width=\"").append(f(x2-x1)).append("\" height=\"").append(f(plotH)).append("\"><title>Learned from this discharge</title></rect>");
     }
     private static String f(double v){return String.format(Locale.ROOT,"%.1f",v);}
     private static String label(double v,double span){return span>=20?String.format(Locale.ROOT,"%.0f",v):String.format(Locale.ROOT,"%.1f",v);}

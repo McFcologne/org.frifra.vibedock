@@ -157,13 +157,14 @@ class Controllers {
     }
     @GetMapping("/devices.html") String devices(Model model,HttpServletRequest request) {
         model.addAttribute("clients",clients.views());
-        var batteryOn=new HashSet<String>();var batteryText=new HashMap<String,String>();
+        var batteryOn=new HashSet<String>();var batteryText=new HashMap<String,String>();var batteryState=new HashMap<String,String>();
         if(batteryLevels!=null)for(var view:clients.views())if(view.web()==null&&view.board().batteryPowerSaving()){
             var level=batteryLevels.level(view.identifier());
             if(batteryLevels.enabled(view.identifier()))batteryOn.add(view.identifier());
             batteryText.put(view.identifier(),BatteryLevels.describe(level));
+            batteryState.put(view.identifier(),level.state());
         }
-        model.addAttribute("batteryOn",batteryOn);model.addAttribute("batteryText",batteryText);
+        model.addAttribute("batteryOn",batteryOn);model.addAttribute("batteryText",batteryText);model.addAttribute("batteryState",batteryState);
         model.addAttribute("networks",networks());
         // The preview's link changes with the design and with the photo a slideshow shows now, so the card follows it.
         var previews=new java.util.HashMap<String,String>();

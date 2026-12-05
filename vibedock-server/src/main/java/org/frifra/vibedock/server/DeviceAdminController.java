@@ -333,6 +333,15 @@ class DeviceAdminController {
             return org.springframework.http.ResponseEntity.ok(java.util.Map.of("enabled",batteryLevels.enabled(identifier)));}
         catch(IllegalArgumentException e){return org.springframework.http.ResponseEntity.badRequest().body(java.util.Map.of("error",e.getMessage()));}
     }
+    /** Starts the learned battery level over: discharges from before now no longer count (nothing measured is deleted). */
+    @PostMapping("/internal/clients/{identifier}/battery-level/reset") String batteryLevelReset(@PathVariable String identifier,RedirectAttributes flash) throws IOException {
+        try{
+            var device=registry.get(identifier);
+            if(batteryLevels==null||device.web()!=null||!device.board().batteryPowerSaving())throw new IllegalArgumentException("This display does not measure its battery");
+            batteryLevels.reset(identifier);
+        }catch(IllegalArgumentException e){flash.addFlashAttribute("failedClient",identifier);flash.addFlashAttribute("failedClientMessage",e.getMessage());}
+        return "redirect:/devices.html#device-"+identifier;
+    }
     record Order(List<String> ids) {}
     /** Order of the device cards after dragging one by its grip. */
     @PostMapping(value="/internal/clients/order",produces="application/json") @ResponseBody java.util.Map<String,Object> order(@RequestBody Order order) throws IOException {
