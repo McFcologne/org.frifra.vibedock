@@ -1042,9 +1042,10 @@ For formulas, protocol details, cache invalidation and future changes, see the
 ## Monitoring
 
 *Settings → Monitoring* reports the usage of every connected source to **InfluxDB v2**, in the same way PlcDock
-reports its PLCs. A point is written whenever a source's reading changes, and once per **heartbeat** (five minutes by
-default) when it does not: Influx then draws clean curves and counts nothing in VibeDock. Suspended sources are left
-out, and a source is tagged with its id, so a rename keeps its series.
+reports its PLCs. A quota point is written only when a quota reading changes. A separate **heartbeat** (five minutes
+by default) reports only whether the source is signed in; it never repeats the quota values. This leaves the quota
+series as real observations, so Influx or Grafana can draw their own visual curve without artificial plateaus.
+Suspended sources are left out. The stable source id is the only series tag, so a rename cannot split a quota series.
 
 Fill in the **InfluxDB URL**, the **organization**, the **bucket** and an **API token** with write permission for
 that bucket, tick *Report to InfluxDB* and save. The token is kept in `influx.json` of the data directory, readable
@@ -1052,11 +1053,15 @@ by the server alone; leaving the field empty keeps the stored one. **Write now**
 settings can be tried out without waiting for the next change. Below the button stands the result of the last write
 with the number of points.
 
-What is written: measurement `vibedock_usage`, tags `source` (the id), `type` (e.g. `claude`) and `name`, fields
-`five_hour_percent`, `week_percent`, `status`, `period` (a source with a single window, e.g. `Month`) and `changed`
-(true for a new reading, false for a heartbeat). The time of a point is the time the reading was observed, not the
-time it was written, so repeated writes do not move a value. A failed write keeps its points and the next run sends
-them again.
+What is written: `vibedock_usage` has only the `source` id as a tag and the fields `five_hour_percent`,
+`week_percent` and `period` (a source with a single window, e.g. `Month`). `vibedock_source_heartbeat` has the same
+`source` tag and the fields `signed_in`, `type` and `name`. Type and name are fields, not tags: they are display
+information and cannot create another quota series. The time of a quota point is the time the reading was observed;
+a heartbeat uses its write time. A failed write keeps its points and the next run sends them again.
+
+The Monitoring tab also generates a ready-to-paste **Flux** query for Grafana. It automatically includes all sources,
+groups by `source` and takes the newest heartbeat name only for the legend. It deliberately performs no value
+interpolation.
 
 ## Storage
 

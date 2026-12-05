@@ -73,8 +73,8 @@
 <div class="settings-panel" id="tab-monitoring" data-panel="monitoring" role="tabpanel" hidden>
 <section class="card" id="influx">
   <div class="card-head"><span class="icon"><svg th:replace="~{fragments :: icon('activity')}"></svg></span><h2 class="grow">Usage report to InfluxDB v2</h2></div>
-  <p class="meta">Every connected source is written to InfluxDB whenever its reading changes, and once per heartbeat when it does not.
-    Nothing is counted here; the curves are made in Influx. Suspended sources are left out.</p>
+  <p class="meta">Quota values are written only when they change. A separate heartbeat reports whether a source is signed in;
+    it never repeats a quota value. Nothing is counted here; the curves are made in Influx. Suspended sources are left out.</p>
   <form th:action="@{/internal/server/influx}" method="post" autocomplete="off" id="influx-form">
     <label class="check"><input type="checkbox" name="enabled" value="true" th:checked="${influx.enabled()}"><span>Report to InfluxDB</span></label>
     <div class="form-grid">
@@ -85,14 +85,20 @@
         th:placeholder="${influx.token().isEmpty()} ? 'Not set' : 'Stored, leave empty to keep'"></label>
     </div>
     <h3>Heartbeat</h3>
-    <p class="meta">How often an unchanged source is reported again, so a curve in Influx does not run dry.</p>
+    <p class="meta">How often the sign-in state is written again. Quota curves are not affected.</p>
     <div class="form-grid">
       <label class="field"><span>Heartbeat (minutes)</span><input type="number" name="heartbeatMinutes" min="1" max="1440" required th:value="${influx.heartbeatMinutes()}"></label>
     </div>
-    <p class="meta">The token is kept in <code>influx.json</code> of the data directory, readable by the server alone. Measurement
-      <code>vibedock_usage</code>, tags <code>source</code> (the id of the source, so a rename keeps the series), <code>type</code> and
-      <code>name</code>, fields <code>five_hour_percent</code>, <code>week_percent</code>, <code>status</code>, <code>period</code> and
-      <code>changed</code> (true for a new reading, false for a heartbeat). Suspended sources are left out.</p>
+    <p class="meta">The token is kept in <code>influx.json</code> of the data directory, readable by the server alone.
+      <code>vibedock_usage</code> uses only <code>source</code> (the stable source id) as a tag. Its quota fields are
+      <code>five_hour_percent</code>, <code>week_percent</code> and <code>period</code>. The separate
+      <code>vibedock_source_heartbeat</code> has the same <code>source</code> tag and the fields <code>signed_in</code>,
+      <code>type</code> and <code>name</code>. The name is display information only, so a rename never starts another quota series.</p>
+    <details><summary>Generated Flux query for Grafana</summary>
+      <p class="meta">This query automatically includes every configured source. It groups by the stable source id and uses the latest
+        heartbeat name only for the legend. It contains no data interpolation.</p>
+      <textarea class="flux-script" readonly rows="20" spellcheck="false" th:text="${influxFlux}" aria-label="Generated Flux query"></textarea>
+    </details>
     <p class="notice" th:if="${influxMessage}" th:text="${influxMessage}"></p>
     <p class="notice error" th:if="${influxError}" th:text="${influxError}"></p>
   </form>
