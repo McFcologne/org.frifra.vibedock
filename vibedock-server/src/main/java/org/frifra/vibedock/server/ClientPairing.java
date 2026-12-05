@@ -37,6 +37,7 @@ public class ClientPairing {
     }
     public Invitation invite(String ip,int port,String code,String name,String board,List<String> servers,boolean sendTlsPin) throws Exception {
         String target=ip==null?"":ip.trim();IpNetworks.literal(target);
+        if(!IpNetworks.pairable(target))throw new IllegalArgumentException("Pairing targets must be a private network address, not "+target);
         if(port<1||port>65535)throw new IllegalArgumentException("Invalid device port");
         if(code==null||!code.trim().matches("[0-9]{6}"))throw new IllegalArgumentException("The pairing code has 6 digits");
         var pairing=pairing(name,servers,sendTlsPin);
