@@ -16,9 +16,9 @@ final class SupportRedactor {
     private static final Pattern WEB=Pattern.compile("/web/[^\\s\"'/?#]+");
     private static final Pattern JWT=Pattern.compile("\\beyJ[A-Za-z0-9_-]{8,}\\.[A-Za-z0-9_-]{8,}\\.[A-Za-z0-9_-]{8,}\\b");
     private static final Pattern ASSIGNMENT=Pattern.compile("(?i)\\b(password|passwd|token|access_token|refresh_token|secret|api[_-]?key|key|code)(\"?\\s*[=:]\\s*\"?)[^\\s\"',&]+");
-    private static final Pattern EMAIL=Pattern.compile("[A-Za-z0-9._%+-]++@[A-Za-z0-9.-]++\\.[A-Za-z]{2,}+");
+    private static final Pattern EMAIL=Pattern.compile("[A-Za-z0-9._%+-]++@(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}+(?<=[A-Za-z0-9]))?+\\.){1,20}+[A-Za-z]{2,}+");
     private static final Pattern IPV4=Pattern.compile("\\b(\\d{1,3})\\.(\\d{1,3})\\.(\\d{1,3})\\.(\\d{1,3})\\b");
-    private static final Pattern HOST=Pattern.compile("(?i)\\b(?:[a-z0-9](?:[a-z0-9-]{0,61}+[a-z0-9])?+\\.)++(?:[a-z]{2,24}+)\\b");
+    private static final Pattern HOST=Pattern.compile("(?i)\\b(?:[a-z0-9](?:[a-z0-9-]{0,61}+(?<=[a-z0-9]))?+\\.){1,20}+(?:[a-z]{2,24}+)\\b");
     /** Host names that say what failed without saying who the user is. */
     private static final Set<String> KNOWN_HOSTS=Set.of("api.anthropic.com","claude.ai","chatgpt.com","api.openai.com","auth.openai.com",
             "cursor.com","api.cursor.com","api.x.ai","x.ai","accounts.x.ai","generativelanguage.googleapis.com","oauth2.googleapis.com",
