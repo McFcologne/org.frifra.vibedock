@@ -49,7 +49,7 @@ RUN npm install -g @openai/codex@0.164.0 @anthropic-ai/claude-code@2.1.310 @xai-
 # The runtime without the application: everything installed that carries a license, and the inventory of it
 # (/app/legal/components.json). Before the manual, so that the PDF lists the same components as the administration.
 FROM eclipse-temurin:24-jre AS runtime
-RUN apt-get update && apt-get install -y --no-install-recommends fontconfig fonts-dejavu-core && rm -rf /var/lib/apt/lists/*
+RUN apt-get update && apt-get install -y --no-install-recommends fontconfig fonts-dejavu-core libatomic1 && rm -rf /var/lib/apt/lists/*
 COPY --from=login-clients /usr/local/bin/node /usr/local/bin/node
 COPY --from=login-clients /usr/local/lib/node_modules /usr/local/lib/node_modules
 RUN ln -s /usr/local/lib/node_modules/@openai/codex/bin/codex.js /usr/local/bin/codex \
@@ -70,7 +70,7 @@ RUN node /app/license-inventory.mjs
 FROM build AS manual-full
 # The manual is made in the HTML design (docs/manual/style-html, fonts in third-party/fonts, both from the build contexts
 # htmlstyle and fonts): pandoc 3 makes HTML, the Chromium of the screenshots prints it.
-RUN apt-get update && apt-get install -y --no-install-recommends git pandoc fonts-dejavu-core && rm -rf /var/lib/apt/lists/* \
+RUN apt-get update && apt-get install -y --no-install-recommends git pandoc fonts-dejavu-core libatomic1 && rm -rf /var/lib/apt/lists/* \
     && git config --global safe.directory '*'
 COPY --from=node /usr/local/bin/node /usr/local/bin/node
 COPY --from=node /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/npm
