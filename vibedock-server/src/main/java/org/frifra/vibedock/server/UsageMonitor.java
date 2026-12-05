@@ -51,7 +51,10 @@ public class UsageMonitor {
     }
 
     /** Last quota observation plus the small, independent sign-in heartbeat of a source. */
-    private record Seen(String reading,boolean signedIn,long heartbeatAt) {}
+    record Seen(String reading,boolean signedIn,long heartbeatAt) {}
+
+    /** A pure, testable write decision for one account's sample (no I/O, no scheduling). */
+    record Decision(boolean writeUsage,boolean writeHeartbeat,Seen next) {}
 
     /** The result of the last write, for the settings page. */
     public record Delivery(boolean ok,String time,String error,int points,int status) {}
@@ -84,7 +87,8 @@ public class UsageMonitor {
         }
         if(next.heartbeatMinutes()>1440)throw new IllegalArgumentException("Heartbeat: 1-1440 minutes");
         settings.saveInflux(next);
-        synchronized(seen){seen.clear();}
+        // Recheck sign-in at once after a settings change, but never force a duplicate quota point for it.
+        synchronized(seen){seen.replaceAll((id,s)->new Seen(s.reading(),s.signedIn(),0L));}
         LOG.info("Influx reporting {} (heartbeat every {} min)",next.enabled()?"on":"off",next.heartbeatMinutes());
     }
 
@@ -95,13 +99,14 @@ public class UsageMonitor {
         collect(false);
     }
 
-    /** Writes one current quota observation and sign-in heartbeat per source (the Check now button). */
+    /** Forces an immediate sign-in heartbeat per source; a quota point is still written only if it actually changed
+     * (the Check now button must not recreate the duplicate-point plateaus this class exists to avoid). */
     public void runNow(){
         collect(true);
         flushPoints();
     }
 
-    private void collect(boolean all){
+    private void collect(boolean forceHeartbeat){
         Config current=settings.influx();
         long heartbeat=Duration.ofMinutes(current.heartbeatMinutes()).toSeconds();
         var snapshot=usage.snapshot();
@@ -112,24 +117,36 @@ public class UsageMonitor {
             if(provider==null)continue;
             String reading=fingerprint(provider);
             boolean signedIn=signedIn(provider);
-            boolean writeUsage,writeHeartbeat;
+            Decision decision;
             synchronized(seen){
-                Seen last=seen.get(account.id());
-                writeUsage=hasQuota(provider)&&(all||last==null||!last.reading().equals(reading));
-                writeHeartbeat=all||last==null||last.signedIn()!=signedIn||now-last.heartbeatAt()>=heartbeat;
-                seen.put(account.id(),new Seen(reading,signedIn,writeHeartbeat?now:last.heartbeatAt()));
+                decision=decide(seen.get(account.id()),hasQuota(provider),reading,signedIn,now,heartbeat,forceHeartbeat);
+                seen.put(account.id(),decision.next());
             }
-            if(writeUsage)queue(line(account,provider));
-            if(writeHeartbeat)queue(heartbeatLine(account,signedIn));
+            if(decision.writeUsage())queue(line(account,provider));
+            if(decision.writeHeartbeat())queue(heartbeatLine(account,signedIn));
         }
+    }
+
+    /**
+     * Whether this sample becomes a quota point, a heartbeat, both or neither. A quota point is written only when the
+     * reading actually changed from the last one seen - never forced, so "Write now" and a settings save cannot
+     * recreate artificial plateaus. The heartbeat may be forced (an explicit check, or a sign-in change), or is due
+     * again after its interval.
+     */
+    static Decision decide(Seen last,boolean hasQuota,String reading,boolean signedIn,long now,long heartbeatSeconds,boolean forceHeartbeat){
+        boolean writeUsage=hasQuota&&(last==null||!last.reading().equals(reading));
+        boolean writeHeartbeat=forceHeartbeat||last==null||last.signedIn()!=signedIn||now-last.heartbeatAt()>=heartbeatSeconds;
+        long heartbeatAt=writeHeartbeat?now:last.heartbeatAt();
+        return new Decision(writeUsage,writeHeartbeat,new Seen(reading,signedIn,heartbeatAt));
     }
 
     private static String fingerprint(UsageService.Provider p){
         return percent(p.fiveHour())+"|"+percent(p.week())+"|"+(p.period()==null?"":p.period());
     }
 
-    private static boolean signedIn(UsageService.Provider provider){
-        return !switch(provider.status()){case "authentication_required","unconfigured","suspended"->true;default->false;};
+    /** Only a status that confirms the provider actually answered under this source's credentials counts as signed in. */
+    static boolean signedIn(UsageService.Provider provider){
+        return switch(provider.status()){case "ok","partial","rate_limited"->true;default->false;};
     }
 
     private static double percent(ProviderClient.Window window){

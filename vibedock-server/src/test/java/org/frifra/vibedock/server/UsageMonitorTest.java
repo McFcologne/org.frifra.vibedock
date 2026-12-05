@@ -51,4 +51,46 @@ class UsageMonitorTest {
         assertEquals(5,new UsageMonitor.Config(true,"http://influx:8086","org","bucket","t",0).heartbeatMinutes());
         assertEquals("http://influx:8086",new UsageMonitor.Config(true,"http://influx:8086/","org","bucket","t",5).url());
     }
+
+    @Test void onlyAConfirmedAnswerCountsAsSignedIn(){
+        for(String ok:new String[]{"ok","partial","rate_limited"})
+            assertTrue(UsageMonitor.signedIn(new UsageService.Provider(ok,null,null,null)),ok);
+        for(String notSignedIn:new String[]{"waiting","unavailable","upstream_error","invalid_response","stale",
+                "authentication_required","unconfigured","suspended"})
+            assertFalse(UsageMonitor.signedIn(new UsageService.Provider(notSignedIn,null,null,null)),notSignedIn);
+    }
+
+    @Test void aFirstSampleWritesBothTheQuotaPointAndTheHeartbeat(){
+        var decision=UsageMonitor.decide(null,true,"36.5|63.0|",true,1_000L,300L,false);
+        assertTrue(decision.writeUsage());assertTrue(decision.writeHeartbeat());
+        assertEquals(new UsageMonitor.Seen("36.5|63.0|",true,1_000L),decision.next());
+    }
+
+    @Test void anUnchangedReadingNeverBecomesAnotherQuotaPointEvenWhenForced(){
+        var last=new UsageMonitor.Seen("36.5|63.0|",true,1_000L);
+        // "Write now" (forceHeartbeat=true) must not recreate the duplicate-point plateaus this class exists to avoid.
+        var decision=UsageMonitor.decide(last,true,"36.5|63.0|",true,1_010L,300L,true);
+        assertFalse(decision.writeUsage());
+        assertTrue(decision.writeHeartbeat(),"the forced check still refreshes the heartbeat");
+    }
+
+    @Test void aChangedReadingAlwaysBecomesAQuotaPoint(){
+        var last=new UsageMonitor.Seen("36.5|63.0|",true,1_000L);
+        var decision=UsageMonitor.decide(last,true,"40.0|63.0|",true,1_010L,300L,false);
+        assertTrue(decision.writeUsage());
+    }
+
+    @Test void theHeartbeatWaitsForItsIntervalWhenNothingChanged(){
+        var last=new UsageMonitor.Seen("36.5|63.0|",true,1_000L);
+        var tooSoon=UsageMonitor.decide(last,true,"36.5|63.0|",true,1_010L,300L,false);
+        assertFalse(tooSoon.writeHeartbeat());
+        var dueNow=UsageMonitor.decide(last,true,"36.5|63.0|",true,1_300L,300L,false);
+        assertTrue(dueNow.writeHeartbeat());
+    }
+
+    @Test void aSignInChangeForcesAnImmediateHeartbeatBeforeTheInterval(){
+        var last=new UsageMonitor.Seen("36.5|63.0|",false,1_000L);
+        var decision=UsageMonitor.decide(last,true,"36.5|63.0|",true,1_010L,300L,false);
+        assertTrue(decision.writeHeartbeat(),"signed-in flipped from false to true");
+    }
 }
