@@ -15,7 +15,21 @@
 set -eu
 server=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 cd "$server"
+# Running it directly or through IntelliJ's Shell configuration must use the project's Java 27.
+# IntelliJ may supply another JAVA_HOME; `/usr/libexec/java_home` only locates the installed JDK and
+# does not modify macOS' JDK registry.
+if [ -x /usr/libexec/java_home ]; then
+  java27=$(/usr/libexec/java_home -v 27 2>/dev/null || true)
+  [ -z "$java27" ] || JAVA_HOME=$java27
+fi
+[ -z "${JAVA_HOME:-}" ] || export JAVA_HOME PATH="$JAVA_HOME/bin:$PATH"
+# IntelliJ bundles Maven but does not add it to a shell configuration's PATH.
+command -v mvn >/dev/null 2>&1 || for d in /opt/homebrew/bin /usr/local/bin /usr/local/opt/maven/bin "$HOME/.sdkman/candidates/maven/current/bin" \
+  "/Applications/IntelliJ IDEA.app/Contents/plugins/maven-plugin/lib/maven3/bin"; do
+  [ -x "$d/mvn" ] && PATH="$d:$PATH" && break
+done
 version=${DOCS_VERSION:-$(sh scripts/version.sh)}
+printf 'Documentation version: %s\n' "$version"
 mvn -q -Drevision="$version" -DskipTests package dependency:build-classpath -Dmdep.outputFile=target/docs-classpath.txt
 # The Twemoji graphics versioned in the repository (third-party/twemoji, see its README.md), as for the server.
 EMOJI_DIR=${EMOJI_DIR:-$(cd .. && pwd)/third-party/twemoji/svg}
