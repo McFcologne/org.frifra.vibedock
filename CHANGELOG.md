@@ -2,6 +2,17 @@
 
 The release workflows publish the section of the tagged version above the list of commits that GitHub generates: `## Server 0.6.1` for the tag `server-v0.6.1`, `## Client 0.6.2` for `client-v0.6.2` (up to 0.5.1, one section `## 0.5.1` for the common tag `v0.5.1` or `0.5.1`).
 
+## Server 0.8.2
+
+Security hardening, no behavior change for existing setups.
+
+### Security
+
+- **Pairing targets are restricted to private network addresses.** The administration already required an IP literal;
+  it now also rejects public addresses (and the IPv4 link-local/metadata range), closing a path where a pairing
+  request could be aimed outside the local network.
+- **The support-file redactor's e-mail and hostname patterns no longer risk pathological run time** on crafted input.
+
 ## Server 0.8.1
 
 Influx quota series now contain real quota observations only. Update the server image; the existing Influx target and
