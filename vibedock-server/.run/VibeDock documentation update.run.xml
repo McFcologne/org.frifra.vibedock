@@ -1,0 +1,20 @@
+<component name="ProjectRunConfigurationManager">
+  <!-- Rebuilds docs/manual/images from the current sources (scripts/docs.sh, demo data). Commit the result: this is
+       the only thing that keeps the manual's screenshots on GitHub in sync with the code. -->
+  <configuration default="false" name="VibeDock documentation update" type="ShConfigurationType">
+    <!-- The first Server section is prepared for every release before its tag exists, so it is the documentation's target version. -->
+    <option name="SCRIPT_TEXT" value="DOCS_VERSION=$(sed -nE 's/^## Server ([0-9]+\.[0-9]+\.[0-9]+)$/\1/p' ../CHANGELOG.md | head -n 1); test -n &quot;$DOCS_VERSION&quot;; if ! git diff --quiet HEAD -- . ':(exclude)scripts/docs.sh' ':(exclude).run/VibeDock documentation update.run.xml'; then DOCS_VERSION=${DOCS_VERSION}-dirty; fi; export DOCS_VERSION; exec sh scripts/docs.sh" />
+    <option name="INDEPENDENT_SCRIPT_PATH" value="false" />
+    <option name="SCRIPT_PATH" value="" />
+    <option name="SCRIPT_OPTIONS" value="" />
+    <option name="INDEPENDENT_SCRIPT_WORKING_DIRECTORY" value="true" />
+    <option name="SCRIPT_WORKING_DIRECTORY" value="$PROJECT_DIR$" />
+    <option name="INDEPENDENT_INTERPRETER_PATH" value="true" />
+    <option name="INTERPRETER_PATH" value="/bin/sh" />
+    <option name="INTERPRETER_OPTIONS" value="-c" />
+    <option name="EXECUTE_IN_TERMINAL" value="false" />
+    <option name="EXECUTE_SCRIPT_FILE" value="false" />
+    <envs />
+    <method v="2" />
+  </configuration>
+</component>
