@@ -52,7 +52,7 @@ eight panel sizes, six combinations of data/layout/icons/battery state, plus fra
 band and top alignment. Both sides use the same JVM, fonts and versioned Twemoji assets, avoiding platform-specific
 golden-image differences. Existing orientation tests continue to cover device rotation separately.
 
-Run the comparison from `vibedock-server/` using Java 21:
+Run the comparison from `vibedock-server/` using Java 27:
 
 ```sh
 mvn -DargLine=-Djava.awt.headless=true -Dtest=ThemeRenderingCompatibilityTest,ThemeCatalogTest,ThemeSettingsTest test
@@ -140,7 +140,7 @@ OS themes are visual homages with original desktop illustrations, not redistribu
 five-column square/narrow review sheets. `ThemeRenderingCompatibilityTest` retains the frozen 35-theme pixel
 comparisons, and `ThemesImageTest` regenerates the 45-theme README/manual overview.
 
-Regenerate both overview images from `vibedock-server/` with Java 21 and Maven:
+Regenerate both overview images from `vibedock-server/` with Java 27 and Maven:
 
 ```sh
 VIBEDOCK_THEMES_IMAGE=../docs/manual/themes.png mvn test -Dtest=ThemesImageTest,ThemeCollectionTest

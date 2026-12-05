@@ -49,7 +49,7 @@ provider credentials remain on the server.
 - **Troubleshooting**: USB and network device logs, measured curves (memory, Wi-Fi, battery) exported as CSV, and encrypted support files.
 - **Web displays**: a browser, tablet or phone home screen shows the image without any hardware.
 
-The Java 21 / Spring Boot server collects usage, renders an image in each device's resolution and handles provider
+The Java 27 / Spring Boot server collects usage, renders an image in each device's resolution and handles provider
 credentials; the firmware (ESP8266 or ESP32 with an SPI display) manages Wi-Fi and pairing, pulls the image and draws
 it. Provider credentials never go to a device.
 

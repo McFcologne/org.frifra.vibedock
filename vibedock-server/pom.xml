@@ -4,7 +4,7 @@
   <groupId>org.frifra.vibedock</groupId><artifactId>vibedock-server</artifactId><version>${revision}</version>
   <licenses><license><name>Apache-2.0</name><url>https://www.apache.org/licenses/LICENSE-2.0</url></license></licenses>
   <!-- The version comes from the Git tag (scripts/version.sh, -Drevision=...); untagged builds stay a snapshot. -->
-  <properties><java.version>21</java.version><revision>0.0.0-SNAPSHOT</revision></properties>
+  <properties><java.version>27</java.version><revision>0.0.0-SNAPSHOT</revision></properties>
   <dependencies>
     <dependency><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-webmvc</artifactId></dependency>
     <dependency><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-security</artifactId></dependency>

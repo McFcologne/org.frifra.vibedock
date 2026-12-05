@@ -8,7 +8,7 @@ This guide is for developers and coding agents working on this monorepo. It desc
 
 | Path | Purpose |
 | --- | --- |
-| `vibedock-server/` | Java 21 / Maven / Spring Boot server, Docker image, administration and provider integration |
+| `vibedock-server/` | Java 27 / Maven / Spring Boot server, Docker image, administration and provider integration |
 | `vibedock-client/` | Display firmware (VibeTV M1/ESP8266 and ESP32 boards, one PlatformIO environment per board), build scripts and shared IntelliJ build configuration |
 | `docs/reference/CLIENT-PROTOCOL.md` | Pairing (server invites), image pull, image format and device authentication |
 | `docs/reference/VALIDATION.md` | Existing validation evidence and outstanding checks |
@@ -50,7 +50,7 @@ Provider quota endpoints are internal interfaces, not guaranteed public APIs. Re
 ## Prerequisites on the Mac
 
 - IntelliJ IDEA with Java and Maven support. Enable the **Shell scripts** plugin for the client build. Enable Docker support if available in your installation; otherwise use the IDE terminal for Docker Compose.
-- A Java **21** JDK for local server builds and debugging. Docker supplies its own Java runtime, so a host JDK is not required for Docker-only operation.
+- A Java **27** JDK for local server builds and debugging. Docker supplies its own Java runtime, so a host JDK is not required for Docker-only operation.
 - Maven **3.6.3 or newer**, or IntelliJ's bundled Maven. The repository currently has no Maven wrapper.
 - Docker Desktop, running with a working Docker connection and Docker Compose.
 - Python **3.10 or newer** for the client virtual environment and PlatformIO **6.2.0** (the ESP32-C6 build refuses older ones; the Python 3.9 of macOS is too old).
@@ -84,10 +84,10 @@ The saved client build configuration uses `$PROJECT_DIR$` and expects the client
 
 In the server window:
 
-1. Under **File → Project Structure → Project**, select a Java 21 SDK. Add or download a JDK if needed.
-2. Use SDK default / Java 21 for the language level. The POM defines the Java version.
+1. Under **File → Project Structure → Project**, select a Java 27 SDK. Add or download a JDK if needed.
+2. Use SDK default / Java 27 for the language level. The POM defines the Java version.
 3. Under **Settings → Build, Execution, Deployment → Build Tools → Maven**, select bundled Maven or an installed compatible version.
-4. Set the Maven importer and runner JDK to Java 21 where those options are available.
+4. Set the Maven importer and runner JDK to Java 27 where those options are available.
 5. Reload the Maven project. Wait for dependency resolution before running builds.
 
 Menu names vary slightly by IntelliJ version. The server uses Spring Boot 4.1.2. Its executable JAR is `target/vibedock-server.jar`.
@@ -101,7 +101,7 @@ Create **Run → Edit Configurations → + → Maven**:
 | Name | `Verify VibeDock Server` |
 | Working directory | `$PROJECT_DIR$` in the separately opened server project |
 | Command line / goals | `verify` |
-| JRE | Java 21 / project JDK |
+| JRE | Java 27 / project JDK |
 
 Run it to compile, execute the test suite and package the JAR. Equivalent terminal command from `vibedock-server/`:
 
@@ -121,7 +121,7 @@ For Java debugging, create an **Application** configuration (or a Spring Boot co
 | Main class | `org.frifra.vibedock.server.Application` |
 | Module / classpath | The imported server Maven module |
 | Working directory | `$PROJECT_DIR$` in the server window |
-| JRE | Java 21 |
+| JRE | Java 27 |
 | Environment | None needed: the server reads `.env` in the working directory (as Docker Compose does); optionally `POLLING_ENABLED=false` |
 | Before launch | Build |
 

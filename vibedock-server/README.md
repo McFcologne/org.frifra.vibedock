@@ -44,7 +44,7 @@ docker compose up -d --build
 | Public port | `http://<host>:10002`: the usage API `GET /api/v1/usage` (allowlist, empty = denies every read) and the device image pull `GET /api/v1/clients/{identifier}/image` |
 | Persistent data | `vibedock-server/docker.data/`, mounted at `/data` (credential fields encrypted, readable with the private `.installation-id` in the same directory: keep it private; excluded from Git; `VIBEDOCK_DATA_PATH` in `.env` moves it). The container runs as UID 10001 |
 
-Without Docker (Java 21, Maven 3.6.3 or newer): `mvn verify`, then `ADMIN_PASSWORD='YOUR-OWN-PASSWORD' java -jar target/vibedock-server.jar`. The administration then listens on `127.0.0.1:10001`; settings are in `./data`. The run configurations for IntelliJ IDEA are described in [AGENTS.md](../AGENTS.md).
+Without Docker (Java 27, Maven 3.6.3 or newer): `mvn verify`, then `ADMIN_PASSWORD='YOUR-OWN-PASSWORD' java -jar target/vibedock-server.jar`. The administration then listens on `127.0.0.1:10001`; settings are in `./data`. The run configurations for IntelliJ IDEA are described in [AGENTS.md](../AGENTS.md).
 
 ## Where to read more
 
