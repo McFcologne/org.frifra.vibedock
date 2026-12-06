@@ -189,6 +189,7 @@ public class SettingsStore {
      * sources is referenced.  The current file is preserved before any recovery.
      */
     synchronized boolean recoverDroppedAccounts(Set<String> referenced) throws IOException {
+        referenced=referenced.stream().filter(id->!removedIds().contains(id)).collect(java.util.stream.Collectors.toSet());
         if(referenced.isEmpty())return false;
         var live=current.accounts().stream().map(Account::id).collect(java.util.stream.Collectors.toSet());
         if(referenced.stream().allMatch(live::contains)||referenced.stream().anyMatch(live::contains))return false;
@@ -215,6 +216,23 @@ public class SettingsStore {
             }
         }
         return false;
+    }
+    private Path removedIdsFile(){return directory.resolve("removed-sources.json");}
+    private volatile Set<String> removedIds;
+    /**
+     * Ids of sources the user removed on purpose. recoverDroppedAccounts() never restores one of these from a
+     * backup, so a deliberate removal that a design still names (shown there as "not configured") is not mistaken
+     * for one lost by an interrupted id migration and silently brought back on the next start.
+     */
+    Set<String> removedIds() {
+        var known=removedIds;if(known!=null)return known;
+        try{known=Files.exists(removedIdsFile())?Set.copyOf(Arrays.asList(json.readValue(removedIdsFile().toFile(),String[].class))):Set.of();}
+        catch(RuntimeException e){known=Set.of();}
+        return removedIds=known;
+    }
+    synchronized void recordRemoved(String id) throws IOException {
+        var next=new LinkedHashSet<>(removedIds());next.add(id);
+        writePrivate(removedIdsFile(),json.writeValueAsBytes(next));removedIds=Set.copyOf(next);
     }
     /** The settings with every source's credential: the manual token, otherwise the source's browser sign-in. */
     public Settings effective() {
