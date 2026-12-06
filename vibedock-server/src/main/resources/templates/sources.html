@@ -67,16 +67,19 @@
   <div class="card-head"><span class="card-grip" data-sort-grip role="button" tabindex="0" title="Drag the card to reorder it (or use the arrow keys here)" aria-label="Reorder">⠿</span>
     <span th:replace="~{fragments :: sourceTile(${source.type})}"></span>
     <div class="grow rename" th:attr="data-rename=@{/internal/sources/{id}/rename(id=${source.id})},data-rename-max=24,data-rename-field=${'label-'+source.id}">
-      <h2 class="source-name"><span data-name th:text="${source.label}">Codex Work</span><small th:text="${source.typeLabel}">Codex</small></h2><button type="button" class="icon-button rename-button" data-rename-start title="Rename" aria-label="Rename"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4"/></svg></button></div>
+      <h2 class="source-name"><span data-name th:text="${source.label}">Codex Work</span><small th:text="${source.typeLabel}">Codex</small></h2><button type="button" class="icon-button rename-button" th:unless="${source.remote}" data-rename-start title="Rename" aria-label="Rename"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4"/></svg></button></div>
+    <span class="badge remote" th:if="${source.remote}">Remote</span>
     <span class="badge" th:if="${source.suspended}">Paused</span>
     <span class="badge" th:unless="${source.suspended}" th:with="reading=${sourceStates.get(source.id)}" th:attr="data-source-badge=${source.id},data-status=${reading == null ? 'waiting' : reading.status}" th:classappend="${reading != null and reading.status == 'ok'} ? 'ok'" th:text="${reading == null ? 'Waiting' : badges.get(source.id)}"></span></div>
-  <div class="source-state"><span>Sign-in</span><span th:text="${source.configured ? (source.type == 'cursor' ? 'Key stored' : 'Credentials stored') : 'Not connected'}"></span>
+  <div class="source-state" th:if="${source.remote}"><span>Mirrored from</span><span th:text="${bridgeUrl + (#strings.isEmpty(bridgeVersion) ? '' : ' · v' + bridgeVersion)}">Another instance</span>
+    <span>Data</span><span th:with="reading=${sourceStates.get(source.id)},reason=${reasons.get(source.id)}" th:attr="data-source-reason=${source.id}" th:text="${reading != null and reading.status == 'ok' ? 'Current usage available' : (reason != null and !reason.isEmpty() ? reason : 'Not available yet')}"></span></div>
+  <div class="source-state" th:unless="${source.remote}"><span>Sign-in</span><span th:text="${source.configured ? (source.type == 'cursor' ? 'Key stored' : 'Credentials stored') : 'Not connected'}"></span>
     <span>Data</span><span th:with="reading=${sourceStates.get(source.id)},reason=${reasons.get(source.id)}" th:attr="data-source-reason=${source.id}" th:text="${source.suspended ? 'Paused: not polled, the display shows it as paused' : (reading != null and reading.status == 'ok' ? 'Current usage available' : (reason != null and !reason.isEmpty() ? reason : 'Not available yet'))}"></span>
     <th:block th:unless="${source.suspended}" th:with="minutes=${intervals.get(source.id)}"><span>Updates</span><span data-source-interval
       th:text="${minutes == null ? 'Not polled yet' : 'Every ' + minutes + ' min' + (polling.dynamic and minutes > polling.minMinutes ? ' (learned)' : '')}"></span></th:block></div>
-  <div class="source-manage"><span class="meta">Provider account</span>
+  <div class="source-manage" th:unless="${source.remote}"><span class="meta">Provider account</span>
     <button type="button" class="secondary small" th:attr="data-dialog-open=${'manage-'+source.id}">Manage</button></div>
-  <dialog class="source-dialog" th:id="${'manage-'+source.id}" th:attr="aria-labelledby=${'manage-title-'+source.id}">
+  <dialog class="source-dialog" th:if="${!source.remote}" th:id="${'manage-'+source.id}" th:attr="aria-labelledby=${'manage-title-'+source.id}">
   <div class="dialog-head"><span th:replace="~{fragments :: sourceTile(${source.type})}"></span>
     <h3 class="source-name grow" th:id="${'manage-title-'+source.id}"><span data-name th:text="${source.label}">Codex Work</span><small th:text="${source.typeLabel}">Codex</small></h3>
     <button type="button" class="icon-button dialog-close" data-dialog-close aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>

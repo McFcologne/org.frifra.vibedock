@@ -95,6 +95,7 @@ button:disabled{opacity:.55;cursor:default}
 .notice.warn{background:var(--warn-soft);color:var(--warn)}
 .badge{display:inline-block;padding:2px 10px;border-radius:999px;font-size:12.5px;font-weight:650;background:var(--warn-soft);color:var(--warn);white-space:nowrap}
 .badge.ok{background:var(--ok-soft);color:var(--ok)}
+.badge.remote{background:var(--accent-soft);color:var(--accent)}
 /* Status badges (plain and .ok) carry a small lamp; the running ones breathe slowly */
 .badge:where([class=badge],.ok)::before{content:"";display:inline-block;width:7px;height:7px;margin:0 7px 1px 0;border-radius:50%;background:currentColor;box-shadow:0 0 0 3px color-mix(in srgb,currentColor 18%,transparent),0 0 8px currentColor;vertical-align:middle}
 .badge.ok::before{animation:lamp 2.6s ease-in-out infinite}

@@ -6,6 +6,11 @@ import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
 import org.springframework.scheduling.annotation.Scheduled;
 import java.time.Clock;
+import java.time.Duration;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import org.slf4j.Logger;
@@ -32,9 +37,16 @@ public class UsageService {
         if(p!=null&&p.fiveHour()==null&&p.week()!=null&&p.week().seconds()>=20L*86400)return "Month";
         return null;
     }
-    /** providers and labels are keyed by data source id, in the order of the sources; labels are the display names. */
-    public record Snapshot(int schemaVersion,long generatedAt,Map<String,Provider> providers,Map<String,String> labels) {
-        public Snapshot { labels=labels==null?Map.of():labels; }
+    /**
+     * providers, labels, types and intervals are keyed by data source id, in the order of the sources; labels are the
+     * display names, types the provider type (for icons, e.g. by another instance bridging to this one), intervals
+     * the current polling interval in minutes where known (absent for a source never polled yet, e.g. a remote one
+     * before its first fetch, or one this instance itself mirrors from a bridge).
+     */
+    public record Snapshot(int schemaVersion,long generatedAt,Map<String,Provider> providers,Map<String,String> labels,Map<String,String> types,Map<String,Integer> intervals,String appVersion) {
+        public Snapshot { labels=labels==null?Map.of():labels; types=types==null?Map.of():types; intervals=intervals==null?Map.of():intervals; appVersion=appVersion==null?"":appVersion; }
+        public Snapshot(int schemaVersion,long generatedAt,Map<String,Provider> providers,Map<String,String> labels,Map<String,String> types,Map<String,Integer> intervals){this(schemaVersion,generatedAt,providers,labels,types,intervals,"");}
+        public Snapshot(int schemaVersion,long generatedAt,Map<String,Provider> providers,Map<String,String> labels){this(schemaVersion,generatedAt,providers,labels,Map.of(),Map.of());}
         public Snapshot(int schemaVersion,long generatedAt,Map<String,Provider> providers){this(schemaVersion,generatedAt,providers,Map.of());}
         /** Display name of a source; ids without a label are capitalised. */
         public String label(String id){
@@ -46,6 +58,7 @@ public class UsageService {
     private final ProviderClient client;
     private final DeviceSender devices;
     private final Clock clock;
+    private final ApplicationInfo info;
     private volatile Map<String,Provider> readings=Map.of();
     /** How long the displays keep a source's last good reading while a poll gives no usable answer. */
     static final long CACHE_SECONDS=30*60L;
@@ -75,11 +88,26 @@ public class UsageService {
         else log.warn("{} usage: {}",name,line);
     }
     @Value("${vibedock.polling:true}") private boolean polling=true;
+    /**
+     * Developer mode ({@link SettingsStore#devBridgeUrl()}): mirrors another already-running instance's own
+     * {@code /api/v1/usage} (e.g. one already signed in inside Docker) as additional, read-only sources, so a local
+     * development instance can be exercised with real data without polling providers under its own sign-ins (two
+     * processes refreshing the same provider's token can otherwise invalidate each other). Purely additive: this
+     * instance's own configured sources keep polling, pacing and sign-in renewal exactly as without a bridge; the
+     * mirrored sources are merged in by {@link SettingsStore#effective()} and never touch the real, persisted account
+     * list. Fetched on its own schedule, paced by the remote's own reported interval where known.
+     */
+    private static final tools.jackson.databind.ObjectMapper BRIDGE_JSON=JsonCompatibility.mapper();
+    private final HttpClient bridgeHttp=HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build();
+    /** The bridge-mirrored sources' own readings, kept apart from {@link #readings} (which stays local-only). */
+    private volatile Map<String,Provider> remoteReadings=Map.of();
+    /** Earliest epoch second the bridge may be asked again; paced by the remote's own shortest reported interval. */
+    private volatile long nextBridgeAt;
     @org.springframework.beans.factory.annotation.Autowired(required=false) private SignInRenewal renewal;
     /** DEMO_USAGE: sources need no sign-in, DemoUsage makes up their readings. */
     @org.springframework.beans.factory.annotation.Value("${vibedock.demo-usage:false}") private boolean demo;
-    public UsageService(SettingsStore settings,ProviderClient client,DeviceSender devices,Clock clock) {
-        this.settings=settings; this.client=client; this.devices=devices; this.clock=clock;
+    public UsageService(SettingsStore settings,ProviderClient client,DeviceSender devices,Clock clock,ApplicationInfo info) {
+        this.settings=settings; this.client=client; this.devices=devices; this.clock=clock; this.info=info;
     }
     /** The true state of every source (administration, support file). */
     public Snapshot snapshot() { return snapshot(false); }
@@ -91,16 +119,30 @@ public class UsageService {
     private static boolean transientState(String status){
         return switch(status){case "waiting","unavailable","upstream_error","invalid_response","stale"->true;default->false;};
     }
+    /**
+     * Made-up usage for a mirrored source, shown instead of what the bridge actually reports while
+     * {@link SettingsStore#demoRemoteUsage()} is on: lets the UI be tried out with a bridge configured but not
+     * actually reachable or carrying real provider data. Same formula as {@link DemoUsage}, keyed on the source id.
+     */
+    private static Provider demoRemoteReading(String id,long now){
+        long five=5*3600,week=7*86400;int seed=Math.floorMod(id.hashCode(),1000);
+        long fiveStart=now-Math.floorMod(now+seed*37L,five),weekStart=now-Math.floorMod(now+seed*611L,week);
+        double fiveUsed=Math.min(100,seed%35+(now-fiveStart)*70.0/five),weekUsed=Math.min(100,seed%25+(now-weekStart)*60.0/week);
+        return new Provider("ok",now,new ProviderClient.Window(fiveUsed,fiveStart+five,five),new ProviderClient.Window(weekUsed,weekStart+week,week));
+    }
     private Snapshot snapshot(boolean cached) {
-        Map<String,Provider> view=new LinkedHashMap<>();Map<String,String> labels=new LinkedHashMap<>(); long now=clock.instant().getEpochSecond();
+        Map<String,Provider> view=new LinkedHashMap<>();Map<String,String> labels=new LinkedHashMap<>();
+        Map<String,String> types=new LinkedHashMap<>();Map<String,Integer> intervals=new LinkedHashMap<>();
+        long now=clock.instant().getEpochSecond();
         var s=settings.effective();
         for (var account:s.accounts()) {
-            String name=account.id();var credential=account.manual();labels.put(name,account.label());
-            Provider p=account.suspended() ? new Provider("suspended",null,null,null)
+            String name=account.id();var credential=account.manual();labels.put(name,account.label());types.put(name,account.type());
+            Provider p=account.remote() ? (settings.demoRemoteUsage() ? demoRemoteReading(name,now) : remoteReadings.getOrDefault(name,new Provider("waiting",null,null,null)))
+                    : account.suspended() ? new Provider("suspended",null,null,null)
                     : credential.token().isBlank()&&!demo ? new Provider("unconfigured",null,null,null)
                     : collected(account) ? readings.getOrDefault(name,new Provider("waiting",null,null,null))
                     : new Provider("waiting",null,null,null);
-            if (p.observedAt()!=null && now-p.observedAt()>staleAfter(name) && (p.status().equals("ok") || p.status().equals("partial")))
+            if (!account.remote() && p.observedAt()!=null && now-p.observedAt()>staleAfter(name) && (p.status().equals("ok") || p.status().equals("partial")))
                 p=new Provider("stale",p.observedAt(),null,null);
             var good=cached&&transientState(p.status())?lastGood.get(name):null;
             if (good!=null && now-good.observedAt()<=CACHE_SECONDS) {
@@ -108,8 +150,10 @@ public class UsageService {
                 if (five!=null||week!=null) p=new Provider(good.status(),good.observedAt(),five,week);
             }
             view.put(name,p.withPeriod(period(account.type(),p)));
+            var interval=interval(name);if(interval!=null)intervals.put(name,interval);
         }
-        return new Snapshot(1,now,Collections.unmodifiableMap(view),Collections.unmodifiableMap(labels));
+        return new Snapshot(1,now,Collections.unmodifiableMap(view),Collections.unmodifiableMap(labels),
+                Collections.unmodifiableMap(types),Collections.unmodifiableMap(intervals),info.getVersion());
     }
     private long staleAfter(String name) {
         var p=pace.get(name);return p==null?settings.polling().minMinutes()*60L+PollPace.GRACE:p.staleAfterSeconds();
@@ -184,6 +228,8 @@ public class UsageService {
         var configuration=settings.effective(); Map<String,Provider> next=new LinkedHashMap<>();
         for (var account:configuration.accounts()) {
             String name=account.id();var credential=account.manual();
+            // Bridge-mirrored sources are collected on their own schedule (collectBridge); nothing to do for them here.
+            if (account.remote()) continue;
             if (account.suspended()) { pace.remove(name); next.put(name,new Provider("suspended",null,null,null)); continue; }
             if (credential.token().isBlank()&&!demo) { pace.remove(name); next.put(name,new Provider("unconfigured",null,null,null)); continue; }
             var last=readings.get(name);Long previous=last==null?null:last.observedAt();
@@ -213,12 +259,106 @@ public class UsageService {
             catch (InterruptedException e) { Thread.currentThread().interrupt(); return; }
             catch (Exception e) { p.failed(now); report(account,"upstream_error",e.toString()); reasons.put(name,"no answer from the provider"); next.put(name,new Provider("upstream_error",previous,null,null)); }
         }
-        pace.keySet().retainAll(configuration.accounts().stream().map(SettingsStore.Account::id).toList());
+        pace.keySet().retainAll(configuration.accounts().stream().filter(a->!a.remote()).map(SettingsStore.Account::id).toList());
         lastGood.keySet().retainAll(configuration.accounts().stream().map(SettingsStore.Account::id).toList());
         if (!configuration.equals(settings.effective())) return;
         readings=Map.copyOf(next);
         collectedFor=configuration;
         devices.send(configuration.devices(),displayed());
+    }
+    /**
+     * Developer mode: refetches the bridge's {@code /api/v1/usage} and republishes its accounts as this instance's
+     * mirrored, read-only sources (see {@link SettingsStore#updateRemoteAccounts}) — entirely independent of the
+     * regular per-minute collection above, so the instance's own real sources are never affected by it, including
+     * while the bridge is unreachable. Paced by the remote's own shortest reported interval (falling back to one
+     * minute before it is known), never faster than every ten seconds nor slower than every ten minutes.
+     */
+    @Scheduled(fixedDelay=5000,initialDelay=5000)
+    void collectBridge() {
+        String url=settings.devBridgeUrl();
+        if (url.isBlank()) { if(!remoteReadings.isEmpty())remoteReadings=Map.of(); return; }
+        long now=clock.instant().getEpochSecond();
+        if (now<nextBridgeAt) return;
+        var result=fetchBridge(url);
+        lastBridgeTest=result;
+        nextBridgeAt=now+(result.ok()?result.pollSeconds():60);
+        if (!result.ok()) { log.warn("Usage bridge {}: {}",url,result.error()); return; }
+        devices.send(settings.get().devices(),displayed());
+    }
+    /**
+     * The most common cause of an empty developer mode is not reachability but the remote's own {@code Allowed IPs}
+     * (Settings → Network on that instance): {@code /api/v1/usage} answers 403 to a peer it does not list, silently
+     * as far as this instance's UI is concerned otherwise. This result is what the "Test" button on the Developer
+     * settings shows, so that is visible without reading the log.
+     */
+    public record BridgeTest(boolean ok,int httpStatus,String error,Map<String,String> labels,long pollSeconds,String remoteVersion) {}
+    /** One synchronous bridge fetch, outside the regular schedule. On success it also publishes the mirrored sources
+     * at once, so "Test" doubles as "refresh now" instead of waiting for the next scheduled tick. */
+    public BridgeTest testBridge(String url) {
+        var result=fetchBridge(url);
+        lastBridgeTest=result;
+        if (result.ok()) devices.send(settings.get().devices(),displayed());
+        return result;
+    }
+    /** The outcome of the last bridge fetch (scheduled or manual "Test"), or null before the first one. */
+    public BridgeTest lastBridgeTest() { return lastBridgeTest; }
+    private volatile BridgeTest lastBridgeTest;
+    /**
+     * The remote's {@code /api/v1/usage} address, built from the configured address's own components rather than
+     * by patching its path with a regex (CodeQL: a crafted trailing-slash run could make that regex slow). The
+     * address itself is an address the admin typed into this instance's own Settings, on purpose, to name another
+     * instance to mirror -- usually one on the same machine, LAN or Docker network -- so, unlike a URL taken from
+     * a request, it is deliberately not restricted to public, non-local targets.
+     */
+    private static URI bridgeUsageUri(String rawUrl) {
+        var base=URI.create(rawUrl.trim());
+        String scheme=base.getScheme();
+        if (scheme==null||!(scheme.equalsIgnoreCase("http")||scheme.equalsIgnoreCase("https")))
+            throw new IllegalArgumentException("Only http:// or https:// addresses are allowed.");
+        if (base.getHost()==null||base.getHost().isBlank())
+            throw new IllegalArgumentException("Address must include a host name.");
+        if (base.getUserInfo()!=null)
+            throw new IllegalArgumentException("User info in address is not allowed.");
+        try {
+            return new URI(base.getScheme(),null,base.getHost(),base.getPort(),"/api/v1/usage",null,null);
+        } catch (java.net.URISyntaxException e) { throw new IllegalArgumentException("Invalid address",e); }
+    }
+    private BridgeTest fetchBridge(String url) {
+        if (url==null||url.isBlank()) return new BridgeTest(false,0,"No address set",Map.of(),60,"");
+        Snapshot remote;int status;
+        try {
+            var uri=bridgeUsageUri(url);
+            var response=bridgeHttp.send(HttpRequest.newBuilder(uri).timeout(Duration.ofSeconds(10)).GET().build(),
+                    HttpResponse.BodyHandlers.ofByteArray());
+            status=response.statusCode();
+            if (status!=200) {
+                String why=status==403?"rejected (403) — add this instance's address to the remote's own Allowed IPs, under its Settings → Network"
+                        :status==404?"no such address (404) — check the remote's own address and API port (not its administration port)"
+                        :"HTTP "+status;
+                return new BridgeTest(false,status,why,Map.of(),60,"");
+            }
+            remote=BRIDGE_JSON.readValue(response.body(),Snapshot.class);
+        } catch (InterruptedException e) { Thread.currentThread().interrupt(); return new BridgeTest(false,0,"Interrupted",Map.of(),60,""); }
+        catch (java.net.ConnectException|java.net.http.HttpConnectTimeoutException e) { return new BridgeTest(false,0,"Could not connect: "+e.getMessage(),Map.of(),60,""); }
+        catch (Exception e) { return new BridgeTest(false,0,"No usable answer ("+e.getClass().getSimpleName()+"): "+e.getMessage(),Map.of(),60,""); }
+        Map<String,Provider> next=new LinkedHashMap<>();List<SettingsStore.Account> accounts=new ArrayList<>();
+        Map<String,String> labels=new LinkedHashMap<>();
+        int shortest=Integer.MAX_VALUE;
+        for (var id:remote.providers().keySet()) {
+            var p=remote.providers().get(id);String type=remote.types().getOrDefault(id,"");
+            next.put(id,p.withPeriod(period(type,p)));
+            if (p.status().equals("ok")||p.status().equals("partial")) lastGood.put(id,p);
+            accounts.add(new SettingsStore.Account(id,type,remote.label(id),null,false,true));
+            labels.put(id,remote.label(id)+" ("+p.status()+")");
+            Integer interval=remote.intervals().get(id);if(interval!=null)shortest=Math.min(shortest,interval);
+        }
+        remoteReadings=Map.copyOf(next);
+        settings.updateRemoteAccounts(accounts);
+        long pollSeconds=Math.min(600,Math.max(10,(shortest==Integer.MAX_VALUE?60:shortest*60)));
+        // Visible proof of what was actually fetched and published, without needing the "Test" button: a dropped id
+        // (an id a local source already uses) is logged separately, by SettingsStore#effective, whenever it is next merged.
+        log.info("Usage bridge {}: {} source(s) published: {}",url,accounts.size(),labels);
+        return new BridgeTest(true,200,remote.providers().isEmpty()?"Reached, but the remote has no data source configured":null,labels,pollSeconds,remote.appVersion());
     }
     /**
      * Sources were paused, resumed, renamed or reordered: every source keeps its values, their time and its polling
