@@ -22,7 +22,7 @@ class BrowserLoginTest {
         String cp=System.getProperty("surefire.test.class.path",System.getProperty("java.class.path"));
         Files.writeString(executable,"#!/bin/sh\nexport REVIEW_APPROVAL='"+dir.resolve("approve")+"'\nexec '"+java.replace("'","'\\''")+"' -cp '"+cp.replace("'","'\\''")+"' org.frifra.vibedock.server.FakeLoginClient \"$@\"\n");
         Files.setPosixFilePermissions(executable,PosixFilePermissions.fromString("rwx------"));
-        var usage=new UsageService(store,mock(ProviderClient.class),mock(DeviceSender.class),Clock.systemUTC());
+        var usage=new UsageService(store,mock(ProviderClient.class),mock(DeviceSender.class),Clock.systemUTC(),mock(ApplicationInfo.class));
         return new BrowserLogin(dir.toString(),executable.toString(),executable.toString(),json,store,usage);
     }
     BrowserLogin.View await(BrowserLogin login,String provider,Predicate<BrowserLogin.View> condition) throws Exception {

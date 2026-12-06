@@ -34,7 +34,7 @@ class DataSourceTest {
         assertTrue(store.effective().claude().token().isEmpty());
         var client=mock(ProviderClient.class);
         when(client.fetch(eq("claude"),any())).thenReturn(new ProviderClient.Reading(new ProviderClient.Window(40,1900000000),null));
-        var usage=new UsageService(store,client,mock(DeviceSender.class),Clock.fixed(Instant.ofEpochSecond(1800000000),ZoneOffset.UTC));
+        var usage=new UsageService(store,client,mock(DeviceSender.class),Clock.fixed(Instant.ofEpochSecond(1800000000),ZoneOffset.UTC),mock(ApplicationInfo.class));
         usage.refresh();
         verify(client).fetch("claude",new SettingsStore.Credential("business-token",""));
         var snapshot=usage.snapshot();
@@ -72,7 +72,7 @@ class DataSourceTest {
         var accounts=new java.util.ArrayList<>(store.get().accounts());accounts.add(cursor);store.save(store.get().withAccounts(accounts));
         var client=mock(ProviderClient.class);
         when(client.fetch(eq("cursor"),any())).thenReturn(new ProviderClient.Reading(null,new ProviderClient.Window(25,1900000000)));
-        var usage=new UsageService(store,client,mock(DeviceSender.class),Clock.fixed(Instant.ofEpochSecond(1800000000),ZoneOffset.UTC));
+        var usage=new UsageService(store,client,mock(DeviceSender.class),Clock.fixed(Instant.ofEpochSecond(1800000000),ZoneOffset.UTC),mock(ApplicationInfo.class));
         usage.refresh();
         verify(client).fetch("cursor",new SettingsStore.Credential("key_test","me@example.com"));
         var p=usage.snapshot().providers().get("cursor");
@@ -237,7 +237,7 @@ class DataSourceTest {
                 new SettingsStore.Account("home","claude","Home",new SettingsStore.Credential("home-token","")))));
         var client=mock(ProviderClient.class);
         when(client.fetch(any(),any())).thenReturn(new ProviderClient.Reading(new ProviderClient.Window(40,1900000000),new ProviderClient.Window(10,1900000000)));
-        var usage=new UsageService(store,client,mock(DeviceSender.class),Clock.fixed(Instant.ofEpochSecond(1800000000),ZoneOffset.UTC));
+        var usage=new UsageService(store,client,mock(DeviceSender.class),Clock.fixed(Instant.ofEpochSecond(1800000000),ZoneOffset.UTC),mock(ApplicationInfo.class));
         usage.refresh();
         var before=usage.snapshot().providers();
         store.save(store.get().withAccounts(List.copyOf(store.get().accounts()).reversed()));
@@ -257,7 +257,7 @@ class DataSourceTest {
         store.save(store.get().withAccounts(accounts));
         var client=mock(ProviderClient.class);
         when(client.fetch(any(),any())).thenReturn(new ProviderClient.Reading(new ProviderClient.Window(40,1900000000),new ProviderClient.Window(10,1900000000)));
-        var usage=new UsageService(store,client,mock(DeviceSender.class),Clock.fixed(Instant.ofEpochSecond(1800000000),ZoneOffset.UTC));
+        var usage=new UsageService(store,client,mock(DeviceSender.class),Clock.fixed(Instant.ofEpochSecond(1800000000),ZoneOffset.UTC),mock(ApplicationInfo.class));
         usage.refresh();
         assertEquals("ok",usage.snapshot().providers().get("home").status());
         store.save(store.get().withAccounts(store.get().accounts().stream().map(a->a.id().equals("work")?a.withSuspended(true):a).toList()));
@@ -278,7 +278,7 @@ class DataSourceTest {
         store.save(store.get().withAccounts(accounts));
         var client=mock(ProviderClient.class);
         when(client.fetch(any(),any())).thenReturn(new ProviderClient.Reading(new ProviderClient.Window(40,1900000000),new ProviderClient.Window(10,1900000000)));
-        var usage=new UsageService(store,client,mock(DeviceSender.class),Clock.fixed(Instant.ofEpochSecond(1800000000),ZoneOffset.UTC));
+        var usage=new UsageService(store,client,mock(DeviceSender.class),Clock.fixed(Instant.ofEpochSecond(1800000000),ZoneOffset.UTC),mock(ApplicationInfo.class));
         usage.refresh();
         var homeBefore=usage.snapshot().providers().get("home");
         clearInvocations(client);
@@ -289,5 +289,32 @@ class DataSourceTest {
         verify(client,timeout(1000)).fetch("codex",new SettingsStore.Credential("new-token",""));
         verify(client,never()).fetch(eq("claude"),any());
         assertEquals(homeBefore,usage.snapshot().providers().get("home"));
+    }
+
+    @Test void remoteAccountsAreMergedIntoEffectiveButNeverIntoTheRealLocalList(@TempDir Path dir) throws Exception {
+        var store=new SettingsStore(dir.toString(),json);
+        var remote=new SettingsStore.Account("remote-codex","codex","Shared codex",null,false,true);
+        store.updateRemoteAccounts(List.of(remote));
+        assertEquals(List.of("codex","claude"),store.get().accounts().stream().map(SettingsStore.Account::id).toList());
+        assertEquals(List.of("codex","claude","remote-codex"),store.effective().accounts().stream().map(SettingsStore.Account::id).toList());
+        assertTrue(store.effective().account("remote-codex").orElseThrow().remote());
+        assertFalse(store.effective().account("codex").orElseThrow().remote());
+    }
+    @Test void aRemoteAccountCollidingWithALocalIdIsDroppedFromEffective(@TempDir Path dir) throws Exception {
+        var store=new SettingsStore(dir.toString(),json);
+        store.updateRemoteAccounts(List.of(new SettingsStore.Account("codex","codex","Someone else's codex",null,false,true)));
+        assertEquals(1,store.effective().accounts().stream().filter(a->a.id().equals("codex")).count());
+        assertFalse(store.effective().account("codex").orElseThrow().remote());
+    }
+    @Test void devBridgeUrlPersistsAndClearsRemoteAccountsWhenTurnedOff(@TempDir Path dir) throws Exception {
+        var store=new SettingsStore(dir.toString(),json);
+        assertEquals("",store.devBridgeUrl());
+        store.saveDevBridgeUrl("http://localhost:10002");
+        assertEquals("http://localhost:10002",new SettingsStore(dir.toString(),json).devBridgeUrl());
+        store.updateRemoteAccounts(List.of(new SettingsStore.Account("remote-a","claude","Remote A",null,false,true)));
+        assertFalse(store.remoteAccounts().isEmpty());
+        store.saveDevBridgeUrl("");
+        assertTrue(store.remoteAccounts().isEmpty());
+        assertThrows(IllegalArgumentException.class,()->store.saveDevBridgeUrl("not a url"));
     }
 }

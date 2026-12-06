@@ -108,7 +108,7 @@ class ContractTest {
         var client=mock(ProviderClient.class);var clock=mock(java.time.Clock.class);
         Instant start=Instant.parse("2026-10-13T20:00:00Z");when(clock.instant()).thenReturn(start);
         when(client.fetch(eq("codex"),any())).thenReturn(new ProviderClient.Reading(new ProviderClient.Window(20,1900000000),null));
-        var service=new UsageService(settings,client,mock(DeviceSender.class),clock);
+        var service=new UsageService(settings,client,mock(DeviceSender.class),clock,mock(ApplicationInfo.class));
         service.refresh();assertNotNull(service.snapshot().providers().get("codex").fiveHour());
         when(clock.instant()).thenReturn(start.plusSeconds(241));
         assertEquals("stale",service.snapshot().providers().get("codex").status());
@@ -123,7 +123,7 @@ class ContractTest {
         var client=mock(ProviderClient.class);var clock=mock(java.time.Clock.class);
         Instant start=Instant.parse("2026-10-13T20:00:00Z");when(clock.instant()).thenReturn(start);
         when(client.fetch(any(),any())).thenReturn(new ProviderClient.Reading(new ProviderClient.Window(20,1900000000),new ProviderClient.Window(30,1900000000)));
-        var service=new UsageService(settings,client,mock(DeviceSender.class),clock);
+        var service=new UsageService(settings,client,mock(DeviceSender.class),clock,mock(ApplicationInfo.class));
         service.refresh();
         assertEquals("ok",service.snapshot().providers().get("codex").status());assertEquals("ok",service.snapshot().providers().get("claude").status());
         settings.save(new SettingsStore.Settings(List.of(),new SettingsStore.Credential("second",""),settings.get().claude(),List.of()));
@@ -142,7 +142,7 @@ class ContractTest {
         var client=mock(ProviderClient.class);var clock=mock(java.time.Clock.class);
         Instant start=Instant.parse("2026-10-13T20:00:00Z");when(clock.instant()).thenReturn(start);
         when(client.fetch(any(),any())).thenReturn(new ProviderClient.Reading(new ProviderClient.Window(20,1900000000),new ProviderClient.Window(30,1900000000)));
-        var service=new UsageService(settings,client,mock(DeviceSender.class),clock);
+        var service=new UsageService(settings,client,mock(DeviceSender.class),clock,mock(ApplicationInfo.class));
         service.refresh();
         long observed=start.getEpochSecond();
         // A provider error after ten minutes: the displays keep the reading and its time, the administration shows the error.

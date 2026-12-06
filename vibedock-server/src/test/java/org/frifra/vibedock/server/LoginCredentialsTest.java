@@ -34,7 +34,7 @@ class LoginCredentialsTest {
         var store=new SettingsStore(dir.toString(),json);
         var client=mock(ProviderClient.class);
         when(client.fetch(eq("codex"),any())).thenReturn(new ProviderClient.Reading(new ProviderClient.Window(12,1900000000),null));
-        var service=new UsageService(store,client,mock(DeviceSender.class),Clock.fixed(Instant.ofEpochSecond(1800000000),ZoneOffset.UTC));
+        var service=new UsageService(store,client,mock(DeviceSender.class),Clock.fixed(Instant.ofEpochSecond(1800000000),ZoneOffset.UTC),mock(ApplicationInfo.class));
         service.refresh();assertNotNull(service.snapshot().providers().get("codex").fiveHour());
         cache(dir,"auth/accounts/codex/auth.json","{\"tokens\":{\"access_token\":\"second\",\"account_id\":\"two\"}}");
         assertEquals("waiting",service.snapshot().providers().get("codex").status());
