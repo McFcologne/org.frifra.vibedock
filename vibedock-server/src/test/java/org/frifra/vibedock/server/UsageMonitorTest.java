@@ -44,6 +44,7 @@ class UsageMonitorTest {
         assertTrue(script.contains("vibedock_source_heartbeat"),script);
         assertTrue(script.contains("r.name + \" · \""),script);
         assertFalse(script.contains("interpolate"),script);
+        assertTrue(script.contains("sort(columns: [\"_time\"])"),script);  // regrouping by _field alone does not keep rows time-ordered
     }
 
     @Test void aSavedTokenSurvivesASaveWithoutOne() {

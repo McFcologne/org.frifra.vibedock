@@ -197,6 +197,7 @@ public class UsageMonitor {
                     _field: r.name + " · " + (if r._field == "five_hour_percent" then "5 h free" else "Week free")}))
                   |> keep(columns: ["_time", "_value", "_field"])
                   |> group(columns: ["_field"])
+                  |> sort(columns: ["_time"])
                   |> yield(name: "remaining")
                 """.formatted(quoted,quoted);
     }
