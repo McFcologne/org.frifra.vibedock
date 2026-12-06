@@ -292,11 +292,31 @@ public class UsageService {
     /** The outcome of the last bridge fetch (scheduled or manual "Test"), or null before the first one. */
     public BridgeTest lastBridgeTest() { return lastBridgeTest; }
     private volatile BridgeTest lastBridgeTest;
+    /**
+     * The remote's {@code /api/v1/usage} address, built from the configured address's own components rather than
+     * by patching its path with a regex (CodeQL: a crafted trailing-slash run could make that regex slow). The
+     * address itself is an address the admin typed into this instance's own Settings, on purpose, to name another
+     * instance to mirror -- usually one on the same machine, LAN or Docker network -- so, unlike a URL taken from
+     * a request, it is deliberately not restricted to public, non-local targets.
+     */
+    private static URI bridgeUsageUri(String rawUrl) {
+        var base=URI.create(rawUrl.trim());
+        String scheme=base.getScheme();
+        if (scheme==null||!(scheme.equalsIgnoreCase("http")||scheme.equalsIgnoreCase("https")))
+            throw new IllegalArgumentException("Only http:// or https:// addresses are allowed.");
+        if (base.getHost()==null||base.getHost().isBlank())
+            throw new IllegalArgumentException("Address must include a host name.");
+        if (base.getUserInfo()!=null)
+            throw new IllegalArgumentException("User info in address is not allowed.");
+        try {
+            return new URI(base.getScheme(),null,base.getHost(),base.getPort(),"/api/v1/usage",null,null);
+        } catch (java.net.URISyntaxException e) { throw new IllegalArgumentException("Invalid address",e); }
+    }
     private BridgeTest fetchBridge(String url) {
         if (url==null||url.isBlank()) return new BridgeTest(false,0,"No address set",Map.of(),60,"");
         Snapshot remote;int status;
         try {
-            var uri=URI.create(url.replaceAll("/+$","")+"/api/v1/usage");
+            var uri=bridgeUsageUri(url);
             var response=bridgeHttp.send(HttpRequest.newBuilder(uri).timeout(Duration.ofSeconds(10)).GET().build(),
                     HttpResponse.BodyHandlers.ofByteArray());
             status=response.statusCode();
