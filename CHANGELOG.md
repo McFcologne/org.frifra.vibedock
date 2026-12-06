@@ -2,6 +2,25 @@
 
 The release workflows publish the section of the tagged version above the list of commits that GitHub generates: `## Server 0.6.1` for the tag `server-v0.6.1`, `## Client 0.6.2` for `client-v0.6.2` (up to 0.5.1, one section `## 0.5.1` for the common tag `v0.5.1` or `0.5.1`).
 
+## Server 0.8.4
+
+Bug fixes only, no behavior change otherwise.
+
+### Bug Fixes
+
+- **Removing a data source that a design still shows now survives a restart.** Such a removal looked, to the
+  startup repair for an interrupted id migration, exactly like one lost by that interruption, so it restored the
+  whole account list from a backup and undid the removal. The repair now skips ids the user removed on purpose.
+
+### Monitoring
+
+- **The usage Flux query is sorted by time.** `group(columns: ["_field"])` after the join did not guarantee rows came
+  back time-ordered, so Grafana drew line segments in response order instead of chronological order (a sawtooth with
+  a spurious near-vertical double spike). Replace any earlier query with the generated one in *Settings → Monitoring*.
+- **A quota point is re-affirmed once per heartbeat interval even when unchanged.** A quota was written only on
+  change, so a source whose reading stayed constant longer than a chart's time range had no point in it at all,
+  indistinguishable from missing data.
+
 ## Server 0.8.3
 
 ### Documentation
