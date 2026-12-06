@@ -14,6 +14,18 @@
     "labels": {
       "description": "Display name per data source id.",
       "type": "object", "additionalProperties": {"type": "string"}
+    },
+    "types": {
+      "description": "Source type per data source id (e.g. claude, codex).",
+      "type": "object", "additionalProperties": {"type": "string"}
+    },
+    "intervals": {
+      "description": "Polling interval in minutes per data source id, where known.",
+      "type": "object", "additionalProperties": {"type": "integer", "minimum": 0}
+    },
+    "appVersion": {
+      "description": "The running instance's own version, as reported by a bridge-fetched remote.",
+      "type": "string"
     }
   },
   "$defs": {
