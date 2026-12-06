@@ -167,7 +167,7 @@
       <label class="field"><span>Remote server address</span><input type="text" name="devBridgeUrl" id="dev-bridge-url" spellcheck="false"
         placeholder="http://localhost:10002" th:value="${devBridgeUrl}"></label>
     </div>
-    <label class="check"><input type="checkbox" name="demoRemoteUsage" value="true" th:checked="${demoRemoteUsage}">
+    <label class="check" th:if="${!#strings.isEmpty(devBridgeUrl)}"><input type="checkbox" name="demoRemoteUsage" value="true" th:checked="${demoRemoteUsage}">
       <span>Show made-up usage for the mirrored sources, instead of what the remote actually reports</span></label>
     <p class="notice" th:if="${devBridgeMessage}" th:text="${devBridgeMessage}"></p>
     <p class="notice error" th:if="${devBridgeError}" th:text="${devBridgeError}"></p>
