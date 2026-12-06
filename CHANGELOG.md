@@ -2,9 +2,19 @@
 
 The release workflows publish the section of the tagged version above the list of commits that GitHub generates: `## Server 0.6.1` for the tag `server-v0.6.1`, `## Client 0.6.2` for `client-v0.6.2` (up to 0.5.1, one section `## 0.5.1` for the common tag `v0.5.1` or `0.5.1`).
 
-## Server 0.8.4
+## Server 0.9.0
 
-Bug fixes only, no behavior change otherwise.
+Adds a Developer mode for local development, plus two bug fixes.
+
+### Developer Mode
+
+- **A Settings "Developer mode" can mirror another already-running instance's usage data as additional, read-only
+  sources.** Useful for local development: point it at an instance's address (e.g. `http://localhost:10002`, Docker's
+  own port) and its sources appear everywhere alongside your own — Data sources, Overview, Display — clearly marked
+  "Remote", under the remote's own account ids. Your own sources keep signing in and polling exactly as before; this
+  avoids two processes racing the same sign-in's refresh token.
+- Developer mode's mirrored sources have their own "made-up usage" toggle, so they can be tried out without the
+  remote instance actually needing real provider data of its own.
 
 ### Bug Fixes
 
