@@ -282,16 +282,21 @@ class Controllers {
         model.addAttribute("influx",monitor.config());model.addAttribute("influxDelivery",monitor.delivery());
         model.addAttribute("influxFlux",UsageMonitor.fluxScript(monitor.config().bucket().isBlank()?"vibedock":monitor.config().bucket()));
         model.addAttribute("devBridgeUrl",store.devBridgeUrl());
+        model.addAttribute("demoRemoteUsage",store.demoRemoteUsage());
         model.addAttribute("bridgeTest",usage.lastBridgeTest());
         return "server";
     }
     /**
      * Developer mode: mirrors another already-running instance's usage data as additional read-only sources (see
-     * {@link SettingsStore#saveDevBridgeUrl}); an empty address turns it off again.
+     * {@link SettingsStore#saveDevBridgeUrl}); an empty address turns it off again. demoRemoteUsage (see
+     * {@link SettingsStore#saveDemoRemoteUsage}) shows made-up usage for those mirrored sources instead, so they can
+     * be tried out without the remote actually needing real provider data of its own.
      */
-    @PostMapping("/internal/server/usage-bridge") String usageBridge(@RequestParam(defaultValue="") String devBridgeUrl,RedirectAttributes flash) throws Exception {
+    @PostMapping("/internal/server/usage-bridge") String usageBridge(@RequestParam(defaultValue="") String devBridgeUrl,
+            @RequestParam(defaultValue="false") boolean demoRemoteUsage,RedirectAttributes flash) throws Exception {
         try{
             store.saveDevBridgeUrl(devBridgeUrl);
+            store.saveDemoRemoteUsage(demoRemoteUsage);
             flash.addFlashAttribute("devBridgeMessage",devBridgeUrl.isBlank()?"Saved. Developer mode is off.":"Saved. Mirrored sources appear within a few seconds.");
         }catch(IllegalArgumentException e){flash.addFlashAttribute("devBridgeError",e.getMessage());}
         return "redirect:/settings.html#developer";

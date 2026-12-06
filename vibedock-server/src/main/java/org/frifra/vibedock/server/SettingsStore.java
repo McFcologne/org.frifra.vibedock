@@ -283,6 +283,22 @@ public class SettingsStore {
         writePrivate(devBridgeFile(),json.writeValueAsBytes(url));devBridgeUrl=url;
         if(url.isEmpty())remoteAccounts=List.of();
     }
+    private Path demoRemoteUsageFile(){return directory.resolve("usage-bridge-demo.json");}
+    private volatile Boolean demoRemoteUsage;
+    /**
+     * Developer mode: while the bridge is on, show made-up usage for the mirrored sources instead of what the remote
+     * actually reports, so the UI can be tried out without the remote instance needing real provider data of its own.
+     * Off by default; has no effect while {@link #devBridgeUrl()} is empty.
+     */
+    public boolean demoRemoteUsage() {
+        var known=demoRemoteUsage;if(known!=null)return known;
+        try{known=Files.exists(demoRemoteUsageFile())?json.readValue(demoRemoteUsageFile().toFile(),Boolean.class):Boolean.FALSE;}
+        catch(RuntimeException e){known=Boolean.FALSE;}
+        return demoRemoteUsage=known;
+    }
+    public synchronized void saveDemoRemoteUsage(boolean next) throws IOException {
+        writePrivate(demoRemoteUsageFile(),json.writeValueAsBytes(next));demoRemoteUsage=next;
+    }
     /** Where a source's browser sign-in keeps its credentials: one folder per source, named after its id. */
     Path authDirectory(Account account){return authDirectory(directory,account);}
     static Path authDirectory(Path dataDir,Account account){

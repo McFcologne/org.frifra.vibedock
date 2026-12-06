@@ -119,6 +119,17 @@ public class UsageService {
     private static boolean transientState(String status){
         return switch(status){case "waiting","unavailable","upstream_error","invalid_response","stale"->true;default->false;};
     }
+    /**
+     * Made-up usage for a mirrored source, shown instead of what the bridge actually reports while
+     * {@link SettingsStore#demoRemoteUsage()} is on: lets the UI be tried out with a bridge configured but not
+     * actually reachable or carrying real provider data. Same formula as {@link DemoUsage}, keyed on the source id.
+     */
+    private static Provider demoRemoteReading(String id,long now){
+        long five=5*3600,week=7*86400;int seed=Math.floorMod(id.hashCode(),1000);
+        long fiveStart=now-Math.floorMod(now+seed*37L,five),weekStart=now-Math.floorMod(now+seed*611L,week);
+        double fiveUsed=Math.min(100,seed%35+(now-fiveStart)*70.0/five),weekUsed=Math.min(100,seed%25+(now-weekStart)*60.0/week);
+        return new Provider("ok",now,new ProviderClient.Window(fiveUsed,fiveStart+five,five),new ProviderClient.Window(weekUsed,weekStart+week,week));
+    }
     private Snapshot snapshot(boolean cached) {
         Map<String,Provider> view=new LinkedHashMap<>();Map<String,String> labels=new LinkedHashMap<>();
         Map<String,String> types=new LinkedHashMap<>();Map<String,Integer> intervals=new LinkedHashMap<>();
@@ -126,7 +137,7 @@ public class UsageService {
         var s=settings.effective();
         for (var account:s.accounts()) {
             String name=account.id();var credential=account.manual();labels.put(name,account.label());types.put(name,account.type());
-            Provider p=account.remote() ? remoteReadings.getOrDefault(name,new Provider("waiting",null,null,null))
+            Provider p=account.remote() ? (settings.demoRemoteUsage() ? demoRemoteReading(name,now) : remoteReadings.getOrDefault(name,new Provider("waiting",null,null,null)))
                     : account.suspended() ? new Provider("suspended",null,null,null)
                     : credential.token().isBlank()&&!demo ? new Provider("unconfigured",null,null,null)
                     : collected(account) ? readings.getOrDefault(name,new Provider("waiting",null,null,null))
