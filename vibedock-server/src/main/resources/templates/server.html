@@ -12,6 +12,7 @@
   <button type="button" class="tab" role="tab" data-tab="monitoring"><svg th:replace="~{fragments :: icon('gauge')}"></svg>Monitoring</button>
   <button type="button" class="tab" role="tab" data-tab="display"><svg th:replace="~{fragments :: icon('palette')}"></svg>Display</button>
   <button type="button" class="tab" role="tab" data-tab="data"><svg th:replace="~{fragments :: icon('database')}"></svg>Data</button>
+  <button type="button" class="tab" role="tab" data-tab="developer"><svg th:replace="~{fragments :: icon('code')}"></svg>Developer</button>
 </nav>
 <div class="settings-panel" id="tab-network" data-panel="network" role="tabpanel">
 <section class="card" id="addresses">
@@ -152,6 +153,35 @@
 <section class="card" id="storage">
   <div class="card-head"><span class="icon"><svg th:replace="~{fragments :: icon('database')}"></svg></span><h2 class="grow">Storage</h2><span class="badge" th:classappend="${storageProblem == null} ? 'ok'" th:text="${storageProblem == null ? 'Writable' : 'Not writable'}"></span></div>
   <p class="meta">Data directory: <code th:text="${dataDir}"></code> · logs in <code th:text="${logDir}"></code></p>
+</section>
+</div>
+<div class="settings-panel" id="tab-developer" data-panel="developer" role="tabpanel" hidden>
+<section class="card" id="developer">
+  <div class="card-head"><span class="icon"><svg th:replace="~{fragments :: icon('code')}"></svg></span><h2 class="grow">Developer mode</h2></div>
+  <p class="meta">For local development: mirrors another already-running instance's usage data (for example the one in
+    Docker) as additional, read-only sources, kept under its own account ids, so a development instance can be tried out
+    with real data without signing its own providers in (two processes refreshing the same provider's token can log
+    each other out). Leave empty to turn it off; this instance's own sources are never affected either way.</p>
+  <form th:action="@{/internal/server/usage-bridge}" method="post" autocomplete="off" id="usage-bridge-form">
+    <div class="form-grid">
+      <label class="field"><span>Remote server address</span><input type="text" name="devBridgeUrl" id="dev-bridge-url" spellcheck="false"
+        placeholder="http://localhost:10002" th:value="${devBridgeUrl}"></label>
+    </div>
+    <p class="notice" th:if="${devBridgeMessage}" th:text="${devBridgeMessage}"></p>
+    <p class="notice error" th:if="${devBridgeError}" th:text="${devBridgeError}"></p>
+  </form>
+  <form th:action="@{/internal/server/usage-bridge/test}" method="post" autocomplete="off" id="usage-bridge-test-form"
+      onsubmit="document.getElementById('test-url').value = document.getElementById('dev-bridge-url').value">
+    <input type="hidden" name="devBridgeUrl" id="test-url" value="">
+  </form>
+  <div class="actions">
+    <button type="submit" form="usage-bridge-form">Save</button>
+    <button type="submit" form="usage-bridge-test-form" class="secondary">Test</button>
+  </div>
+  <div th:if="${bridgeTest != null}" class="meta" style="margin-top:10px">
+    <span th:if="${bridgeTest.ok()}">✓ Reached. <span th:text="${#maps.isEmpty(bridgeTest.labels()) ? bridgeTest.error() : (bridgeTest.labels().size() + ' source(s) found: ' + #strings.listJoin(bridgeTest.labels().values(), ', '))}"></span></span>
+    <span th:unless="${bridgeTest.ok()}" class="error" th:text="'✗ ' + (bridgeTest.httpStatus() > 0 ? 'HTTP ' + bridgeTest.httpStatus() + ' — ' : '') + bridgeTest.error()"></span>
+  </div>
 </section>
 </div>
 </main>

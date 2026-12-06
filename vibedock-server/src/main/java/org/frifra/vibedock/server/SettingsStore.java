@@ -11,6 +11,7 @@ import java.util.*;
 
 @Component
 public class SettingsStore {
+    private static final org.slf4j.Logger log=org.slf4j.LoggerFactory.getLogger(SettingsStore.class);
     public record Credential(String token,String accountId) {
         public Credential { token=token==null?"":token.trim(); accountId=accountId==null?"":accountId.trim(); }
     }
@@ -22,26 +23,32 @@ public class SettingsStore {
      */
     /** suspended: kept with its sign-in, but not polled and shown as paused, e.g. while an account is not in use. */
     @com.fasterxml.jackson.annotation.JsonIgnoreProperties(ignoreUnknown=true)
-    public record Account(String id,String type,String label,Credential manual,boolean suspended) {
+    /**
+     * remote: a read-only tile mirrored from another instance's {@code /api/v1/usage} ("developer bridge"), kept
+     * under the remote server's own id so bands assign to it exactly as to a local source. Never persisted with the
+     * real, user-managed accounts (see {@link #effective()}); type is whatever the remote reports, possibly unknown.
+     */
+    public record Account(String id,String type,String label,Credential manual,boolean suspended,boolean remote) {
         public static final List<String> TYPES=List.of("codex","claude","cursor","grok","gemini");
         /** Types with a browser sign-in; the others use a key entered by hand. */
         public static final List<String> SIGN_IN_TYPES=List.of("codex","claude","grok","gemini");
         public Account {
             manual=manual==null?new Credential("",""):manual;label=label==null?"":label.strip();
             if(id==null||!id.matches("[a-z0-9][a-z0-9_-]{0,39}"))throw new IllegalArgumentException("Invalid data source id");
-            if(!TYPES.contains(type))throw new IllegalArgumentException("Unknown data source type: "+type);
+            if(!remote&&!TYPES.contains(type))throw new IllegalArgumentException("Unknown data source type: "+type);
             if(label.isEmpty()||label.length()>24||label.chars().anyMatch(Character::isISOControl))throw new IllegalArgumentException("A data source needs a name of up to 24 characters");
         }
+        public Account(String id,String type,String label,Credential manual,boolean suspended){this(id,type,label,manual,suspended,false);}
         public Account(String id,String type,String label,Credential manual){this(id,type,label,manual,false);}
-        Account withManual(Credential next){return new Account(id,type,label,next,suspended);}
-        Account withId(String next){return new Account(next,type,label,manual,suspended);}
-        Account withSuspended(boolean next){return new Account(id,type,label,manual,next);}
+        Account withManual(Credential next){return new Account(id,type,label,next,suspended,remote);}
+        Account withId(String next){return new Account(next,type,label,manual,suspended,remote);}
+        Account withSuspended(boolean next){return new Account(id,type,label,manual,next,remote);}
         /** A new source with a random id; its sign-in folder follows from that id. */
         static Account create(String type,String label){return new Account(UUID.randomUUID().toString(),type,label,null);}
         static boolean randomId(String id){return id.matches("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}");}
         /** The file of the browser sign-in the server reads, in the source's sign-in folder; null for key-only types. */
         String credentialFile(){return switch(type){case "codex","grok"->"auth.json";case "claude"->".credentials.json";case "gemini"->".gemini/oauth_creds.json";default->null;};}
-        static String typeLabel(String type){return switch(type){case "codex"->"Codex";case "claude"->"Claude";case "grok"->"Grok";case "gemini"->"Gemini";default->"Cursor";};}
+        static String typeLabel(String type){return switch(type){case "codex"->"Codex";case "claude"->"Claude";case "grok"->"Grok";case "gemini"->"Gemini";case "cursor"->"Cursor";default->"Remote";};}
     }
     public record Device(String name,String url,String token,boolean enabled) {}
     /**
@@ -219,7 +226,44 @@ public class SettingsStore {
     /** The settings with every source's credential: the manual token, otherwise the source's browser sign-in. */
     public Settings effective() {
         var s=current;
-        return s.withAccounts(s.accounts().stream().map(a->a.withManual(login.read(a,a.manual()))).toList());
+        var local=s.accounts().stream().map(a->a.withManual(login.read(a,a.manual()))).toList();
+        var localIds=local.stream().map(Account::id).collect(java.util.stream.Collectors.toSet());
+        var remote=remoteAccounts.stream().filter(a->{
+            boolean collides=localIds.contains(a.id());
+            if(collides)log.warn("Remote data source {} collides with a local data source's id; ignored",a.id());
+            return !collides;
+        }).toList();
+        var merged=new ArrayList<Account>(local.size()+remote.size());merged.addAll(local);merged.addAll(remote);
+        return s.withAccounts(List.copyOf(merged));
+    }
+    /** The read-only sources currently mirrored from the developer bridge (see {@link #devBridgeUrl()}), if any. */
+    public List<Account> remoteAccounts() { return remoteAccounts; }
+    /** UsageService calls this after each bridge fetch; never persisted, so a restart starts empty until refetched. */
+    public void updateRemoteAccounts(List<Account> next) { remoteAccounts=next==null?List.of():List.copyOf(next); }
+    private volatile List<Account> remoteAccounts=List.of();
+    private Path devBridgeFile(){return directory.resolve("usage-bridge-url.json");}
+    private volatile String devBridgeUrl;
+    /**
+     * Developer mode: the address of another already-running instance (e.g. the one in Docker) whose usage data this
+     * instance mirrors as additional, read-only sources instead of (or alongside) polling its own providers. Empty
+     * when off, the default.
+     */
+    public String devBridgeUrl() {
+        var known=devBridgeUrl;if(known!=null)return known;
+        try{known=Files.exists(devBridgeFile())?json.readValue(devBridgeFile().toFile(),String.class):"";}
+        catch(RuntimeException e){known="";}
+        return devBridgeUrl=known;
+    }
+    public synchronized void saveDevBridgeUrl(String next) throws IOException {
+        String url=next==null?"":next.strip();
+        if(!url.isEmpty()){
+            URI u;
+            try{u=URI.create(url);}catch(RuntimeException e){throw new IllegalArgumentException("Invalid remote server address");}
+            if(!("http".equals(u.getScheme())||"https".equals(u.getScheme()))||u.getHost()==null)
+                throw new IllegalArgumentException("Remote server address must be http(s)://HOST[:PORT]");
+        }
+        writePrivate(devBridgeFile(),json.writeValueAsBytes(url));devBridgeUrl=url;
+        if(url.isEmpty())remoteAccounts=List.of();
     }
     /** Where a source's browser sign-in keeps its credentials: one folder per source, named after its id. */
     Path authDirectory(Account account){return authDirectory(directory,account);}

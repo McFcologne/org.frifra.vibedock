@@ -19,7 +19,7 @@ class PullScheduleTest {
         settings.save(new SettingsStore.Settings(List.of(),new SettingsStore.Credential("token",""),new SettingsStore.Credential("",""),List.of()));
         var client=mock(ProviderClient.class);var clock=mock(Clock.class);
         Instant start=Instant.parse("2026-10-13T20:00:00Z");when(clock.instant()).thenReturn(start);
-        var service=new UsageService(settings,client,mock(DeviceSender.class),clock);
+        var service=new UsageService(settings,client,mock(DeviceSender.class),clock,mock(ApplicationInfo.class));
         // Never polled: nothing to wait for, the display's own limit applies.
         assertEquals(new UsageService.Schedule(Long.MAX_VALUE,false),service.schedule(List.of("codex")));
         var seen=new ArrayList<UsageService.Schedule>();
@@ -48,7 +48,7 @@ class PullScheduleTest {
         var client=mock(ProviderClient.class);var clock=mock(Clock.class);
         Instant start=Instant.parse("2026-10-13T20:00:00Z");when(clock.instant()).thenReturn(start);
         when(client.fetch(eq("codex"),any())).thenReturn(new ProviderClient.Reading(new ProviderClient.Window(20,1900000000),null));
-        var service=new UsageService(settings,client,mock(DeviceSender.class),clock);
+        var service=new UsageService(settings,client,mock(DeviceSender.class),clock,mock(ApplicationInfo.class));
         service.refresh();
         // The interval shortened to one minute: the reading is stale after 241 s, the next poll stays at ten minutes.
         settings.savePolling(new SettingsStore.UsagePolling(false,1,1));service.pollingChanged();

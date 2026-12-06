@@ -13,25 +13,36 @@ class DesignController {
     record Catalog(Design defaults,List<Target> devices,List<SourceOption> providers,List<SchemeOption> schemes,List<DisplayOption> displays,List<ThemeIcons.Entry> icons) {}
     /** A display type: bandRoom (px for usage bands) and halfWidth tell the editor what the type shows of a design. */
     record DisplayOption(String id,String label,int width,int height,int bandRoom,boolean halfWidth) {}
-    /** A data source the usage bands can show: id as stored in layouts, label as shown on the display. */
-    record SourceOption(String id,String label) {}
+    /** A data source the usage bands can show: id as stored in layouts, label as shown on the display. remote: a
+     * bridge-mirrored, read-only source (see SettingsStore#devBridgeUrl); shown with a "· Remote" suffix where two
+     * sources would otherwise share a label (most often a local and a mirrored source of the same provider type). */
+    record SourceOption(String id,String label,boolean remote) {}
     record SchemeOption(String id,String label,boolean enabled,boolean builtin,String version,boolean missing) {}
     private final ClientRegistry registry;private final DesignService designs;private final UsageService usage;private final DevicePoke poke;
-    private final ApplicationInfo info;private final ThemeSettings themes;
-    DesignController(ClientRegistry registry,DesignService designs,UsageService usage,DevicePoke poke,ApplicationInfo info,ThemeSettings themes){
+    private final ApplicationInfo info;private final ThemeSettings themes;private final SettingsStore settings;
+    DesignController(ClientRegistry registry,DesignService designs,UsageService usage,DevicePoke poke,ApplicationInfo info,ThemeSettings themes,SettingsStore settings){
         this.themes=themes;
         this.info=info;
-        this.registry=registry;this.designs=designs;this.usage=usage;this.poke=poke;
+        this.registry=registry;this.designs=designs;this.usage=usage;this.poke=poke;this.settings=settings;
     }
 
     @GetMapping("/display.html") String editor(){return "design";}
     @GetMapping("/internal/designs") @ResponseBody Catalog catalog(){
         return new Catalog(registry.defaultDesign(),registry.views().stream()
                 .map(v->new Target(v.identifier(),v.name(),v.ip(),v.overridden(),v.design(),v.serverFooter(),v.display().id(),v.board().previewCase(),v.web()!=null)).toList(),
-                usage.snapshot().providers().keySet().stream().map(id->new SourceOption(id,usage.snapshot().label(id))).toList(),
+                sourceOptions(),
                 schemeOptions(),
                 java.util.stream.Stream.concat(DisplayType.WEB.stream(),registry.views().stream().map(v->v.display()).filter(t->!DisplayType.WEB.contains(t)).distinct())  // own sizes devices reported
                         .map(t->new DisplayOption(t.id(),t.label(),t.width(),t.height(),t.bandRoom(),t.halfWidth())).toList(),designs.themeSnapshot().icons());
+    }
+    /** remote: appends "· Remote" to the label shown in the band source picker, so a mirrored source is never
+     * mistaken for a local one of the same provider type with the same display name. */
+    private List<SourceOption> sourceOptions(){
+        var snapshot=usage.snapshot();var effective=settings.effective();
+        return snapshot.providers().keySet().stream().map(id->{
+            boolean remote=effective.account(id).map(SettingsStore.Account::remote).orElse(false);
+            return new SourceOption(id,snapshot.label(id)+(remote?" · Remote":""),remote);
+        }).toList();
     }
     private List<SchemeOption> schemeOptions(){
         var snapshot=designs.themeSnapshot();var options=new LinkedHashMap<String,SchemeOption>();

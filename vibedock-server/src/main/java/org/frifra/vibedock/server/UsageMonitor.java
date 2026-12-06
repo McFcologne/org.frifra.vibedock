@@ -112,7 +112,9 @@ public class UsageMonitor {
         var snapshot=usage.snapshot();
         long now=Instant.now().getEpochSecond();
         for(var account:settings.effective().accounts()){
-            if(account.suspended())continue;
+            // A bridge-mirrored source (see SettingsStore#devBridgeUrl) belongs to another instance's own report;
+            // writing it here too would duplicate points under the same tags from a second writer.
+            if(account.suspended()||account.remote())continue;
             var provider=snapshot.providers().get(account.id());
             if(provider==null)continue;
             String reading=fingerprint(provider);

@@ -86,14 +86,20 @@ class Controllers {
         model.addAttribute("badges",badges(snapshot.providers()));model.addAttribute("reasons",reasons(snapshot.providers()));
         var effective=store.effective();
         Map<String,String> sourceDetails=new LinkedHashMap<>();
-        for(var account:store.get().accounts()){
-            boolean configured=effective.account(account.id()).map(a->!a.manual().token().isBlank()).orElse(false);
-            sourceDetails.put(account.id(),SettingsStore.Account.typeLabel(account.type())+" · "+(configured?"credentials stored":"not connected"));
+        for(var account:effective.accounts()){
+            boolean configured=!account.manual().token().isBlank();
+            sourceDetails.put(account.id(),account.remote()?SettingsStore.Account.typeLabel(account.type())+" · remote, "+store.devBridgeUrl()
+                    :SettingsStore.Account.typeLabel(account.type())+" · "+(configured?"credentials stored":"not connected"));
         }
         model.addAttribute("sourceDetails",sourceDetails);
         Map<String,String> sourceTypes=new LinkedHashMap<>();
-        for(var account:store.get().accounts())sourceTypes.put(account.id(),account.type());
+        for(var account:effective.accounts())sourceTypes.put(account.id(),account.type());
         model.addAttribute("sourceTypes",sourceTypes);
+        Map<String,Boolean> sourceRemote=new LinkedHashMap<>();
+        for(var account:effective.accounts())sourceRemote.put(account.id(),account.remote());
+        model.addAttribute("sourceRemote",sourceRemote);
+        model.addAttribute("bridgeUrl",store.devBridgeUrl());
+        model.addAttribute("bridgeVersion",usage.lastBridgeTest()==null?"":usage.lastBridgeTest().remoteVersion());
         model.addAttribute("defaultScheme",designs.effectiveScheme(clients.defaultDesign().scheme()).label);
         model.addAttribute("deviceStatus",devices.status());
         var views=clients.views();
@@ -187,14 +193,17 @@ class Controllers {
         model.addAttribute("displayTypes",DisplayType.INVENTORY);model.addAttribute("webDisplayTypes",DisplayType.WEB);
         return "devices";
     }
-    /** A data source as the page shows it; the token itself never leaves the server. */
-    record SourceView(String id,String type,String typeLabel,String label,boolean configured,String accountId,boolean suspended) {}
+    /** A data source as the page shows it; the token itself never leaves the server. remote: a bridge-mirrored, read-only tile. */
+    record SourceView(String id,String type,String typeLabel,String label,boolean configured,String accountId,boolean suspended,boolean remote) {}
     @GetMapping("/sources.html") String sources(Model model,jakarta.servlet.http.HttpSession session) {
         model.addAttribute("importEntries",SourceTransferController.pendingEntries(session,store));
         var effective=store.effective();
-        model.addAttribute("sources",store.get().accounts().stream().map(a->new SourceView(a.id(),a.type(),SettingsStore.Account.typeLabel(a.type()),
-                a.label(),effective.account(a.id()).map(e->!e.manual().token().isBlank()).orElse(false),a.manual().accountId(),a.suspended())).toList());
+        model.addAttribute("sources",effective.accounts().stream().map(a->new SourceView(a.id(),a.type(),SettingsStore.Account.typeLabel(a.type()),
+                a.label(),a.remote()||!a.manual().token().isBlank(),a.manual().accountId(),a.suspended(),a.remote())).toList());
         model.addAttribute("types",SettingsStore.Account.TYPES);
+        model.addAttribute("devBridgeUrl",store.devBridgeUrl());
+        model.addAttribute("bridgeUrl",store.devBridgeUrl());
+        model.addAttribute("bridgeVersion",usage.lastBridgeTest()==null?"":usage.lastBridgeTest().remoteVersion());
         var states=usage.snapshot().providers();
         model.addAttribute("sourceStates",states);model.addAttribute("badges",badges(states));model.addAttribute("reasons",reasons(states));
         model.addAttribute("polling",store.polling());
@@ -271,7 +280,26 @@ class Controllers {
         model.addAttribute("retention",store.retention());model.addAttribute("retentionMin",SettingsStore.Retention.MIN_DAYS);model.addAttribute("retentionMax",SettingsStore.Retention.MAX_DAYS);
         model.addAttribute("influx",monitor.config());model.addAttribute("influxDelivery",monitor.delivery());
         model.addAttribute("influxFlux",UsageMonitor.fluxScript(monitor.config().bucket().isBlank()?"vibedock":monitor.config().bucket()));
+        model.addAttribute("devBridgeUrl",store.devBridgeUrl());
+        model.addAttribute("bridgeTest",usage.lastBridgeTest());
         return "server";
+    }
+    /**
+     * Developer mode: mirrors another already-running instance's usage data as additional read-only sources (see
+     * {@link SettingsStore#saveDevBridgeUrl}); an empty address turns it off again.
+     */
+    @PostMapping("/internal/server/usage-bridge") String usageBridge(@RequestParam(defaultValue="") String devBridgeUrl,RedirectAttributes flash) throws Exception {
+        try{
+            store.saveDevBridgeUrl(devBridgeUrl);
+            flash.addFlashAttribute("devBridgeMessage",devBridgeUrl.isBlank()?"Saved. Developer mode is off.":"Saved. Mirrored sources appear within a few seconds.");
+        }catch(IllegalArgumentException e){flash.addFlashAttribute("devBridgeError",e.getMessage());}
+        return "redirect:/settings.html#developer";
+    }
+    /** Tries the address now, without saving it, and shows exactly what came back (or why not). */
+    @PostMapping("/internal/server/usage-bridge/test") String usageBridgeTest(@RequestParam(defaultValue="") String devBridgeUrl,RedirectAttributes flash) {
+        var result=usage.testBridge(devBridgeUrl);
+        flash.addFlashAttribute("bridgeTest",result);
+        return "redirect:/settings.html#developer";
     }
     /** The usage report to InfluxDB; an empty token keeps the stored one. */
     @PostMapping("/internal/server/influx") String influx(@RequestParam(defaultValue="false") boolean enabled,
