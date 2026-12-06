@@ -261,6 +261,7 @@ class Controllers {
         var old=store.get();var account=old.account(id);
         if(account.isEmpty()){flash.addFlashAttribute("error","The data source was already removed.");return "redirect:/sources.html";}
         store.save(old.withAccounts(old.accounts().stream().filter(a->!a.id().equals(id)).toList()));
+        store.recordRemoved(id);
         store.forgetSignIn(account.get());usage.configurationChanged();
         return "redirect:/sources.html?saved";
     }
