@@ -21,11 +21,12 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Reports the usage of every connected source to InfluxDB v2. Quota points are written only when a quota really
- * changes; the separate heartbeat contains only whether the source is signed in. This leaves the quota series as
- * genuine observations, without periodic duplicate values. The source id is the sole Influx tag and therefore the
- * sole series identity; type and display name are fields and may change without splitting a series. Settings in
- * {@code influx.json} of the data directory; suspended sources are left out.
+ * Reports the usage of every connected source to InfluxDB v2. A quota point is written whenever a quota changes,
+ * and at least once per heartbeat interval even when it has not: a chart whose time range is shorter than how long
+ * a quota stays constant must still find a point in it. The separate heartbeat contains only whether the source is
+ * signed in. The source id is the sole Influx tag and therefore the sole series identity; type and display name are
+ * fields and may change without splitting a series. Settings in {@code influx.json} of the data directory; suspended
+ * sources are left out.
  * <p>Measurement {@code vibedock_usage}: tag {@code source}, fields {@code five_hour_percent},
  * {@code week_percent} and {@code period}. Measurement {@code vibedock_source_heartbeat}: tag {@code source},
  * fields {@code signed_in}, {@code type} and {@code name}.
@@ -50,8 +51,8 @@ public class UsageMonitor {
         public static final Config DISABLED=new Config(false,"","","","",5);
     }
 
-    /** Last quota observation plus the small, independent sign-in heartbeat of a source. */
-    record Seen(String reading,boolean signedIn,long heartbeatAt) {}
+    /** Last quota observation (and when it was last (re-)written) plus the small, independent sign-in heartbeat of a source. */
+    record Seen(String reading,boolean signedIn,long heartbeatAt,long quotaAt) {}
 
     /** A pure, testable write decision for one account's sample (no I/O, no scheduling). */
     record Decision(boolean writeUsage,boolean writeHeartbeat,Seen next) {}
@@ -88,7 +89,7 @@ public class UsageMonitor {
         if(next.heartbeatMinutes()>1440)throw new IllegalArgumentException("Heartbeat: 1-1440 minutes");
         settings.saveInflux(next);
         // Recheck sign-in at once after a settings change, but never force a duplicate quota point for it.
-        synchronized(seen){seen.replaceAll((id,s)->new Seen(s.reading(),s.signedIn(),0L));}
+        synchronized(seen){seen.replaceAll((id,s)->new Seen(s.reading(),s.signedIn(),0L,s.quotaAt()));}
         LOG.info("Influx reporting {} (heartbeat every {} min)",next.enabled()?"on":"off",next.heartbeatMinutes());
     }
 
@@ -99,8 +100,8 @@ public class UsageMonitor {
         collect(false);
     }
 
-    /** Forces an immediate sign-in heartbeat per source; a quota point is still written only if it actually changed
-     * (the Check now button must not recreate the duplicate-point plateaus this class exists to avoid). */
+    /** Forces an immediate sign-in heartbeat per source; a quota point follows the same rule as a regular sample
+     * (on change, or because its interval is due) - the Check now button must not force an extra one by itself. */
     public void runNow(){
         collect(true);
         flushPoints();
@@ -128,16 +129,19 @@ public class UsageMonitor {
     }
 
     /**
-     * Whether this sample becomes a quota point, a heartbeat, both or neither. A quota point is written only when the
-     * reading actually changed from the last one seen - never forced, so "Write now" and a settings save cannot
-     * recreate artificial plateaus. The heartbeat may be forced (an explicit check, or a sign-in change), or is due
-     * again after its interval.
+     * Whether this sample becomes a quota point, a heartbeat, both or neither. A quota point is written when the
+     * reading changed from the last one seen, or its own interval (the same one as the heartbeat's) is due - never
+     * forced by "Write now" or a settings save alone, so those cannot recreate a point ahead of its time. The
+     * heartbeat may be forced (an explicit check, or a sign-in change), or is due again after its interval.
      */
     static Decision decide(Seen last,boolean hasQuota,String reading,boolean signedIn,long now,long heartbeatSeconds,boolean forceHeartbeat){
-        boolean writeUsage=hasQuota&&(last==null||!last.reading().equals(reading));
+        boolean changed=last==null||!last.reading().equals(reading);
+        boolean quotaDue=last!=null&&now-last.quotaAt()>=heartbeatSeconds;
+        boolean writeUsage=hasQuota&&(changed||quotaDue);
         boolean writeHeartbeat=forceHeartbeat||last==null||last.signedIn()!=signedIn||now-last.heartbeatAt()>=heartbeatSeconds;
         long heartbeatAt=writeHeartbeat?now:last.heartbeatAt();
-        return new Decision(writeUsage,writeHeartbeat,new Seen(reading,signedIn,heartbeatAt));
+        long quotaAt=writeUsage?now:(last==null?now:last.quotaAt());
+        return new Decision(writeUsage,writeHeartbeat,new Seen(reading,signedIn,heartbeatAt,quotaAt));
     }
 
     private static String fingerprint(UsageService.Provider p){

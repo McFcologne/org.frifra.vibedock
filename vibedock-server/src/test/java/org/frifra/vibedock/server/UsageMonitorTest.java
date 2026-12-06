@@ -64,25 +64,38 @@ class UsageMonitorTest {
     @Test void aFirstSampleWritesBothTheQuotaPointAndTheHeartbeat(){
         var decision=UsageMonitor.decide(null,true,"36.5|63.0|",true,1_000L,300L,false);
         assertTrue(decision.writeUsage());assertTrue(decision.writeHeartbeat());
-        assertEquals(new UsageMonitor.Seen("36.5|63.0|",true,1_000L),decision.next());
+        assertEquals(new UsageMonitor.Seen("36.5|63.0|",true,1_000L,1_000L),decision.next());
     }
 
-    @Test void anUnchangedReadingNeverBecomesAnotherQuotaPointEvenWhenForced(){
-        var last=new UsageMonitor.Seen("36.5|63.0|",true,1_000L);
-        // "Write now" (forceHeartbeat=true) must not recreate the duplicate-point plateaus this class exists to avoid.
+    @Test void anUnchangedReadingDoesNotBecomeAnotherQuotaPointBeforeItsIntervalEvenWhenForced(){
+        var last=new UsageMonitor.Seen("36.5|63.0|",true,1_000L,1_000L);
+        // "Write now" (forceHeartbeat=true) must not recreate a point ahead of its own interval.
         var decision=UsageMonitor.decide(last,true,"36.5|63.0|",true,1_010L,300L,true);
         assertFalse(decision.writeUsage());
         assertTrue(decision.writeHeartbeat(),"the forced check still refreshes the heartbeat");
     }
 
+    @Test void anUnchangedReadingBecomesAnotherQuotaPointOnceItsIntervalIsDue(){
+        // A series whose reading never changes must still get a point now and then, or it drops out of any chart
+        // whose time range is shorter than that - this is what distinguishes it from a chart with no data at all.
+        var last=new UsageMonitor.Seen("36.5|63.0|",true,1_000L,1_000L);
+        var tooSoon=UsageMonitor.decide(last,true,"36.5|63.0|",true,1_010L,300L,false);
+        assertFalse(tooSoon.writeUsage());
+        assertEquals(1_000L,tooSoon.next().quotaAt(),"not written, so the timestamp does not move");
+        var dueNow=UsageMonitor.decide(last,true,"36.5|63.0|",true,1_300L,300L,false);
+        assertTrue(dueNow.writeUsage());
+        assertEquals(1_300L,dueNow.next().quotaAt());
+    }
+
     @Test void aChangedReadingAlwaysBecomesAQuotaPoint(){
-        var last=new UsageMonitor.Seen("36.5|63.0|",true,1_000L);
+        var last=new UsageMonitor.Seen("36.5|63.0|",true,1_000L,1_000L);
         var decision=UsageMonitor.decide(last,true,"40.0|63.0|",true,1_010L,300L,false);
         assertTrue(decision.writeUsage());
+        assertEquals(1_010L,decision.next().quotaAt(),"a change resets the interval too");
     }
 
     @Test void theHeartbeatWaitsForItsIntervalWhenNothingChanged(){
-        var last=new UsageMonitor.Seen("36.5|63.0|",true,1_000L);
+        var last=new UsageMonitor.Seen("36.5|63.0|",true,1_000L,1_000L);
         var tooSoon=UsageMonitor.decide(last,true,"36.5|63.0|",true,1_010L,300L,false);
         assertFalse(tooSoon.writeHeartbeat());
         var dueNow=UsageMonitor.decide(last,true,"36.5|63.0|",true,1_300L,300L,false);
@@ -90,7 +103,7 @@ class UsageMonitorTest {
     }
 
     @Test void aSignInChangeForcesAnImmediateHeartbeatBeforeTheInterval(){
-        var last=new UsageMonitor.Seen("36.5|63.0|",false,1_000L);
+        var last=new UsageMonitor.Seen("36.5|63.0|",false,1_000L,1_000L);
         var decision=UsageMonitor.decide(last,true,"36.5|63.0|",true,1_010L,300L,false);
         assertTrue(decision.writeHeartbeat(),"signed-in flipped from false to true");
     }
