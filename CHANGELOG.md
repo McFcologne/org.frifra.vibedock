@@ -2,6 +2,18 @@
 
 The release workflows publish the section of the tagged version above the list of commits that GitHub generates: `## Server 0.6.1` for the tag `server-v0.6.1`, `## Client 0.6.2` for `client-v0.6.2` (up to 0.5.1, one section `## 0.5.1` for the common tag `v0.5.1` or `0.5.1`).
 
+## Server 0.9.1
+
+### Documentation
+
+- **The manual's table-of-contents heading-number column is wider**, so three-digit section numbers no longer get
+  clipped.
+
+### Bug Fixes
+
+- **The web display now also pauses while off-screen**, not only while its browser tab is hidden. Covers a display
+  embedded in a dashboard, or scrolled out of view while the tab stays active.
+
 ## Server 0.9.0
 
 Adds a Developer mode for local development, plus two bug fixes.
