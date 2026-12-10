@@ -1,6 +1,33 @@
 import {test, expect} from '@playwright/test';
 import {readFile} from 'node:fs/promises';
 
+test('a display hidden by its host stops polling until it is visible again', async ({page}) => {
+  const template = await readFile(new URL('../../src/main/resources/templates/web-display.html', import.meta.url), 'utf8');
+  const html = template.replace(/<body[^>]*>/, '<body data-image="/image.png" data-state="/state" data-swipe="/swipe" data-reload="1">');
+  let show, images = 0;
+  await page.addInitScript(() => {
+    let callback;
+    window.IntersectionObserver = class { constructor(next) { callback = next; } observe(target) {
+      callback([{target,isIntersecting:true}]);
+      window.__showDisplay = visible => callback([{target,isIntersecting:visible}]);
+    } disconnect() {} };
+  });
+  await page.route('http://display.test/**', async route => {
+    const path = new URL(route.request().url()).pathname;
+    if (path === '/') return route.fulfill({contentType: 'text/html', body: html});
+    if (path === '/state') return route.fulfill({json: {tag: 'same-tag'}});
+    if (path === '/image.png') { images++; return route.fulfill({contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4"/>'}); }
+    return route.abort();
+  });
+  await page.goto('http://display.test/');
+  await expect.poll(() => images).toBe(1);
+  await page.evaluate(() => window.__showDisplay(false));
+  await page.waitForTimeout(1200);
+  expect(images).toBe(1);
+  await page.evaluate(() => window.__showDisplay(true));
+  await expect.poll(() => images).toBe(2);
+});
+
 // Exercise the shipped page and real image loads without provider accounts or physical displays.
 test('web display samples every image reload and keeps its background when offline', async ({page}) => {
   const template = await readFile(new URL('../../src/main/resources/templates/web-display.html', import.meta.url), 'utf8');
