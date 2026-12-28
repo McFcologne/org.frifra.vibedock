@@ -2,7 +2,7 @@
 # Makes the screenshots of the user manual (docs/manual/images) again, always identical for the same sources: builds
 # the server, starts it with the demo data of e2e/docs/screenshots.mjs (fixed clock, made-up usage and weather, no
 # network access to providers), takes the pictures with Playwright's Chromium and stops it.
-#   scripts/docs.sh                 version shown: the checkout's version (scripts/version.sh)
+#   scripts/docs.sh                 version shown: the newest CHANGELOG.md section, else the checkout's version (scripts/version.sh)
 #   scripts/docs.sh serve           no screenshots: the demo server stays up at http://127.0.0.1:10001/admin for local work
 #   DEMO_DATA=docker.data scripts/docs.sh serve   the same with that data directory (demo-… tokens give made-up usage)
 #   DOCS_VERSION=0.1.0 scripts/docs.sh
@@ -28,7 +28,16 @@ command -v mvn >/dev/null 2>&1 || for d in /opt/homebrew/bin /usr/local/bin /usr
   "/Applications/IntelliJ IDEA.app/Contents/plugins/maven-plugin/lib/maven3/bin"; do
   [ -x "$d/mvn" ] && PATH="$d:$PATH" && break
 done
-version=${DOCS_VERSION:-$(sh scripts/version.sh)}
+if [ -n "${DOCS_VERSION:-}" ]; then
+  version=$DOCS_VERSION
+elif changelog=$(sed -n -E 's/^## Server ([0-9]+\.[0-9]+\.[0-9]+)[[:space:]]*$/\1/p' ../CHANGELOG.md | head -n 1) && [ -n "$changelog" ]; then
+  # The newest CHANGELOG section is the version being prepared, also before its tag exists.
+  version=$changelog
+else
+  # The project's version script is the source of truth. Commit distance and hash are useful for
+  # development artifacts but would make committed documentation pictures non-reproducible.
+  version=$(sh scripts/version.sh | sed -E 's/-[0-9]+-g[0-9a-f]+//')
+fi
 printf 'Documentation version: %s\n' "$version"
 mvn -q -Drevision="$version" -DskipTests package dependency:build-classpath -Dmdep.outputFile=target/docs-classpath.txt
 # The Twemoji graphics versioned in the repository (third-party/twemoji, see its README.md), as for the server.
