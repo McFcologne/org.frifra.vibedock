@@ -32,7 +32,7 @@
       <configuration><failOnNoGitDirectory>false</failOnNoGitDirectory><failOnUnableToExtractRepoInfo>false</failOnUnableToExtractRepoInfo>
         <generateGitPropertiesFile>false</generateGitPropertiesFile><includeOnlyProperties><includeOnlyProperty>git.commit.id.describe</includeOnlyProperty></includeOnlyProperties>
         <gitDescribe><tags>true</tags><match>*</match><dirty>-dirty</dirty><always>true</always></gitDescribe></configuration></plugin>
-    <plugin><groupId>org.codehaus.mojo</groupId><artifactId>license-maven-plugin</artifactId><version>2.10.1</version>
+    <plugin><groupId>org.codehaus.mojo</groupId><artifactId>license-maven-plugin</artifactId><version>2.11.0</version>
       <executions><execution><id>runtime-license-report</id><phase>generate-resources</phase><goals><goal>add-third-party</goal></goals></execution></executions>
       <configuration><excludedScopes>test,provided</excludedScopes><includeTransitiveDependencies>true</includeTransitiveDependencies>
         <thirdPartyFilename>MAVEN-THIRD-PARTY.txt</thirdPartyFilename><force>true</force><sortArtifactByName>true</sortArtifactByName>
